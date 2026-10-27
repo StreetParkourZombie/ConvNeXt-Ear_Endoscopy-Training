@@ -1,0 +1,6 @@
+{
+  "epoch": 13,
+  "best_macro_f1": 0.9494949494949495,
+  "patience_left": 1,
+  "lr": 5e-06
+}

@@ -1,0 +1,34 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# === Jupyter / IDE ===
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.log
+
+# === Data thô (ảnh gốc, tải lại từ Figshare) ===
+datasets/
+
+# === Model checkpoints (quá lớn cho GitHub: best.pt ~106MB, last.pt ~318MB) ===
+runs/
+!runs/
+!runs/*.json
+!runs/*.csv
+!runs/*.png
+**/*.pt
+
+# === Files tạm / OS ===
+scratch_*.txt
+Thumbs.db
+Desktop.ini
+.DS_Store

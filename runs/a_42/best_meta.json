@@ -1,0 +1,13 @@
+{
+  "macro_f1": 0.9494949494949495,
+  "epoch": 4,
+  "val_acc": 0.9605263157894737,
+  "val_loss": 0.18382334277818077,
+  "n_params": 27823204,
+  "classes": [
+    "Chronic otitis media",
+    "Earwax plug",
+    "Myringosclerosis",
+    "Normal"
+  ]
+}
