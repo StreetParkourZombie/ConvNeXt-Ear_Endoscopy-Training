@@ -1,6 +1,6 @@
 # 📑 DOCUMENT INDEX — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-10-27 11:30 GMT+7
 
 ## docs/Project/Main/
 

@@ -2,7 +2,7 @@
 
 **Môn:** IT252DLNA — Học sâu và ứng dụng (Thạc sĩ CNTT HUFLIT)
 **Học viên:** Trần Khôi Nguyên (MIT26004)
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-10-27 11:30 GMT+7
 
 ---
 
@@ -57,6 +57,7 @@ docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
 | 4 | ENTRep dataset **không dùng** | Chỉ có nhãn vị trí giải phẫu + abnormal/normal, thiếu 4 nhãn bệnh |
 | 5 | Dùng **Python 3.11 venv + torch 2.11 cu128** | Python 3.14 hệ thống không hỗ trợ torch; GPU RTX 4050 6GB |
 | 6 | Notebook kernel **`venv-dl`** + root fallback cứng | VS Code mở kernel với cwd `C:\` → lỗi path; fallback cứng `D:\Master Exers\Deep Learning` giúp notebook chạy ổn định |
+| 7 | Merge 2 lịch sử git by `--allow-unrelated-histories` | GitHub tạo initial commit `LICENSE` không chung tổ tiên với local → pull merge thay vì force push (chi tiết MetErrors/io.md #8) |
 
 ## 5. Status
 
@@ -70,6 +71,7 @@ docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
 | Train B (concat) | ✅ Xong — val F1 0.9321, test F1 0.9838 |
 | Train C (weighted) | ✅ Xong — val F1 0.9495 @ ep7, test F1 0.9838 |
 | Evaluate + report | 🔄 Evaluate xong; report đang viết |
+| Push GitHub | ✅ Xong — repo public, branch `main` + LICENSE |
 
 ## 6. Rules & conventions
 

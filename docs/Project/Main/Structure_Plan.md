@@ -1,6 +1,6 @@
 # 🏗️ STRUCTURE PLAN — CẤU TRÚC THƯ MỤC & CONVENTIONS
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-10-27 11:30 GMT+7
 
 ---
 
@@ -8,6 +8,8 @@
 
 ```
 D:\Master Exers\Deep Learning\
+├── .gitignore                     chặn .venv/, datasets/, runs/**/*.pt; giữ runs/**/*.json|csv|png
+├── LICENSE                        MIT (từ initial commit GitHub, merge unrelated histories)
 ├── README.md                     Tổng quan + cách chạy
 ├── .venv\                        Python 3.11 + torch cu128 (không commit)
 ├── data\
@@ -45,6 +47,9 @@ D:\Master Exers\Deep Learning\
     └── probe_backbone.py
 ```
 
+> Repo đã public trên GitHub: `StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training`, branch `main`.
+> Chi tiết ignore policy xem [`.gitignore`](../../../../.gitignore) — model checkpoints `*.pt` (100–318MB) không push, metadata JSON/CSV/PNG giữ lại.
+
 ## 2. Conventions
 
 | Quy tắc | Mô tả |
@@ -67,6 +72,8 @@ D:\Master Exers\Deep Learning\
 ## 4. Việc còn làm
 
 - [x] Train + evaluate A/B/C (kết quả trong Metrics.md)
-- [ ] Plot loss curves + confusion matrix (results_analysis.ipynb)
-- [ ] Viết Explaination 00–0B (đã tạo khung)
+- [x] Confusion matrix → `runs/confusion_matrices.png`
+- [x] Push repo lên GitHub (public, branch `main`)
+- [ ] Plot loss curves (results_analysis.ipynb → `runs/loss_curves.png`)
+- [ ] Hoàn thiện Explaination 00–0B (đã tạo khung)
 - [ ] Viết báo cáo giữa kỳ

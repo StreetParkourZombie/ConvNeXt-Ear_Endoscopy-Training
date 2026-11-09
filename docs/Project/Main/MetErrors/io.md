@@ -1,6 +1,6 @@
 # 🐛 PROBLEMS MET & SOLUTIONS — I/O
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-10-27 11:30 GMT+7
 
 ---
 
@@ -44,3 +44,21 @@
 - **Vấn đề:** kernel notebook từ VS Code khởi động với cwd `C:\` (không phải project root) → mọi relative path (`scripts/...`, `Path.cwd()/src`) fail.
 - **Giải pháp:** mọi notebook dùng path tuyệt đối + hardcoded fallback root `Path(r"D:\Master Exers\Deep Learning")`; không dựa `cwd`.
 - **Kết quả:** notebook chạy ổn định dù kernel start từ thư mục bất kỳ.
+
+## 8. `git push` bị reject — hai lịch sử không liên quan (unrelated histories)
+
+- **Vấn đề:** `git push origin -u main` → `! [rejected] main -> main (fetch first)` rồi `(non-fast-forward)` dù local không thiếu commit. `git merge` với branch khác báo `Already up to date`.
+- **Nguyên nhân:** repo tạo trên GitHub kèm "Initial commit" tự động (chỉ chứa `LICENSE`, committer = GitHub) — **root commit riêng, không chung tổ tiên** với local commit đầu (local cũng root commit orphan). `git merge-base` rỗng → 2 lịch sử độc lập → push bị từ chối.
+- **Chẩn đoán:**
+  ```powershell
+  git fetch origin
+  git merge-base main origin/main          # rỗng → unrelated histories
+  git diff --name-status origin/main main  # remote chỉ khác LICENSE
+  ```
+- **Giải pháp:** hợp 2 lịch sử rồi push (không cần force):
+  ```powershell
+  git pull origin main --allow-unrelated-histories --no-edit
+  git push -u origin main
+  ```
+- **Kết quả:** `LICENSE` (21 dòng, MIT) merge vào local, không conflict; push thành công `c40fbc5..d553539 main -> main`.
+- **⚠️ Không dùng `git push --force` khi remote có commit local không có** — sẽ xóa lịch sử remote (mất `LICENSE`), nhất là repo shared.

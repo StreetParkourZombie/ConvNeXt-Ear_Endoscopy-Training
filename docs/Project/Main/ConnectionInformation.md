@@ -1,6 +1,6 @@
 # 📁 CONNECTION INFORMATION — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-10-27 11:30 GMT+7
 
 > ⚠️ File này KHÔNG chứa secret. Nếu có token (HF Hub) → đặt ngoài repo, ví dụ `C:\Users\PC\.openclaw\workspace\secrets\` và gitignore.
 
@@ -76,3 +76,15 @@ python scripts/prepare_data.py            # dùng python 3.14 có sẵn (chỉ c
 - `scripts\prepare_data.py` chỉ cần PIL — chạy bằng python hệ thống được.
 - `src\*.py` cần venv 3.11 (torch/timm).
 - HF Hub pretrained weights tải lần đầu (~110MB) — cần mạng; có thể set `HF_TOKEN` nếu bị rate limit.
+
+## 6. Git / GitHub
+
+| Thành phần | Giá trị |
+|---|---|
+| Remote | `https://github.com/StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training.git` |
+| Branch chính | `main` (đã `-u` track `origin/main`) |
+| License | `LICENSE` — MIT (từ initial commit GitHub) |
+| Policy ignore | `.venv/`, `datasets/`, `runs/**/*.pt` bị chặn; `runs/**/*.json|csv|png` giữ (xem [.gitignore](../../../../.gitignore)) |
+
+- Push: `git push` (upstream đã set).
+- Nếu push bị reject do unrelated histories → xem [MetErrors/io.md](MetErrors/io.md) #8 (`--allow-unrelated-histories`).

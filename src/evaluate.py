@@ -5,6 +5,7 @@ Chạy: .venv\\Scripts\\python.exe -m src.evaluate --model a [--seed 42]
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import sys
 import time
@@ -32,23 +33,40 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=list(MODELS), required=True)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--run-dir", type=str, default=None,
+                    help="training run directory; default runs/<model>_<seed>")
+    ap.add_argument("--data-root", type=str, default=None)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--img", type=int, default=224)
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    loaders, classes = make_loaders(batch_size=args.batch, img_size=args.img)
+    loaders, classes = make_loaders(batch_size=args.batch, img_size=args.img,
+                                    root=args.data_root)
     model = MODELS[args.model](num_classes=len(classes)).to(device)
-    ckpt = torch.load(f"runs/{args.model}_{args.seed}/best.pt", map_location=device)
+    run_dir = Path(args.run_dir) if args.run_dir else Path("runs") / f"{args.model}_{args.seed}"
+    ckpt = torch.load(run_dir / "best.pt", map_location=device)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
     n_params = sum(p.numel() for p in model.parameters())
 
-    ys, preds = [], []
-    for x, y in loaders["test"]:
+    ys, preds, rows = [], [], []
+    test_ds = loaders["test"].dataset
+    for batch_idx, (x, y) in enumerate(loaders["test"]):
         x = x.to(device)
-        ys.extend(y.tolist())
-        preds.extend(model(x).argmax(1).cpu().tolist())
+        logits = model(x)
+        probs = logits.softmax(dim=1).cpu().tolist()
+        batch_preds = logits.argmax(1).cpu().tolist()
+        batch_true = y.tolist()
+        start = batch_idx * args.batch
+        for offset, (truth, pred, probability) in enumerate(zip(batch_true, batch_preds, probs)):
+            sample_path, _ = test_ds.samples[start + offset]
+            rows.append({"path": sample_path, "true_index": truth,
+                         "true_label": classes[truth], "pred_index": pred,
+                         "pred_label": classes[pred],
+                         **{f"prob_{name}": probability[i] for i, name in enumerate(classes)}})
+        ys.extend(batch_true)
+        preds.extend(batch_preds)
 
     m = compute_metrics(ys, preds, class_names=classes)
 
@@ -61,13 +79,18 @@ def main():
         model(dummy)
     latency_ms = (time.perf_counter() - t) / 100 * 1000
 
-    result = {"model": args.model, "seed": args.seed, "n_params": n_params,
-              "latency_ms": latency_ms, "metrics": m}
-    out = Path("runs") / f"{args.model}_{args.seed}" / "test_result.json"
-    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    result = {"model": args.model, "seed": args.seed, "run_dir": str(run_dir),
+              "n_params": n_params, "latency_ms": latency_ms,
+              "device": device, "metrics": m}
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "metrics.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    with (run_dir / "predictions.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
     print(format_report(m))
     print(f"\nparams: {n_params:,} | latency: {latency_ms:.2f} ms/inference (batch=1, {device})")
-    print(f"saved: {out}")
+    print(f"saved: {run_dir / 'metrics.json'} and {run_dir / 'predictions.csv'}")
 
 
 if __name__ == "__main__":
