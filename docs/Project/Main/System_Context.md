@@ -6,19 +6,18 @@
 
 ---
 
-## 1. Tổng quan
+Đồ án phân loại **ảnh nội soi tai** thành 5 lớp bằng mạng **ConvNeXt-Tiny** pretrained, cải tiến bằng **hợp nhất đặc trưng đa tỉ lệ**.
 
-Đồ án phân loại **ảnh nội soi tai** (otoscopy) thành 4 lớp bệnh lý bằng mạng **ConvNeXt-Tiny** pretrained, cải tiến bằng **hợp nhất đặc trưng đa tỉ lệ** (multi-scale feature fusion).
-
-- **Bài toán:** Phân loại ảnh y khoa 4 lớp: `Normal`, `Earwax plug`, `Myringosclerosis`, `Chronic otitis media`.
+- **Bài toán:** Phân loại 5 lớp: `Acute Otitis Media`, `Cerumen Impaction`, `Chronic Otitis Media`, `Myringosclerosis`, `Normal`.
 - **Mô hình gốc:** ConvNeXt-Tiny (ImageNet pretrained, timm 1.0.30).
-- **Cải tiến:** Lấy đặc trưng từ **3 stage cuối** (stage 2, 3, 4) của backbone → GAP → LayerNorm → chiếu → hợp nhất → classifier.
-- **Câu hỏi nghiên cứu:** Hợp nhất đặc trưng nông + sâu có giúp phân biệt dấu hiệu nội soi tai tốt hơn đặc trưng tầng cuối không?
+- **Cải tiến:** Lấy đặc trưng từ stage 2, 3, 4 → GAP → LayerNorm → chiếu → fusion → classifier 5 lớp.
+- **Câu hỏi nghiên cứu:** Fusion đa tỉ lệ có cải thiện so với đặc trưng tầng cuối không?
+- **Dataset chính:** Kaggle Otoscopic Image Dataset; Figshare chỉ giữ làm lịch sử/phụ lục.
 
 ## 2. Workflow
 
 ```
-data/processed/images/{train,val,test}/<class>/
+data/processed_kaggle/images/{train,val,test}/<class>/
         │
         ▼
 src/common/{dataset,transforms,metrics}.py
@@ -27,25 +26,21 @@ src/common/{dataset,transforms,metrics}.py
 src/models/{baseline,concat_fusion,weighted_fusion}.py
         │
         ▼
-src/train.py ───► runs/<model>_<seed>/best.pt + last.pt + history.json + progress.json
+src/train.py ───► runs/<model>_<seed>/{best.pt,last.pt,run.log,config.json}
         │
         ▼
 src/evaluate.py ──► runs/<model>_<seed>/test_result.json
         │
         ▼
-docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
+docs/Project/Main/Report/  (báo cáo)
 ```
 
-## 3. Dataset specs
-
-| Hạng mục | Giá trị |
-|---|---|
-| Nguồn | Figshare — Ear Imagery Database (880 ảnh gốc) |
-| Lớp | 4: Chronic otitis media / Earwax plug / Myringosclerosis / Normal |
-| Sau audit + dedupe | **510 ảnh sạch** (1 đại diện/nhóm near-dup) |
-| Split | train 356 / val 76 / test 78 (70/15/15, theo nhóm, chống leak) |
-| Kích thước ảnh | 420×380 (resize về 224×224 khi train) |
-| Augmentation | RandomResizedCrop, Flip, Rotate 12°, ColorJitter |
+| Nguồn | Kaggle Otoscopic Image Dataset |
+| Lớp | 5: Acute Otitis Media / Cerumen Impaction / Chronic Otitis Media / Myringosclerosis / Normal |
+| Sau chuẩn hóa | Số lượng lấy từ `data/processed_kaggle/prepare_report.md` |
+| Split | 70/15/15, group-aware, seed 42 |
+| Kích thước ảnh | raw theo dataset; resize về 224×224 khi train |
+| Augmentation | RandomResizedCrop, Flip, Rotate, ColorJitter |
 
 ## 4. Key changes (so với hướng ban đầu từ ChatGPT)
 
@@ -59,19 +54,13 @@ docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
 | 6 | Notebook kernel **`venv-dl`** + root fallback cứng | VS Code mở kernel với cwd `C:\` → lỗi path; fallback cứng `D:\Master Exers\Deep Learning` giúp notebook chạy ổn định |
 | 7 | Merge 2 lịch sử git by `--allow-unrelated-histories` | GitHub tạo initial commit `LICENSE` không chung tổ tiên với local → pull merge thay vì force push (chi tiết MetErrors/io.md #8) |
 
-## 5. Status
-
-| Hạng mục | Trạng thái |
-|---|---|
-| Dataset audit | ✅ Xong — `docs/Project/Audit/dataset_audit.md` |
-| Dataset prep | ✅ Xong — 510 ảnh, `data/processed/` |
-| Environment | ✅ Xong — venv 3.11 + torch cu128 + timm |
-| Code pipeline | ✅ Xong — 3 models + train/evaluate |
-| Train A (baseline) | ✅ Xong — val F1 0.9495 @ ep4, test F1 0.9190 |
-| Train B (concat) | ✅ Xong — val F1 0.9321, test F1 0.9838 |
-| Train C (weighted) | ✅ Xong — val F1 0.9495 @ ep7, test F1 0.9838 |
-| Evaluate + report | 🔄 Evaluate xong; report đang viết |
-| Push GitHub | ✅ Xong — repo public, branch `main` + LICENSE |
+| Dataset audit/prep | 🔄 Chạy theo raw Kaggle path; report lưu trong `data/processed_kaggle/` |
+| Environment | ✅ venv 3.11 + torch cu128 + timm |
+| Code pipeline | ✅ 3 models + train/evaluate |
+| Colab workflow | ✅ notebook clone branch `feature/colab-reproducible` |
+| Run reproducibility | ✅ log/config/checkpoint/metrics theo từng run |
+| Train/evaluate Kaggle | ⏳ Chưa ghi kết quả chính thức trước khi chạy notebook |
+| Report | ⏳ Viết sau khi có test metrics Kaggle |
 
 ## 6. Rules & conventions
 

@@ -13,13 +13,13 @@ D:\Master Exers\Deep Learning\
 ├── README.md                     Tổng quan + cách chạy
 ├── .venv\                        Python 3.11 + torch cu128 (không commit)
 ├── data\
-│   └── processed\
-│       ├── images\{train,val,test}\<class>\*.jpg   510 ảnh sạch
-│       ├── splits.csv            metadata split (src_split, group)
+│   └── processed_kaggle\
+│       ├── images\{train,val,test}\<class>\*.jpg   5 lớp
+│       ├── splits.csv            metadata split
 │       └── prepare_report.md     báo cáo chuẩn bị dữ liệu
 ├── datasets\
-│   ├── FigShare\                 Ear Imagery Database (880 ảnh gốc)
-│   ├── Challenge@VNUHCM-US\      ENTRep (tham khảo, không dùng)
+│   ├── Kaggle\Otoscopic Image Dataset\ raw dataset chính
+│   ├── FigShare\                 lịch sử/phụ lục
 │   └── References.md             danh sách dataset tham khảo
 ├── docs\
 │   └── Project\
@@ -32,13 +32,12 @@ D:\Master Exers\Deep Learning\
 │           ├── Explaination\     giải thích từng bước
 │           └── MetErrors\        log lỗi gặp phải
 ├── runs\
-│   └── <model>_<seed>\           best.pt, last.pt, history.json, progress.json, config.json, test_result.json
-├── notebooks\                    01..05 + results_analysis.ipynb (kernel venv-dl)
+│   └── <model>_<seed>\           best.pt, last.pt, run.log, config.json, test_result.json
+├── notebooks\                    Colab + notebooks 01..05
 ├── scripts\
+│   ├── prepare_data_kaggle.py    chuẩn hóa Kaggle → data/processed_kaggle/
 │   ├── audit_dataset.py          audit dataset → docs/Project/Audit/
-│   ├── prepare_data.py           dedupe + split → data/processed/
-│   ├── run_all.py                train A→B→C + evaluate
-│   └── autorun_bc.py             chờ A xong → tự chạy B, C, evaluate
+│   └── run_all.py                train A→B→C + evaluate
 └── src\
     ├── common\{dataset,transforms,metrics}.py
     ├── models\{baseline,concat_fusion,weighted_fusion}.py
@@ -71,9 +70,10 @@ D:\Master Exers\Deep Learning\
 
 ## 4. Việc còn làm
 
-- [x] Train + evaluate A/B/C (kết quả trong Metrics.md)
-- [x] Confusion matrix → `runs/confusion_matrices.png`
-- [x] Push repo lên GitHub (public, branch `main`)
-- [ ] Plot loss curves (results_analysis.ipynb → `runs/loss_curves.png`)
-- [ ] Hoàn thiện Explaination 00–0B (đã tạo khung)
-- [ ] Viết báo cáo giữa kỳ
+- [ ] Chạy `prepare_data_kaggle.py` trên raw dataset
+- [ ] Train + evaluate A/B/C trên Kaggle dataset
+- [ ] Điền `Metrics.md` từ artifact thật
+- [ ] Confusion matrix, loss curves, report
+- [x] Push branch `feature/colab-reproducible` và notebook Colab
+- [ ] Hoàn thiện Explaination 00–0B
+- [ ] Viết báo cáo cuối kỳ

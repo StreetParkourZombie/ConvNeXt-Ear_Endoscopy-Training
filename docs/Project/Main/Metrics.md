@@ -1,94 +1,51 @@
-# 📊 METRICS — KẾT QUẢ THỰC NGHIỆM A/B/C
+# METRICS - KET QUA THUC NGHIEM A/B/C
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7 (đã điền đầy đủ số liệu val + test)
+**Cap nhat:** 2026-11-09
+**Trang thai:** Chua co ket qua train/evaluate Kaggle chinh thuc.
 
-> Dữ liệu đo thật trên máy local. Không chép từ paper.
-> Môi trường: RTX 4050 Laptop 6GB / Python 3.11 venv / torch 2.11.0+cu128 / timm 1.0.30.
+> Moi ket qua chinh phai duoc sinh tu `data/processed_kaggle/` va luu trong `runs/`. So lieu Figshare cu khong dung lam ket qua chinh.
 
----
+## 1. Giao thuc danh gia
 
-## 1. Giao thức đánh giá
+- Dataset: Kaggle Otoscopic Image Dataset, 5 lop.
+- Split: group-aware train/val/test = 70/15/15, seed 42.
+- Checkpoint: chon theo validation macro-F1; test chi chay sau khi chot checkpoint.
+- Metrics bat buoc: accuracy, macro-F1, weighted-F1, per-class precision/recall/F1, confusion matrix, parameter count, latency.
 
-- Dataset: **510 ảnh sạch** (Figshare sau dedupe + cluster near-dup).
-- Split theo nhóm: train 356 / val 76 / test 78.
-- Checkpoint chọn theo **val macro-F1**; test chỉ dùng 1 lần cuối.
-- Metrics: Accuracy, Macro-F1, per-class P/R, confusion matrix, params, latency.
+## 2. Mo hinh
 
-## 2. Bảng kết quả (cập nhật 2026-10-26 03:20 — đầy đủ val + test)
+| Model | Mo ta | Muc dich |
+|---|---|---|
+| A - Baseline | ConvNeXt-Tiny, classifier tren stage cuoi | Baseline |
+| B - Concat | Fusion stage 2/3/4 bang phep noi | Kiem tra loi ich multi-scale |
+| C - Weighted | Fusion stage 2/3/4 voi trong so hoc duoc | Kiem tra co che cai tien |
 
-| Model | Params | Val Acc | Val Macro-F1 (best ep) | Test Acc | Test Macro-F1 | Latency (ms) |
+## 3. Bang ket qua chinh
+
+Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
+
+| Model | Params | Val macro-F1 | Test accuracy | Test macro-F1 | Test weighted-F1 | Latency |
 |---|---:|---:|---:|---:|---:|---:|
-| A — Baseline | 27,823,204 | 0.9605 | **0.9495** (ep 4) | 0.9359 | 0.9190 | 58.99 |
-| B — Concat | 28,007,844 | 0.9474 | 0.9321 (ep 5) | **0.9872** | **0.9838** | 61.50 |
-| C — Weighted | 28,006,823 | 0.9605 | 0.9495 (ep 7) | **0.9872** | **0.9838** | 64.23 |
+| A - Baseline | pending | pending | pending | pending | pending | pending |
+| B - Concat | pending | pending | pending | pending | pending | pending |
+| C - Weighted | pending | pending | pending | pending | pending | pending |
 
-> **Kết luận chính**: cả 2 biến thể fusion đều vượt baseline trên test (+6.5% macro-F1: 0.919 → 0.984), dù trên val chỉ ngang bằng. Fusion cải thiện khái quát hóa trên dữ liệu mới (Myringosclerosis 0.80→0.93 recall; Normal 0.875→1.0 recall).
+## 4. Phan tich
 
-## 3. Per-class trên test (seed 42)
+- So sanh chinh: `macro-F1(B) - macro-F1(A)` va `macro-F1(C) - macro-F1(A)`.
+- Neu fusion khong vuot baseline, ghi nhan ket qua am va phan tich nguyen nhan.
+- Neu ket qua chenh lech nho, dung them 3 seed de bao cao mean +/- std.
+- Phan tich rieng AOM va cac lop kho bang per-class recall, confusion matrix.
+- Khong ket luan tu test neu test da duoc dung de chon hyperparameter.
 
-| Model | Lớp | Precision | Recall | F1 |
-|---|---|---:|---:|---:|
-| A | Chronic otitis media | 1.0000 | 1.0000 | 1.0000 |
-| A | Earwax plug | 1.0000 | 1.0000 | 1.0000 |
-| A | Myringosclerosis | 0.8571 | 0.8000 | 0.8276 |
-| A | Normal | 0.8235 | 0.8750 | 0.8485 |
-| B | Chronic otitis media | 1.0000 | 1.0000 | 1.0000 |
-| B | Earwax plug | 1.0000 | 1.0000 | 1.0000 |
-| B | Myringosclerosis | 1.0000 | 0.9333 | 0.9655 |
-| B | Normal | 0.9412 | 1.0000 | 0.9697 |
-| C | Chronic otitis media | 1.0000 | 1.0000 | 1.0000 |
-| C | Earwax plug | 1.0000 | 1.0000 | 1.0000 |
-| C | Myringosclerosis | 1.0000 | 0.9333 | 0.9655 |
-| C | Normal | 0.9412 | 1.0000 | 0.9697 |
+## 5. Artifact bat buoc moi run
 
-> Lớp khó nhất là **Myringosclerosis** (mảng trắng nhỏ, dễ nhầm với Normal) — fusion nâng recall 0.80 → 0.93.
-> **Normal** cũng được cải thiện: recall 0.875 → 1.0 nhờ fusion.
+`runs/<model>_<seed>/` can co `run.log`, `config.json`, `best.pt`, `last.pt`, `history.json`, `test_result.json`, confusion matrix va classification report.
 
-## 4. Confusion matrix trên test (rows=truth, cols=pred)
+## 6. Lenh tham chieu
 
-### A — Baseline
-
+```powershell
+python scripts/prepare_data_kaggle.py --raw-root <KAGGLE_RAW_ROOT> --output-root data/processed_kaggle
+python -m src.train --data-root data/processed_kaggle/images --model baseline --seed 42
+python -m src.evaluate --data-root data/processed_kaggle/images --model baseline --run-dir runs/baseline_42
 ```
-                Chronic otit   Earwax plug  Myringoscler        Normal
-Chronic otit             21             0             0             0
-Earwax plug              0            26             0             0
-Myringoscler             0             0            12             3
-Normal                   0             0             2            14
-```
-
-### B — Concat
-
-```
-                Chronic otit   Earwax plug  Myringoscler        Normal
-Chronic otit             21             0             0             0
-Earwax plug              0            26             0             0
-Myringoscler             0             0            14             1
-Normal                   0             0             0            16
-```
-
-### C — Weighted
-
-```
-                Chronic otit   Earwax plug  Myringoscler        Normal
-Chronic otit             21             0             0             0
-Earwax plug              0            26             0             0
-Myringoscler             0             0            14             1
-Normal                   0             0             0            16
-```
-
-> A nhầm 5 ảnh (3 Myringosclerosis→Normal + 2 Normal→Myringosclerosis); B và C chỉ nhầm **1 ảnh** (Myringosclerosis→Normal).
-
-## 5. Loss curves
-
-- Đã có `runs/*/history.json` đủ cả 3 model.
-- Tạo biểu đồ bằng `notebooks/results_analysis.ipynb` (cell 6) → xuất `runs/loss_curves.png` → copy vào `docs/Project/Main/Report/Figures/`.
-
-## 6. Ghi chú
-
-- Baseline (A): val F1 **0.9495 @ ep4**, test F1 0.9190 — nhầm Myringosclerosis (R=0.80) và Normal (R=0.875).
-- Concat (B): val F1 0.9321, test F1 **0.9838** — chỉ nhầm 1 ảnh Myringosclerosis→Normal. Fusion cải thiện rõ trên test.
-- Weighted (C): val F1 **0.9495 @ ep7**, test F1 **0.9838** — giống B trên test.
-- **Phát hiện chính**: val không phản ánh hết lợi ích của fusion; trên test cả B và C đều +6.5% macro-F1 so với A.
-- Giải thích hợp lý: fusion đa tỉ lệ (stage 2,3,4) cung cấp đặc trưng bổ sung giúp phân biệt Myringosclerosis (mảng trắng nhỏ) và Normal — 2 lớp khó nhất.
-- Chi tiết per-class + confusion matrix trong `runs/*/test_result.json`; loss curves + CM png có thể tạo bằng `notebooks/results_analysis.ipynb`.
-- Tái lập: chạy `notebooks/04_train_model.ipynb` (kernel `venv-dl`); train đứt giữa chừng → `--resume` tiếp tục từ `last.pt` mà không mất scheduler/patience.

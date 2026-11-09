@@ -6,15 +6,21 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 
 ---
 
-## 1. Dữ liệu
+## 1. Du lieu
 
-### 1.1 Dedupe trước, split sau
+### 1.1 Dataset hien hanh va audit lich su
 
-- **Vấn đề:** Figshare chia sẵn train-val (720) / test (160) nhưng **65 nhóm trùng MD5 xuyên split** — 68/160 ảnh test lặp trong train-val → dùng nguyên là leak.
-- **Giải pháp:** MD5 dedupe (880 → 811) → cluster near-duplicate (MAD<6 trên thumbnail 64×64: 122 nhóm) → mỗi nhóm giữ 1 đại diện → **510 ảnh sạch**.
-- **Kết quả:** loại toàn bộ ảnh trùng; phân bố lớp vẫn cân bằng (~195–212/lớp trước cluster).
+- Dataset chinh: Kaggle Otoscopic Image Dataset, 5 lop; raw data giu nguyen, chuan hoa qua `scripts/prepare_data_kaggle.py`.
+- Cac so lieu 880 -> 510 anh ben duoi thuoc audit Figshare lich su, khong phai kich thuoc dataset Kaggle.
+- Kaggle can chay lai dedupe, provenance va group-aware split truoc khi train.
 
-### 1.2 Split theo NHÓM (group-aware) thay vì random
+### 1.2 Audit Figshare lich su
+
+- **Van de:** Figshare chia san train-val (720) / test (160) nhung **65 nhom trung MD5 xuyen split**.
+- **Giai phap lich su:** MD5 dedupe (880 -> 811) -> cluster near-duplicate -> giu 1 dai dien moi nhom -> 510 anh sach.
+- **Ket qua lich su:** loai anh trung; khong dung lam ket qua chinh Kaggle.
+
+### 1.3 Split theo NHOM (group-aware) thay vi random
 
 - **Vấn đề:** random split vẫn có thể để ảnh cùng bệnh nhân/video rơi vào cả train lẫn test.
 - **Giải pháp:** gom ảnh near-dup thành group → split **theo group** 70/15/15, tầng lớp.

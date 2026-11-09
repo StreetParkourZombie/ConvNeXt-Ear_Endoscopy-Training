@@ -18,45 +18,38 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 
 ## 3. Timeline
 
-### Giai đoạn 1 — Dataset (25/10) ✅
-- [x] Audit Figshare + ENTRep (`docs/Project/Audit/dataset_audit.md`)
-- [x] Dedupe + cluster near-dup → 510 ảnh sạch
-- [x] Split theo nhóm 70/15/15 (`data/processed/`)
+### Giai đoạn 1 - Dataset Kaggle
+- [ ] Audit raw Kaggle dataset
+- [ ] Dedupe/quality check va ghi provenance
+- [ ] Split group-aware 70/15/15, seed 42
 
-### Giai đoạn 2 — Environment (25/10) ✅
-- [x] venv Python 3.11 + torch 2.11 cu128 + timm
-- [x] Probe backbone → shapes chuẩn
+### Giai đoạn 2 - Environment
+- [x] venv Python 3.11 + torch + timm
+- [x] Colab notebook clone branch `feature/colab-reproducible`
 
-### Giai đoạn 3 — Code pipeline (25/10) ✅
+### Giai đoạn 3 - Code pipeline
 - [x] `src/common/` dataset + transforms + metrics
 - [x] `src/models/` baseline / concat / weighted
-- [x] `src/train.py` + `src/evaluate.py` + run scripts
+- [x] `src/train.py` + `src/evaluate.py` + run artifacts
 
-### Giai đoạn 4 — Train & đánh giá (25/10 → 26/10) ✅
-- [x] Train A (baseline)
-- [x] Train B (concat)
-- [x] Train C (weighted)
-- [x] Evaluate 3 models trên test → bảng so sánh (Metrics.md)
+### Giai đoạn 4 - Train & danh gia
+- [ ] Train A (baseline)
+- [ ] Train B (concat)
+- [ ] Train C (weighted)
+- [ ] Evaluate 3 models tren test va dien Metrics.md
 
-> Train đứt giữa chừng → `--resume` tiếp tục từ `last.pt`, không mất epoch (xem python.md).
-
-### Giai đoạn 5 — Báo cáo giữa kỳ (trước deadline thầy)
-- [ ] Khảo sát ConvNeXt + multi-scale fusion (lý thuyết)
-- [ ] Mô tả dataset + quy trình làm sạch
-- [ ] Pipeline + kết quả baseline + thiết kế fusion B/C
+### Giai đoạn 5 - Bao cao
+- [ ] Khao sat ConvNeXt + multi-scale fusion
+- [ ] Mo ta dataset + quy trinh lam sach
+- [ ] Dien ket qua baseline va fusion tu artifacts that
 - [ ] Slides
 
-### Giai đoạn 6 — Báo cáo cuối kỳ
-- [ ] Hoàn thiện so sánh A/B/C
-- [ ] Phân tích trường hợp đúng/sai, confusion matrix
-- [ ] Giới hạn dữ liệu + hướng phát triển
+## 4. Ràng buộc cần chốt
 
-## 4. Deadline cần xác nhận
-
-- [ ] Deadline báo cáo giữa kỳ + format (docx/pdf? trang?)
-- [ ] Chạy 1 seed hay 3 seeds (mean±std)?
-- [ ] Split 510 ảnh làm chính thức?
-- [ ] Cách so sánh với công bố (nội bộ A/B/C + trích dẫn)
+- [x] Dataset chính: Kaggle Otoscopic Image Dataset
+- [x] Split mục tiêu: group-aware 70/15/15, seed 42
+- [ ] Chạy thêm 3 seeds nếu còn thời gian
+- [ ] Chốt kết quả và giới hạn sau khi có test metrics
 
 ## 5. Rủi ro chính
 

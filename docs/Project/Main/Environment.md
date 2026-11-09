@@ -1,7 +1,7 @@
-# ⚙️ ENVIRONMENT — MÔI TRƯỜNG CHẠY THẬT
+# ENVIRONMENT - MOI TRUONG CHAY
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
-**Trạng thái:** ổn định — 3 models đã train + evaluate test xong (GPU giải phóng).
+**Cap nhat:** 2026-11-09
+**Trang thai:** Moi truong local va Colab da co; Kaggle preparation/training dang cho chay xac nhan.
 
 ---
 
@@ -33,31 +33,25 @@
 
 > Python hệ thống là 3.14.5 — **không dùng cho torch** (chưa hỗ trợ). Chỉ dùng cho `scripts/prepare_data.py` (PIL).
 
-## 3. Kiểm tra GPU
+## 4. Chi tiet training va reproducibility
 
-```powershell
-.venv\Scripts\python.exe -c "import torch;print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-# → True NVIDIA GeForce RTX 4050 Laptop GPU
-```
+- Dataset chinh: Kaggle Otoscopic Image Dataset.
+- Raw data khong commit; processed data nam trong `data/processed_kaggle/`.
+- Moi run phai ghi `run.log`, `config.json`, checkpoint va metrics vao `runs/<model>_<seed>/`.
+- Tốc độ và VRAM cần đo lại trên Kaggle sau khi chạy; không dùng số liệu Figshare cũ làm estimate chính.
 
-## 4. Chi tiết training speed
+## 5. Luu y
 
-- Model A: ~115s/epoch trên RTX 4050 (356 ảnh train, batch 16, 224px).
-- 50 epochs ≈ 1.5–2 giờ / model.
-
-## 5. Lưu ý
-
-- Pre-trained weights ConvNeXt-Tiny tải từ HF Hub lần đầu (~110MB) → lưu cache tại `%LOCALAPPDATA%` (huggingface hub).
-- Nếu hết VRAM: giảm batch 16 → 8.
+- Pre-trained weights ConvNeXt-Tiny tải từ HF Hub lần đầu; cần internet hoặc cache hợp lệ.
+- Nếu hết VRAM: giảm batch size hoặc bật mixed precision theo config.
+- Ngoài Google Colab chính thức, `google.colab.drive.mount()` có thể lỗi credential propagation; dùng dataset path đã mount sẵn hoặc upload/copy vào runtime.
 
 ## 6. Notebook kernel
 
-- Kernel Jupyter **`venv-dl`** trỏ thẳng `.venv\Scripts\python.exe` (Python 3.11.15 + torch 2.11).
-- Đã đăng ký vào `%USERPROFILE%\.ipykernels\` và pin sẵn trong metadata mọi notebook (`notebooks\01..05`, `results_analysis.ipynb`).
+- Local: kernel **`venv-dl`** trỏ `.venv\Scripts\python.exe`.
+- Colab: clone branch `feature/colab-reproducible`, sau đó chạy notebook `notebooks/colab/train_colab.ipynb`.
 - Nếu máy khác cần đăng ký lại:
 
 ```powershell
 .venv\Scripts\python.exe -m ipykernel install --user --name venv-dl --display-name "Python 3.11 (venv DL)"
 ```
-
-- Đừng chọn kernel `Python 3 (ipykernel)` mặc định — VS Code trỏ nhầm sang Python 3.14 hệ thống (thiếu torch).

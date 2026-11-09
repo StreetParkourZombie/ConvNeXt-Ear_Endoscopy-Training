@@ -39,11 +39,16 @@
 - **Vấn đề:** exec chạy nền (background) không tự in output khi dùng PowerShell pipe `2>&1` bị nuốt.
 - **Giải pháp:** dùng `process log/poll` để đọc; hoặc redirect ra file log (`> runs/a_42/train.log 2>&1`).
 
-## 7. Jupyter kernel cwd sai — `The system cannot find the path specified`
+## 8. Colab credential propagation
 
-- **Vấn đề:** kernel notebook từ VS Code khởi động với cwd `C:\` (không phải project root) → mọi relative path (`scripts/...`, `Path.cwd()/src`) fail.
-- **Giải pháp:** mọi notebook dùng path tuyệt đối + hardcoded fallback root `Path(r"D:\Master Exers\Deep Learning")`; không dựa `cwd`.
-- **Kết quả:** notebook chạy ổn định dù kernel start từ thư mục bất kỳ.
+`google.colab.drive.mount()` yêu cầu official Colab runtime. Chạy từ VS Code/Jupyter extension có thể trả:
+
+```text
+MessageError: Failed to issue request ... credential-propagation:enable
+FAILED_PRECONDITION
+```
+
+Đây là giới hạn runtime, không phải lỗi dataset. Dùng raw dataset path đã mount sẵn, đặt `RAW_DATA`, rồi chạy các cell prepare/train. Official Colab vẫn dùng mount + auto-discovery.
 
 ## 8. `git push` bị reject — hai lịch sử không liên quan (unrelated histories)
 

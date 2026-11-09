@@ -16,26 +16,20 @@ python scripts/prepare_data.py
 
 ### Chức năng
 
-- Đọc `datasets/FigShare/data/Datos/**` (880 ảnh).
-- MD5 dedupe → cluster near-dup (MAD<6, thumbnail 64×64) → 1 đại diện/nhóm.
-- Split theo nhóm 70/15/15 (seed 42), copy vào `data/processed/images/{train,val,test}/<class>/`.
-- Ghi `data/processed/splits.csv` + `prepare_report.md`.
+- Đọc raw Kaggle Otoscopic Image Dataset (5 lớp), sau đó tạo dataset chuẩn hóa trong `data/processed_kaggle/images/{train,val,test}/<class>/`.
+- MD5 dedupe → cluster near-dup → group split 70/15/15 (seed 42).
+- Ghi `data/processed_kaggle/splits.csv` + `prepare_report.md`.
+- Raw dataset không commit; đường dẫn nhận qua `--data-root` hoặc biến `OTOSCOPE_DATA_ROOT`.
 
 ### Output
 
 | File | Ý nghĩa |
 |---|---|
-| `data/processed/images/*` | ảnh sạch |
-| `data/processed/splits.csv` | `split,class,file,src_split,group` |
-| `data/processed/prepare_report.md` | báo cáo số liệu |
+| `data/processed_kaggle/images/*` | ảnh đã chuẩn hóa |
+| `data/processed_kaggle/splits.csv` | `split,class,file,group` |
+| `data/processed_kaggle/prepare_report.md` | báo cáo số liệu |
 
-## 2. `scripts/audit_dataset.py`
-
-```
-python scripts/audit_dataset.py
-```
-
-Audit Figshare + ENTRep → `docs/Project/Audit/dataset_audit.md` (trùng lặp, leak, phân bố lớp).
+Audit dataset hiện hành: `scripts/prepare_data_kaggle.py` tạo `data/processed_kaggle/prepare_report.md`. Audit Figshare/ENTRep cũ chỉ giữ làm tài liệu tham khảo lịch sử.
 
 ## 3. `src/probe_backbone.py`
 
@@ -93,12 +87,8 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 ## 7. Model API (Python)
 
 ```python
-from models.baseline import ConvNeXtBaseline
-from models.concat_fusion import ConvNeXtConcatFusion
-from models.weighted_fusion import ConvNeXtWeightedFusion
-
-model = ConvNeXtConcatFusion(num_classes=4, dropout=0.2, pretrained=True)
-logits = model(x)  # [B, 4]
+model = ConvNeXtConcatFusion(num_classes=5, dropout=0.2, pretrained=True)
+logits = model(x)  # [B, 5]
 ```
 
 ### Gotcha
@@ -109,15 +99,10 @@ logits = model(x)  # [B, 4]
 
 ---
 
-## 8. Notebooks (`notebooks/`)
+| `notebooks/colab/train_colab.ipynb` | Clone branch reproducible, mount/discover dataset, prepare, smoke test, train/evaluate | Official Colab; extension dùng path đã mount |
+| `notebooks/01_dataset_audit.ipynb` | Audit dữ liệu hiện hành và kiểm tra class mapping | `venv-dl` |
+| `notebooks/04_train_model.ipynb` | Train A/B/C + resume (`RESUME=1`) | `venv-dl` |
+| `notebooks/05_evaluate.ipynb` | Evaluate test + metrics | `venv-dl` |
+| `notebooks/results_analysis.ipynb` | Loss curves + confusion matrix | `venv-dl` |
 
-| File | Nội dung | Kernel |
-|---|---|---|
-| `01_dataset_audit.ipynb` | Audit Figshare + ENTRep | `venv-dl` |
-| `02_prepare_data.ipynb` | Dedupe + cluster + split 70/15/15 | `venv-dl` |
-| `03_backbone_probe.ipynb` | Probe shapes ConvNeXt-Tiny | `venv-dl` |
-| `04_train_model.ipynb` | Train A/B/C + resume (`RESUME=1`) | `venv-dl` |
-| `05_evaluate.ipynb` | Evaluate test + metrics | `venv-dl` |
-| `results_analysis.ipynb` | Loss curves + confusion matrix | `venv-dl` |
-
-> Toàn bộ notebook pin kernel `venv-dl` (Python 3.11 venv). Mọi notebook tự tìm root qua hardcoded fallback `Path(r"D:\Master Exers\Deep Learning")` — không phụ thuộc cwd kernel.
+> `drive.mount()` chỉ hỗ trợ official Google Colab. VS Code/Jupyter extension không có Colab credential propagation; dùng raw dataset đã mount/copy sẵn và đặt `RAW_DATA` trực tiếp. Mỗi run phải giữ `run.log`, `config.json`, checkpoints và metrics.

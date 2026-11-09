@@ -11,11 +11,11 @@
 | Thành phần | Đường dẫn |
 |---|---|
 | Root đồ án | `D:\Master Exers\Deep Learning\` |
-| Dataset thô Figshare | `datasets\FigShare\data\Datos\{Training-validation,Testing}\<class>\*.jpg` |
-| Dataset thô ENTRep | `datasets\Challenge@VNUHCM-US\data\{images,data.json}` |
-| Dataset sạch (đã dedupe + split) | `data\processed\images\{train,val,test}\<class>\` |
-| Split metadata | `data\processed\splits.csv` |
-| Báo cáo chuẩn bị dữ liệu | `data\processed\prepare_report.md` |
+| Dataset thô Kaggle | `OTOSCOPE_DATA_ROOT` hoặc Drive path `...\Otoscopic Image Dataset` |
+| Dataset chuẩn hóa | `data\processed_kaggle\images\{train,val,test}\<class>\` |
+| Split metadata | `data\processed_kaggle\splits.csv` |
+| Báo cáo chuẩn bị dữ liệu | `data\processed_kaggle\prepare_report.md` |
+| Dataset Figshare/ENTRep | historical/reference only; không dùng pipeline chính |
 
 ## 2. Environment
 
@@ -33,31 +33,27 @@
 
 > Python 3.14 hệ thống (`C:\Users\PC\AppData\Local\Python`) KHÔNG dùng được vì torch chưa hỗ trợ → luôn chạy bằng `.venv\Scripts\python.exe`.
 
-## 3. Cách chạy lại pipeline từ đầu
-
 ```powershell
-cd "D:\Master Exers\Deep Learning"
+# 1. Create normalized Kaggle dataset
+python scripts/prepare_data_kaggle.py
 
-# 1. (Tùy chọn) tái tạo dataset sạch
-python scripts/prepare_data.py            # dùng python 3.14 có sẵn (chỉ cần PIL)
-
-# 2. Probe backbone (kiểm tra shape theo timm version)
+# 2. Probe backbone
 .venv\Scripts\python.exe -m src.probe_backbone
 
-# 3. Train 3 thí nghiệm + evaluate
+# 3. Train/evaluate A/B/C
 .venv\Scripts\python.exe scripts\run_all.py
 
-# hoặc từng bước:
+# Or run models separately
 .venv\Scripts\python.exe -m src.train --model a --seed 42
 .venv\Scripts\python.exe -m src.train --model b --seed 42
 .venv\Scripts\python.exe -m src.train --model c --seed 42
 .venv\Scripts\python.exe -m src.evaluate --model a --seed 42
 
-# 3b. Train tiếp tục sau khi tắt máy giữa chừng:
+# Resume after interruption
 .venv\Scripts\python.exe -m src.train --model a --seed 42 --resume
 
-# 4. Cách notebook (thay thế CLI): mở notebooks\01..05 + results_analysis.ipynb
-#    kernel: Python 3.11 (venv DL) — đã pin sẵn trong metadata mỗi file.
+# Colab notebook: notebooks\colab\train_colab.ipynb
+# Extension/local Jupyter: do not call drive.mount(); set RAW_DATA to mounted dataset path.
 ```
 
 ## 4. Output runs
@@ -77,14 +73,11 @@ python scripts/prepare_data.py            # dùng python 3.14 có sẵn (chỉ c
 - `src\*.py` cần venv 3.11 (torch/timm).
 - HF Hub pretrained weights tải lần đầu (~110MB) — cần mạng; có thể set `HF_TOKEN` nếu bị rate limit.
 
-## 6. Git / GitHub
-
-| Thành phần | Giá trị |
-|---|---|
 | Remote | `https://github.com/StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training.git` |
-| Branch chính | `main` (đã `-u` track `origin/main`) |
-| License | `LICENSE` — MIT (từ initial commit GitHub) |
-| Policy ignore | `.venv/`, `datasets/`, `runs/**/*.pt` bị chặn; `runs/**/*.json|csv|png` giữ (xem [.gitignore](../../../../.gitignore)) |
+| Branch reproducible | `feature/colab-reproducible` |
+| Branch chính | `main` |
+| License | `LICENSE` — MIT |
+| Ignore policy | raw data, `.venv/`, checkpoints `.pt` không push; metadata run được giữ |
 
-- Push: `git push` (upstream đã set).
-- Nếu push bị reject do unrelated histories → xem [MetErrors/io.md](MetErrors/io.md) #8 (`--allow-unrelated-histories`).
+- Colab notebook clone branch reproducible, không phụ thuộc code copy thủ công.
+- `drive.mount` lỗi `MessageError`/`FAILED_PRECONDITION` trên extension vì thiếu credential propagation; dùng path đã mount sẵn.
