@@ -115,6 +115,8 @@ def main():
     ap.add_argument("--workers", type=int, default=0)
     ap.add_argument("--data-root", type=str, default=None,
                     help="dataset split root; overrides OTOSCOPE_DATA_ROOT")
+    ap.add_argument("--pretrained", action="store_true",
+                    help="opt in to ImageNet pretrained ConvNeXt weights; default is from scratch")
     ap.add_argument("--tag", type=str, default="",
                     help="stable run suffix; omit for a unique timestamped run")
     ap.add_argument("--resume", action="store_true",
@@ -123,12 +125,14 @@ def main():
 
     set_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"[env] device={device} model={args.model} seed={args.seed}")
+    init_mode = "imagenet_pretrained" if args.pretrained else "random_from_scratch"
+    print(f"[env] device={device} model={args.model} seed={args.seed} init={init_mode}")
 
     loaders, classes = make_loaders(batch_size=args.batch,
                                     num_workers=args.workers, img_size=args.img,
                                     root=args.data_root)
-    model = MODELS[args.model](num_classes=len(classes)).to(device)
+    model = MODELS[args.model](num_classes=len(classes),
+                               pretrained=args.pretrained).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[model] {args.model} params={n_params:,} classes={classes}")
 
@@ -151,6 +155,7 @@ def main():
     print(f"[run] log={run_dir / 'run.log'}", flush=True)
     (run_dir / "config.json").write_text(json.dumps({**vars(args),
         "device": device, "classes": classes, "n_params": n_params,
+        "initialization_mode": init_mode,
         "data_root": str(args.data_root or "OTOSCOPE_DATA_ROOT/default")},
         indent=2), encoding="utf-8")
 

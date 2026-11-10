@@ -59,3 +59,28 @@
 
 - **Vấn đề:** train dài (50 epochs, ~2h/model) — tắt máy giữa chừng mất tiến độ, phải train lại từ đầu.
 - **Giải pháp:** `src/train.py` ghi mỗi epoch `history.json` + `progress.json` (epoch, best F1, patience_left, lr) + `last.pt` (weights + optimizer + scheduler). Chạy lại với `--resume` → tiếp tục từ epoch dở dang, giữ nguyên lịch scheduler + early-stop patience.
+
+## 11. `ImportError: cannot import name 'CLASSES' from 'src.common.dataset'`
+
+- **Vấn đề:** Khi refactor notebook tách lớp hoặc import `CLASSES`, module `src/common/dataset.py` thiếu khai báo hằng số danh sách nhãn.
+- **Giải pháp:** Bổ sung `CLASSES = ["Acute Otitis Media", "Cerumen Impaction", "Chronic Otitis Media", "Myringosclerosis", "Normal"]` trực tiếp trong `src/common/dataset.py`.
+
+## 12. `ModuleNotFoundError: No module named 'seaborn'` trong notebook đánh giá
+
+- **Vấn đề:** Notebook `04_evaluate.ipynb` import `seaborn` để vẽ ma trận nhầm lẫn (confusion matrix), trong khi môi trường kernel Jupyter local chưa cài gói này.
+- **Giải pháp:** Thay thế toàn bộ bằng `sklearn.metrics.ConfusionMatrixDisplay` kết hợp `matplotlib.pyplot`, loại bỏ hoàn toàn sự phụ thuộc vào `seaborn`.
+
+## 13. `RuntimeError: Error(s) in loading state_dict for ConvNeXtBaseline: Missing key(s)... Unexpected key(s): 'state_dict'`
+
+- **Vấn đề:** File checkpoint `best.pt` lưu dictionary dạng `{"state_dict": ..., "epoch": ...}`, trong khi hàm load cũ chỉ kiểm tra `if "model" in ckpt:` rồi fallback sang nạp cả dict gốc.
+- **Giải pháp:** Nâng cấp logic nạp checkpoint linh hoạt: trích xuất theo thứ tự ưu tiên `ckpt.get("state_dict")` -> `ckpt.get("model")` -> `ckpt.get("model_state_dict")`, đồng thời chuẩn hóa loại bỏ tiền tố `module.` (nếu train bằng DataParallel).
+
+## 14. `AttributeError: 'list' object has no attribute 'items'` khi duyệt F1 từng lớp
+
+- **Vấn đề:** Hàm `compute_metrics` trả về `metrics["per_class_f1"]` dưới dạng `list` float, việc gọi `.items()` gây crash chương trình.
+- **Giải pháp:** Dùng `zip(classes, metrics["per_class_f1"])` để ghép nhãn và chuyển thành dictionary hiển thị hoặc in ấn an toàn.
+
+## 15. Báo cáo Benchmark `05_compare_runs` hiển thị `0.000000`
+
+- **Vấn đề:** Các file `metrics.json` lưu chỉ số lồng trong key con `"metrics"` (`{"metrics": {"accuracy": 0.994, ...}}`), làm hàm đọc ngoài root level trả về `0.0`.
+- **Giải pháp:** Parser đọc cả cấp root lẫn cấp con `m.get("metrics", {})`, đảm bảo mọi run đều trích xuất đúng `accuracy` và `macro_f1`.

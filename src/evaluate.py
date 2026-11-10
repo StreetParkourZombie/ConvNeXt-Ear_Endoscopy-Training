@@ -38,12 +38,15 @@ def main():
     ap.add_argument("--data-root", type=str, default=None)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--img", type=int, default=224)
+    ap.add_argument("--pretrained", action="store_true",
+                    help="match a run trained with ImageNet pretrained weights")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     loaders, classes = make_loaders(batch_size=args.batch, img_size=args.img,
                                     root=args.data_root)
-    model = MODELS[args.model](num_classes=len(classes)).to(device)
+    model = MODELS[args.model](num_classes=len(classes),
+                               pretrained=args.pretrained).to(device)
     run_dir = Path(args.run_dir) if args.run_dir else Path("runs") / f"{args.model}_{args.seed}"
     ckpt = torch.load(run_dir / "best.pt", map_location=device)
     model.load_state_dict(ckpt["state_dict"])

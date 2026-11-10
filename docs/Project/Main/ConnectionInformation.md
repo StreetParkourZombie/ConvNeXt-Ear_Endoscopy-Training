@@ -11,10 +11,12 @@
 | Thành phần | Đường dẫn |
 |---|---|
 | Root đồ án | `D:\Master Exers\Deep Learning\` |
-| Dataset thô Kaggle | `OTOSCOPE_DATA_ROOT` hoặc Drive path `...\Otoscopic Image Dataset` |
+| Dataset thô Kaggle (Local) | `datasets\Kaggle\Otoscopic Image Dataset\` hoặc `data\raw_kaggle\Otoscopic Image Dataset\` |
 | Dataset chuẩn hóa | `data\processed_kaggle\images\{train,val,test}\<class>\` |
 | Split metadata | `data\processed_kaggle\splits.csv` |
 | Báo cáo chuẩn bị dữ liệu | `data\processed_kaggle\prepare_report.md` |
+| Notebooks Local | `notebooks\jupiter\00_setup_and_audit.ipynb` - `05_compare_runs.ipynb` |
+| Notebooks Colab | `notebooks\colab\00_setup_and_audit.ipynb` - `05_compare_runs.ipynb` |
 | Dataset Figshare/ENTRep | historical/reference only; không dùng pipeline chính |
 
 ## 2. Environment

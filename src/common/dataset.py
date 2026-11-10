@@ -14,6 +14,14 @@ from .transforms import train_transforms, eval_transforms
 
 DATA_ROOT = os.environ.get("OTOSCOPE_DATA_ROOT", "data/processed_kaggle/images")
 
+CLASSES = [
+    "Acute Otitis Media",
+    "Cerumen Impaction",
+    "Chronic Otitis Media",
+    "Myringosclerosis",
+    "Normal"
+]
+
 
 def make_loaders(batch_size: int = 16, num_workers: int = 2, img_size: int = 224,
                  pin_memory: bool = False, root=None):

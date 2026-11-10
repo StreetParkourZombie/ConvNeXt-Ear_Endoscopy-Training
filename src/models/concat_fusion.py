@@ -10,7 +10,7 @@ PROJECT_DIM = 128  # chiều mỗi nhánh sau khi chiếu
 
 class ConvNeXtConcatFusion(nn.Module):
     def __init__(self, num_classes: int = 4, dropout: float = 0.2,
-                 pretrained: bool = True, stages: tuple[int, ...] = (2, 3, 4)):
+                 pretrained: bool = False, stages: tuple[int, ...] = (2, 3, 4)):
         super().__init__()
         self.stages = stages
         backbone = create_model("convnext_tiny", pretrained=pretrained, num_classes=0)

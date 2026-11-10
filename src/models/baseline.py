@@ -8,7 +8,7 @@ from timm import create_model
 
 class ConvNeXtBaseline(nn.Module):
     def __init__(self, num_classes: int = 4, dropout: float = 0.2,
-                 pretrained: bool = True):
+                 pretrained: bool = False):
         super().__init__()
         self.backbone = create_model(
             "convnext_tiny", pretrained=pretrained, num_classes=0)

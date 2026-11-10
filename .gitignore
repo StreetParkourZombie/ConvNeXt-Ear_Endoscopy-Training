@@ -21,6 +21,7 @@ env/
 # Local datasets and generated prepared data
 datasets/
 data/processed_kaggle/
+data/
 
 # Training outputs and model checkpoints
 runs/

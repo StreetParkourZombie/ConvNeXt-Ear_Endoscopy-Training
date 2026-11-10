@@ -54,3 +54,13 @@ Các vấn đề gặp phải khi xử lý dataset + cách giải quyết.
 
 - **Vấn đề:** print ký tự tiếng Việt → stdout Windows cp1252 → `UnicodeEncodeError`.
 - **Giải pháp:** `sys.stdout.reconfigure(encoding="utf-8")` đầu script (đã patch).
+
+## 10. Mất thư mục `data/processed_kaggle` do xóa nhầm
+
+- **Vấn đề:** Khi thư mục dữ liệu đã qua tiền xử lý bị xóa, notebook báo lỗi `AssertionError: Không tìm thấy thư mục dataset`.
+- **Giải pháp:** Bổ sung cơ chế dò tìm đa điểm `DATA_CANDIDATES` trong notebook (ưu tiên `processed_kaggle`, tự động fallback sang dataset thô tại `datasets/Kaggle/Otoscopic Image Dataset` hoặc `data/raw_kaggle`). Đồng thời notebook tiền xử lý có code xuất vật lý `shutil.copy2` tự tái tạo cây thư mục split.
+
+## 11. Quy tắc Augmentation chuyên biệt cho ảnh màng nhĩ tai
+
+- **Vấn đề:** Lật dọc (Vertical Flip) ảnh nội soi tai làm đảo lộn cấu trúc giải phẫu trên/dưới của cán búa (malleus handle) và tam giác sáng (cone of light), làm mô hình học sai tri thức y khoa.
+- **Giải pháp:** Chỉ áp dụng xoay nhẹ (±12°), lật ngang (RandomHorizontalFlip p=0.5), điều chỉnh nhẹ độ sáng/tương phản (ColorJitter 0.2). Đồng thời áp dụng kiểm tra Idempotency (kiểm tra nếu đã đủ 10.000 ảnh thì bỏ qua để tránh sinh trùng lặp tốn tài nguyên).

@@ -19,12 +19,13 @@
 3. **Local và Colab dùng cùng entry point.** Dataset local dùng `data/processed_kaggle/images`; Colab dùng `/content/drive/MyDrive/Colab Notebooks/Otoscopic Image Dataset` hoặc biến `OTOSCOPE_DATA_ROOT`.
 4. **Notebook để học flow.** Markdown giải thích từng bước, code cell in output kiểm tra; logic chuẩn vẫn nằm trong `src/`.
 5. **Tài liệu tham khảo là căn cứ kiểm tra.** FacebookResearch dùng để đối chiếu ConvNeXt/backbone/training conventions; lecture dùng cho lý thuyết/metrics; AI Vietnam dùng cho cách giải thích. Không copy nguyên pipeline khác framework rồi gọi là cải tiến.
+6. **Khởi tạo từ đầu là protocol chính.** Requirements không bắt buộc ImageNet weights; A/B/C mặc định train với random initialization trên dataset otoscopic. `--pretrained` chỉ dùng cho thí nghiệm đối chứng và phải ghi rõ trong artifact.
 
 ---
 
 ## 1. Tóm tắt đề tài
 
-- **Backbone:** ConvNeXt-Tiny pretrained (ImageNet)
+- **Backbone:** ConvNeXt-Tiny, train from scratch (random initialization) là protocol chính; ImageNet pretrained là tùy chọn đối chứng
 - **Câu hỏi nghiên cứu:** Hợp nhất đặc trưng nông + sâu có giúp phân loại ảnh nội soi tai tốt hơn so với chỉ dùng đặc trưng tầng cuối?
 - **3 thí nghiệm chính:**
   - **A. Baseline** — ConvNeXt-Tiny gốc (GAP → classifier, 5 lớp)

@@ -72,7 +72,7 @@ Params: phụ thuộc phiên bản backbone/head; ghi trong `config.json` và `t
 img → stem → stage1 → stage2 → [GAP→LN(192)→L(192→128)]
                     → stage3 → [GAP→LN(384)→L(384→128)]
                     → stage4 → [GAP→LN(768)→L(768→128)]
-concat [128*3=384] → Dropout → Linear(384→4)
+concat [128*3=384] → Dropout → Linear(384→5)
 Params: 28,007,844
 
 ```
@@ -80,10 +80,10 @@ Params: 28,007,844
 ### 4.3 C — Weighted (`ConvNeXtWeightedFusion`)
 ```
 
-img → stem → stage1 → stage2 → [GAP→LN(192)→L(192→128)]
-                    → stage3 → [GAP→LN(384)→L(384→128)]
-                    → stage4 → [GAP→LN(768)→L(768→128)]
-stack [B,3,128] → trọng số học được w=[w2,w3,w4] (softmax) → Σ w_i·h_i → Dropout → Linear(128→4)
+img → stem → stage1 → stage2 → [GAP→LN(192)→L(128)]
+                    → stage3 → [GAP→LN(384)→L(128)]
+                    → stage4 → [GAP→LN(768)→L(128)]
+stack [B,3,128] → trọng số học được w=[w2,w3,w4] (softmax) → Σ w_i·h_i → Dropout → Linear(128→5)
 Params: 28,006,823
 
 ```

@@ -61,6 +61,7 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 | `--workers` | 2 | dataloader workers |
 | `--tag` | "" | tag run |
 | `--resume` | — | tiếp tục từ `last.pt` thay vì train mới |
+| `--pretrained` | tắt | bật ImageNet weights; mặc định train from scratch |
 
 ### Output (runs/<model>_<seed>[/_<tag>]/)
 
@@ -87,7 +88,7 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 ## 7. Model API (Python)
 
 ```python
-model = ConvNeXtConcatFusion(num_classes=5, dropout=0.2, pretrained=True)
+model = ConvNeXtConcatFusion(num_classes=5, dropout=0.2, pretrained=False)
 logits = model(x)  # [B, 5]
 ```
 
@@ -99,10 +100,19 @@ logits = model(x)  # [B, 5]
 
 ---
 
-| `notebooks/colab/train_colab.ipynb` | Clone branch reproducible, mount/discover dataset, prepare, smoke test, train/evaluate | Official Colab; extension dùng path đã mount |
-| `notebooks/01_dataset_audit.ipynb` | Audit dữ liệu hiện hành và kiểm tra class mapping | `venv-dl` |
-| `notebooks/04_train_model.ipynb` | Train A/B/C + resume (`RESUME=1`) | `venv-dl` |
-| `notebooks/05_evaluate.ipynb` | Evaluate test + metrics | `venv-dl` |
-| `notebooks/results_analysis.ipynb` | Loss curves + confusion matrix | `venv-dl` |
+## 8. Danh mục Notebooks
 
-> `drive.mount()` chỉ hỗ trợ official Google Colab. VS Code/Jupyter extension không có Colab credential propagation; dùng raw dataset đã mount/copy sẵn và đặt `RAW_DATA` trực tiếp. Mỗi run phải giữ `run.log`, `config.json`, checkpoints và metrics.
+### 8.1 Jupyter Notebook chạy Local (`notebooks/jupiter/`)
+Tối ưu cho tài nguyên máy trạm (RTX 4050 6GB VRAM, `num_workers=0`, kernel `venv-dl`, gọi trực tiếp module `src/`):
+- `notebooks/jupiter/00_setup_and_audit.ipynb`: Kiểm tra GPU/CPU/RAM, audit và cấu hình đường dẫn dataset.
+- `notebooks/jupiter/01_data_preprocessing.ipynb`: Tiền xử lý, lọc near-duplicate, chia split 70/15/15 và augment offline an toàn.
+- `notebooks/jupiter/02_backbone_probe.ipynb`: Phân tích kiến trúc ConvNeXt-Tiny, kích thước feature map các tầng.
+- `notebooks/jupiter/03_train_models.ipynb`: Huấn luyện tuần tự hoặc độc lập Model A, B, C hỗ trợ resume.
+- `notebooks/jupiter/04_evaluate.ipynb`: Nạp checkpoint `best.pt`, tính confusion matrix (`ConfusionMatrixDisplay`), Accuracy, Macro-F1.
+- `notebooks/jupiter/05_compare_runs.ipynb`: Bảng tổng hợp so sánh hiệu năng các model A, B, C và xuất báo cáo.
+
+### 8.2 Google Colab Notebooks (`notebooks/colab/`)
+- `notebooks/colab/00_setup_and_audit.ipynb` đến `05_compare_runs.ipynb`: Đồng bộ style môn học, hỗ trợ Google Drive mount và GPU Colab (T4/V100).
+- `notebooks/colab/train_colab.ipynb`: Pipeline train trọn gói trên cloud.
+
+> Lưu ý: Khi nạp `state_dict` cho model trong evaluation hoặc inference, sử dụng helper trích xuất tự động `ckpt.get("state_dict", ckpt.get("model", ckpt))` và gọt tiền tố `module.` để tương thích mọi checkpoint.
