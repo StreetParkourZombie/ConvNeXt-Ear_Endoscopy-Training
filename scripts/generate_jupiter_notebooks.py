@@ -1,81 +1,142 @@
-"""Script sinh 6 notebook trong notebooks/jupiter theo TEMP.md."""
+"""Sinh 6 notebook trong notebooks/jupiter/ (bản đã chú thích chi tiết).
+
+Mỗi notebook gồm 3 loại cell:
+  1. Markdown "tổng quan"  — mục tiêu + bảng nội dung + điều kiện tiên quyết.
+  2. Markdown "lý thuyết"  — giải thích KHÁI NIỆM trước khi code (vì sao làm vậy).
+  3. Code cell             — code có comment từng khối, bám sát module trong src/.
+
+Chạy:  python scripts/generate_jupiter_notebooks.py
+"""
 import json
 from pathlib import Path
 
 jupiter_dir = Path("notebooks/jupiter")
 jupiter_dir.mkdir(parents=True, exist_ok=True)
 
+
+# =============================================================================
+# HELPER — đóng gói cell theo chuẩn nbformat 4.5
+# =============================================================================
 def create_nb(cells):
+    """Tạo dict notebook hoàn chỉnh từ danh sách cell."""
     return {
         "cells": cells,
         "metadata": {
             "kernelspec": {
                 "display_name": "Python 3 (ipykernel)",
                 "language": "python",
-                "name": "python3"
+                "name": "python3",
             },
-            "language_info": {
-                "name": "python",
-                "version": "3.11"
-            }
+            "language_info": {"name": "python", "version": "3.11"},
         },
         "nbformat": 4,
-        "nbformat_minor": 5
+        "nbformat_minor": 5,
     }
 
+
 def code_cell(source):
+    """Tạo cell code. `source` là string nhiều dòng -> tách thành list dòng."""
     lines = source.strip().splitlines(keepends=True)
     return {
         "cell_type": "code",
         "execution_count": None,
         "metadata": {},
         "outputs": [],
-        "source": lines
+        "source": lines,
     }
+
 
 def md_cell(source):
+    """Tạo cell markdown."""
     lines = source.strip().splitlines(keepends=True)
-    return {
-        "cell_type": "markdown",
-        "metadata": {},
-        "source": lines
-    }
+    return {"cell_type": "markdown", "metadata": {}, "source": lines}
 
-# ==============================================================================
+
+# =============================================================================
 # 00_setup_and_audit.ipynb
-# ==============================================================================
+# =============================================================================
 nb00 = [
-    md_cell("""# 00 - SETUP ENVIRONMENT & AUDIT DATASET (LOCAL JUPYTER)
-Kiểm tra cấu hình phần cứng (RTX 4050, 32GB RAM), áp đặt giới hạn tài nguyên an toàn và quét tính toàn vẹn của dataset nội soi tai."""),
-    code_cell("""## 📌 BƯỚC 1: SETUP MÔI TRƯỜNG & HARDWARE GUARD
-import sys
-import os
-import psutil
-from pathlib import Path
-import torch
-import torchvision
-import timm
+    md_cell(
+        """# 00 — SETUP MÔI TRƯỜNG & AUDIT DATASET (LOCAL JUPYTER)
+
+**Mục tiêu:** chuẩn bị môi trường chạy local (RTX 4050 6GB, 32GB RAM), khoá giới hạn
+tài nguyên và kiểm tra tính toàn vẹn của dataset nội soi tai **trước khi** đưa vào pipeline.
+
+## Nội dung
+
+| Bước | Việc làm | Kết quả |
+|---|---|---|
+| 1 | Import thư viện + Hardware Guard | chốt `device`, cảnh báo RAM > 75% |
+| 2 | Dò đường dẫn dataset | `DATA_DIR` hợp lệ + số ảnh từng lớp |
+| 3 | Quét ảnh hỏng bằng PIL | danh sách file corrupted |
+| 4 | Trực quan hoá + ghi log | biểu đồ phân bố + `logs/00_setup_and_audit.log` |
+
+## Điều kiện tiên quyết
+
+- Kernel Jupyter phải là `venv-dl` (trỏ `.venv/Scripts/python.exe`), **không** phải Python 3.14 hệ thống.
+- Đã cài: `torch`, `torchvision`, `timm`, `psutil`, `pandas`, `matplotlib`, `tqdm`, `Pillow`.
+
+> Notebook này **không sửa** dữ liệu — chỉ đọc và báo cáo. An toàn để chạy lại nhiều lần."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Vì sao phải "khoá" tài nguyên trước khi train?
+
+**1. RAM Guard.** Windows không giải phóng RAM của pagefile ngay; nếu RAM hệ thống đã
+dùng > 75% thì khi `torch` cấp phát thêm batch tensor rất dễ bị `MemoryError` hoặc
+máy treo cứng (không phải `OOM` của CUDA mà là hết RAM vật lý). Ta kiểm tra sớm.
+
+**2. `torch.set_num_threads(n)`.** PyTorch mặc định mở bằng số core logic. Trên laptop,
+việc này tranh chấp CPU với DataLoader và làm chậm toàn hệ thống. Cố định 8 thread
+giữ hiệu năng ổn định và tránh "thread thrashing".
+
+**3. `CUDA_VISIBLE_DEVICES = "0"`.** Máy chỉ có 1 GPU nhưng biến này quan trọng khi
+máy có iGPU + dGPU: nó đảm bảo PyTorch chỉ thấy dGPU, tránh việc `cuda:0` trỏ nhầm
+thiết bị không đủ VRAM.
+
+**4. Đường dẫn dự án.** Jupyter kernel có thể khởi động với `cwd = C:/`. Vì vậy phải
+dò ngược lên tìm thư mục `src/` thay vì tin tưởng `Path.cwd()`."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — IMPORT THƯ VIỆN & HARDWARE RESOURCE GUARD
+# =============================================================================
+# Mục đích: (a) nạp thư viện, (b) xác định PROJECT_ROOT, (c) chốt device + giới hạn
+# tài nguyên. Không có bước này thì các cell sau sẽ lỗi import hoặc crash giữa chừng.
+
+import sys                      # thao tác sys.path để import được package `src`
+import os                       # đọc/ghi biến môi trường (CUDA_VISIBLE_DEVICES)
+import psutil                   # đọc thông số RAM thực tế của máy
+from pathlib import Path        # đường dẫn hướng đối tượng, an toàn hơn os.path
+import torch                    # PyTorch: tensor, CUDA, quản lý thread CPU
+import torchvision              # đi kèm torch: transforms, dataset
+import timm                     # chứa backbone ConvNeXt-Tiny
 import numpy as np
 import pandas as pd
-from PIL import Image
+from PIL import Image           # mở ảnh để verify() + đọc size
 import matplotlib.pyplot as plt
 
 print("=" * 70)
 print("KIỂM TRA CẤU HÌNH PHẦN CỨNG VÀ MÔI TRƯỜNG LOCAL")
 print("=" * 70)
 
-# 1. Đường dẫn thư mục gốc dự án
+# --- 1.1 Xác định thư mục gốc dự án ------------------------------------------
+# Notebook có thể được mở từ nhiều cwd khác nhau (notebooks/jupiter, root, hoặc C:/).
+# Ta dò ngược lên tối đa 2 cấp cho tới khi thấy thư mục `src/` — dấu hiệu chắc chắn
+# của project root. Đây là cách chống lỗi "The system cannot find the path specified".
 PROJECT_ROOT = Path(".").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("..").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("../..").resolve()
 
+# Thêm root vào đầu sys.path để `from src.common.dataset import CLASSES` chạy được
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 print(f"• Thư mục dự án: {PROJECT_ROOT}")
 
-# 2. Hardware Resource Guard
+# --- 1.2 RAM Guard -----------------------------------------------------------
+# Ngưỡng 75% là mốc an toàn thực nghiệm trên máy 32GB: còn ~8GB dư cho DataLoader
+# + checkpoint I/O. Vượt ngưỡng này thì nên đóng bớt ứng dụng trước khi train.
 mem = psutil.virtual_memory()
 ram_used_pct = mem.percent
 ram_total_gb = mem.total / (1024**3)
@@ -87,11 +148,13 @@ if ram_used_pct > 75:
 else:
     print("✓ RAM trong ngưỡng an toàn (< 75%).")
 
-# 3. CPU Threads Guard
+# --- 1.3 CPU Thread Guard ----------------------------------------------------
+# Cố định số thread để tránh tranh chấp CPU giữa OpenMP (torch) và DataLoader.
 torch.set_num_threads(8)
 print(f"• PyTorch CPU threads được cố định: {torch.get_num_threads()}")
 
-# 4. GPU Guard
+# --- 1.4 GPU Guard -----------------------------------------------------------
+# Chỉ cho PyTorch thấy GPU số 0. Quan trọng trên laptop có cả iGPU + dGPU.
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 if torch.cuda.is_available():
     gpu_name = torch.cuda.get_device_name(0)
@@ -99,21 +162,41 @@ if torch.cuda.is_available():
     print(f"✓ GPU phát hiện: {gpu_name} ({vram:.1f} GB VRAM)")
     device = torch.device("cuda:0")
 else:
+    # Không có CUDA vẫn chạy được nhưng rất chậm — chỉ dùng để debug logic
     print("⚠️ Không tìm thấy GPU CUDA, chuyển sang chạy CPU.")
     device = torch.device("cpu")
 
-# 5. Khởi tạo thư mục log
+# --- 1.5 Tạo thư mục logs ----------------------------------------------------
+# Mọi notebook đều "ghi đè" log vào đây để làm bằng chứng chạy thực nghiệm.
 LOG_DIR = PROJECT_ROOT / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
-print(f"✓ Thư mục logs: {LOG_DIR}")"""),
-    code_cell("""## 📥 BƯỚC 2: XÁC MINH ĐƯỜNG DẪN DATASET
+print(f"✓ Thư mục logs: {LOG_DIR}")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Vì sao phải dò nhiều đường dẫn dataset?
+
+Dataset từng bị xoá nhầm (`data/processed_kaggle`), và trên các máy khác nhau dataset
+thô có thể nằm ở `datasets/Kaggle/...` hoặc `data/raw_kaggle/...`. Thay vì hard-code
+một đường dẫn rồi `assert` thất bại, ta dùng **danh sách ứng viên** và lấy thư mục
+đầu tiên tồn tại — cùng triết lý với `DATA_CANDIDATES` trong `src/common/dataset.py`."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — XÁC MINH ĐƯỜNG DẪN DATASET
+# =============================================================================
+# Mục đích: tìm ra thư mục dataset thực tế đang có trên đĩa và đếm số ảnh mỗi lớp.
+# Nếu bước này fail thì mọi bước sau vô nghĩa -> dùng assert để dừng ngay.
+
+# CLASSES là "nguồn chân lý" duy nhất về danh sách nhãn (5 lớp bệnh lý màng nhĩ).
+# Khai báo trong src/common/dataset.py để notebook và module không lệch nhau.
 from src.common.dataset import CLASSES
 
+# Thứ tự ưu tiên: dataset thô trên đĩa -> dataset đã tiền xử lý -> bản raw_kaggle
 DATA_CANDIDATES = [
     PROJECT_ROOT / "datasets" / "Kaggle" / "Otoscopic Image Dataset",
     PROJECT_ROOT / "data" / "processed_kaggle" / "images",
     PROJECT_ROOT / "data" / "raw_kaggle" / "Otoscopic Image Dataset",
-    PROJECT_ROOT / "data" / "raw_kaggle" / "images"
+    PROJECT_ROOT / "data" / "raw_kaggle" / "images",
 ]
 DATA_DIR = next((p for p in DATA_CANDIDATES if p.is_dir()), None)
 assert DATA_DIR is not None, f"Không tìm thấy thư mục dataset. Đã kiểm tra: {[str(p) for p in DATA_CANDIDATES]}"
@@ -123,6 +206,7 @@ print(f"XÁC MINH DATASET TẠI: {DATA_DIR}")
 print("=" * 70)
 print(f"Danh sách 5 lớp bệnh lý tai ({len(CLASSES)} lớp): {CLASSES}")
 
+# Đếm ảnh từng lớp. Chỉ tính .jpg/.png — bỏ qua file hệ thống (Thumbs.db, .DS_Store).
 class_counts = {}
 for c in CLASSES:
     c_path = DATA_DIR / c
@@ -133,27 +217,49 @@ for c in CLASSES:
 
 total_images = sum(class_counts.values())
 print("-" * 70)
-print(f"✓ Tổng số ảnh trong dataset: {total_images} ảnh")"""),
-    code_cell("""## 🔍 BƯỚC 3: KIỂM TRA CHẤT LƯỢNG ẢNH (AUDIT TỪNG FILE)
-from tqdm import tqdm
+print(f"✓ Tổng số ảnh trong dataset: {total_images} ảnh")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — `img.verify()` kiểm tra gì?
+
+PIL `verify()` chỉ đọc **header** của file để xác nhận cấu trúc ảnh hợp lệ; nó
+**đóng file** sau khi verify. Do đó phải mở lại lần thứ hai (`with Image.open(...)`)
+mới đọc được `img.size`. Đây là lý do đoạn code mở ảnh **2 lần**.
+
+Ảnh hỏng trong dataset y khoa thường đến từ: file tải dở khi crawl, ảnh JPEG bị
+truncate, hoặc file `.jpg` thực chất là HTML (lỗi 404 khi tải). Nếu để lọt vào
+`ImageFolder`, lỗi chỉ nổ ra giữa epoch 12 và mất toàn bộ tiến trình train."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — QUÉT TÍNH TOÀN VẸN ẢNH (CORRUPTED CHECK)
+# =============================================================================
+# Mục đích: phát hiện sớm file ảnh hỏng TRƯỚC khi train, để không mất 2 giờ train
+# chỉ vì một file JPEG bị truncate ở epoch 12.
+
+from tqdm import tqdm  # thanh tiến trình trực quan
 
 print("=" * 70)
 print("TIẾN HÀNH QUÉT TÍNH TOÀN VẸN ẢNH (CORRUPTED CHECK)")
 print("=" * 70)
 
-corrupted_files = []
-sizes = []
+corrupted_files = []   # danh sách (đường_dẫn, thông_điệp_lỗi)
+sizes = []             # kích thước (w, h) của ảnh hợp lệ — dùng để tham khảo sau
 
 for c in CLASSES:
     for img_path in (DATA_DIR / c).glob("*.*"):
+        # Bỏ qua mọi file không phải ảnh (database, hidden file, ...)
         if img_path.suffix.lower() not in [".jpg", ".jpeg", ".png"]:
             continue
         try:
+            # Lần mở 1: verify() chỉ kiểm tra header rồi ĐÓNG file
             with Image.open(img_path) as img:
                 img.verify()
+            # Lần mở 2: phải mở lại mới đọc được metadata (size) sau verify()
             with Image.open(img_path) as img:
                 sizes.append(img.size)
         except Exception as e:
+            # Bắt mọi exception (không chỉ OSError) để không dừng cả vòng lặp
             corrupted_files.append((str(img_path), str(e)))
 
 print(f"✓ Quét hoàn tất {total_images} ảnh.")
@@ -162,56 +268,111 @@ if corrupted_files:
     for f, err in corrupted_files:
         print(f"  - {f}: {err}")
 else:
-    print("✓ Tuyệt vời! 100% ảnh hợp lệ, không có file nào bị lỗi hoặc hỏng.")"""),
-    code_cell("""## 📊 BƯỚC 4: TRỰC QUAN HÓA & GHI LOG BACKUP
+    print("✓ Tuyệt vời! 100% ảnh hợp lệ, không có file nào bị lỗi hoặc hỏng.")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — TRỰC QUAN HOÁ PHÂN BỐ LỚP & GHI LOG BACKUP
+# =============================================================================
+# Mục đích: nhìn bằng mắt xem dataset có mất cân bằng lớp (class imbalance) không,
+# đồng thời lưu lại số liệu để đối chiếu trong báo cáo.
+
 import json
 
-# Trực quan hóa phân bố lớp
+# --- 4.1 Biểu đồ cột phân bố số ảnh theo lớp ---------------------------------
 fig, ax = plt.subplots(figsize=(8, 4))
-bars = ax.bar(list(class_counts.keys()), list(class_counts.values()), color='#2b5c8f')
-ax.set_title("Phân bố số lượng ảnh trong Otoscopic Dataset", fontsize=12, fontweight='bold')
+bars = ax.bar(list(class_counts.keys()), list(class_counts.values()), color="#2b5c8f")
+ax.set_title("Phân bố số lượng ảnh trong Otoscopic Dataset", fontsize=12, fontweight="bold")
 ax.set_ylabel("Số lượng ảnh")
-plt.xticks(rotation=20, ha='right')
+plt.xticks(rotation=20, ha="right")   # xoay nhãn để không chồng chữ
 
+# Ghi số lượng ngay trên đầu mỗi cột để đọc nhanh
 for bar in bars:
     yval = bar.get_height()
-    ax.text(bar.get_x() + bar.get_width()/2.0, yval + 5, f'{int(yval)}', ha='center', va='bottom', fontsize=10)
+    ax.text(bar.get_x() + bar.get_width() / 2.0, yval + 5, f"{int(yval)}",
+            ha="center", va="bottom", fontsize=10)
 
 plt.tight_layout()
 plt.show()
 
-# Ghi log backup
+# --- 4.2 Ghi log JSON --------------------------------------------------------
+# Dùng chế độ "w" (ghi đè) theo yêu cầu: mỗi lần chạy là một báo cáo mới.
 log_file = LOG_DIR / "00_setup_and_audit.log"
 summary_data = {
     "total_images": total_images,
     "class_counts": class_counts,
     "corrupted_count": len(corrupted_files),
     "device": str(device),
-    "ram_usage_percent": ram_used_pct
+    "ram_usage_percent": ram_used_pct,
 }
 
 with open(log_file, "w", encoding="utf-8") as f:
-    f.write(f'''=== BÁO CÁO AUDIT DATASET ===
-''')
+    f.write("=== BÁO CÁO AUDIT DATASET ===\\n")
     f.write(json.dumps(summary_data, indent=2, ensure_ascii=False))
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")""")
+print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+    ),
 ]
 
 with open(jupiter_dir / "00_setup_and_audit.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb00), f, indent=1, ensure_ascii=False)
 print("Created 00_setup_and_audit.ipynb")
 
-# ==============================================================================
+
+# =============================================================================
 # 01_preprocessing_and_split.ipynb
-# ==============================================================================
+# =============================================================================
 nb01 = [
-    md_cell("""# 01 - PREPROCESSING & STRATIFIED GROUP SPLIT
-Dò tìm ảnh trùng lặp hoàn toàn (MD5 hash) và ảnh gần trùng (Perceptual Thumbnail MAD), phân chia tập Train / Val / Test group-aware chống rò rỉ dữ liệu."""),
-    code_cell("""## 📌 BƯỚC 1: SETUP MÔI TRƯỜNG & ĐƯỜNG DẪN
+    md_cell(
+        """# 01 — PREPROCESSING & STRATIFIED GROUP SPLIT
+
+**Mục tiêu:** loại bỏ ảnh trùng lặp và chia tập Train / Val / Test **theo nhóm**
+(group-aware) để chống rò rỉ dữ liệu (data leakage).
+
+## Nội dung
+
+| Bước | Việc làm | Kỹ thuật |
+|---|---|---|
+| 1 | Setup + dò dataset | `DATA_CANDIDATES` |
+| 2 | Tìm ảnh trùng **hoàn toàn** | MD5 hash |
+| 3 | Tìm ảnh **gần trùng** | Thumbnail 64×64 + MAD < 6.0 |
+| 4 | Gom cụm + chia split | Union-Find + 70/15/15 seed 42 |
+| 5 | Xuất ảnh + bảng crosstab | `shutil.copy2` + pivot |
+
+## Vì sao quan trọng?
+
+Trong nội soi tai, cùng một bệnh nhân thường được quay nhiều frame liên tiếp. Nếu
+chia ngẫu nhiên theo từng ảnh, các frame của **cùng bệnh nhân** sẽ rơi vào cả train
+và test → mô hình "học thuộc" bệnh nhân đó và điểm test bị thổi phồng."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Data leakage là gì và tại sao nó phá hỏng kết quả?
+
+**Data leakage** = thông tin từ tập test "rò rỉ" vào tập train. Ba dạng thường gặp:
+
+1. **Trùng tuyệt đối:** cùng một file xuất hiện ở 2 split (do tải 2 lần, hoặc dataset
+   gốc chia sẵn sai). Phát hiện bằng MD5 — nhanh, chính xác 100%.
+2. **Gần trùng:** cùng bệnh nhân, khác frame (góc chụp lệch vài độ). MD5 **không**
+   bắt được. Phải dùng độ tương đồng thị giác.
+3. **Rò rỉ theo nhóm:** hai ảnh khác nhau về pixel nhưng cùng bệnh nhân. Chỉ chia
+   theo **nhóm bệnh nhân** mới chặn được.
+
+**Hệ quả nếu bỏ qua:** accuracy test có thể cao 95% nhưng khi triển khai thực tế chỉ
+còn 70% — đây là lỗi nghiêm trọng nhất trong đồ án y khoa.
+
+**MAD (Mean Absolute Difference)** trên thumbnail grayscale 64×64 là proxy rẻ cho
+"hai ảnh này có phải cùng cảnh không". Ngưỡng 6.0 (thang 0–255) là giá trị đã
+dùng và kiểm chứng trong `docs/Project/Main/MetErrors/datasets.md`."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — SETUP MÔI TRƯỜNG & ĐƯỜNG DẪN
+# =============================================================================
+# Giống notebook 00 nhưng gọn hơn: chỉ cần những gì phục vụ xử lý ảnh + ghi split.
+
 import sys
-import hashlib
-import shutil
+import hashlib              # tính MD5 -> phát hiện ảnh trùng tuyệt đối
+import shutil               # copy2 giữ nguyên metadata (mtime) khi xuất ảnh
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -219,6 +380,7 @@ from PIL import Image
 import matplotlib.pyplot as plt
 import json
 
+# --- 1.1 Dò project root (xem giải thích ở notebook 00) ---------------------
 PROJECT_ROOT = Path(".").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("..").resolve()
@@ -227,13 +389,14 @@ if not (PROJECT_ROOT / "src").is_dir():
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.common.dataset import CLASSES
+from src.common.dataset import CLASSES   # 5 nhãn bệnh lý, nguồn chân lý duy nhất
 
+# --- 1.2 Dò dataset ---------------------------------------------------------
 DATA_CANDIDATES = [
     PROJECT_ROOT / "datasets" / "Kaggle" / "Otoscopic Image Dataset",
     PROJECT_ROOT / "data" / "processed_kaggle" / "images",
     PROJECT_ROOT / "data" / "raw_kaggle" / "Otoscopic Image Dataset",
-    PROJECT_ROOT / "data" / "raw_kaggle" / "images"
+    PROJECT_ROOT / "data" / "raw_kaggle" / "images",
 ]
 DATA_DIR = next((p for p in DATA_CANDIDATES if p.is_dir()), None)
 assert DATA_DIR is not None, f"Không tìm thấy thư mục dataset. Đã kiểm tra: {[str(p) for p in DATA_CANDIDATES]}"
@@ -243,43 +406,98 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 print("=" * 70)
 print(f"KHỞI TẠO PREPROCESSING & SPLIT TỪ: {DATA_DIR}")
-print("=" * 70)"""),
-    code_cell("""## 📥 BƯỚC 2: TÌM ẢNH TRÙNG HOÀN TOÀN (EXACT DUPLICATES - MD5)
+print("=" * 70)"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — MD5 hash phát hiện trùng tuyệt đối
+
+MD5 đọc **toàn bộ byte** của file và trả về chuỗi 160-bit. Hai file giống nhau từng
+byte → cùng MD5. Ta gom nhóm theo MD5; nhóm có > 1 phần tử là trùng tuyệt đối.
+
+**Vì sao không dùng MD5 để phát hiện gần trùng?** Vì MD5 là hàm băm "hiệu ứng tuyết
+lở" (avalanche): lệch 1 pixel → hash khác hoàn toàn. Nó chỉ giỏi tìm bản sao y hệt.
+
+**Chi phí:** đọc toàn bộ dataset (~vài trăm MB) một lần là chấp nhận được, và ta chỉ
+làm 1 lần duy nhất."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — TÌM ẢNH TRÙNG HOÀN TOÀN (EXACT DUPLICATES - MD5)
+# =============================================================================
+# Mục đích: xây danh sách file + MD5 của từng file, rồi gom nhóm theo hash.
+
 print("=" * 70)
 print("QUÉT MD5 HASH TOÀN BỘ ẢNH TRONG DATASET")
 print("=" * 70)
 
-md5_map = {}
-img_records = []
+md5_map = {}         # hash -> [danh sách đường dẫn cùng hash]
+img_records = []     # mỗi ảnh: {path, class, md5, filename}
 
 for c in CLASSES:
     for p in (DATA_DIR / c).glob("*.*"):
         if p.suffix.lower() not in [".jpg", ".jpeg", ".png"]:
             continue
+        # Đọc binary toàn file rồi băm. Với dataset vài trăm ảnh thì OK;
+        # dataset lớn hơn nên đọc theo chunk 1MB để tránh nạp cả file vào RAM.
         with open(p, "rb") as f:
             h = hashlib.md5(f.read()).hexdigest()
         img_records.append({"path": str(p), "class": c, "md5": h, "filename": p.name})
         md5_map.setdefault(h, []).append(str(p))
 
+# Nhóm nào có > 1 đường dẫn => trùng tuyệt đối
 exact_dup_groups = [paths for paths in md5_map.values() if len(paths) > 1]
+# "Dư thừa" = tổng số ảnh trong nhóm trừ đi 1 bản giữ lại
 n_dup_images = sum(len(g) - 1 for g in exact_dup_groups)
 print(f"• Tổng số ảnh quét: {len(img_records)}")
 print(f"• Số nhóm trùng hoàn toàn MD5: {len(exact_dup_groups)}")
-print(f"• Số ảnh trùng lặp dư thừa: {n_dup_images} ảnh")"""),
-    code_cell("""## 🔍 BƯỚC 3: TÌM ẢNH GẦN TRÙNG (NEAR-DUPLICATES - MAD THRESHOLD = 6.0)
+print(f"• Số ảnh trùng lặp dư thừa: {n_dup_images} ảnh")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Near-duplicate bằng thumbnail + MAD
+
+**Ý tưởng:** thu nhỏ ảnh về 64×64 grayscale. Ở kích thước đó, khác biệt về nhiễu,
+nén JPEG, và lệch vài pixel gần như biến mất, chỉ còn **cấu trúc thị giác** —
+đúng cái ta muốn so sánh.
+
+**Công thức:**
+```
+MAD(A, B) = mean( |A[i,j] - B[i,j]| )   với mọi pixel i,j
+```
+Thang 0–255. MAD < 6.0 nghĩa là trung bình mỗi pixel chỉ lệch < 6 đơn vị độ sáng →
+hai ảnh gần như cùng một cảnh.
+
+**Vì sao chỉ so trong cùng lớp?** Vì hai ảnh khác lớp về bản chất phải khác nhau;
+so sánh chéo lớp chỉ tạo nhiễu và tốn CPU vô ích.
+
+**Giới hạn cửa sổ `min(i+40, n)`:** so sánh đầy đủ là O(n²) — với lớp 200 ảnh là
+~20.000 phép so sánh 64×64, chấp nhận được, nhưng nếu dataset lớn lên thì phải chặn
+cửa sổ để bảo vệ CPU. Đây là đánh đổi có chủ ý: giả định ảnh cùng bệnh nhân thường
+được đặt tên/ghi liên tiếp nhau."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — TÌM ẢNH GẦN TRÙNG (NEAR-DUPLICATES - MAD THRESHOLD = 6.0)
+# =============================================================================
+# Mục đích: bắt các cặp "cùng bệnh nhân, khác frame" mà MD5 không phát hiện được.
+
 print("=" * 70)
 print("QUÉT NEAR-DUPLICATES DỰA TRÊN THUMBNAIL 64x64 & MAD")
 print("=" * 70)
 
-# Tạo thumbnail 64x64 grayscale cho từng ảnh
+# --- 3.1 Tạo thumbnail grayscale cho mọi ảnh ---------------------------------
+# Lưu vào dict để không phải mở lại ảnh nhiều lần (I/O là chi phí lớn nhất ở đây).
+# dtype float32 cần thiết để trừ và lấy trị tuyệt đối chính xác.
 thumbnails = {}
 for r in img_records:
     with Image.open(r["path"]) as im:
-        t = np.array(im.convert("L").resize((64, 64), Image.Resampling.BILINEAR), dtype=np.float32)
+        t = np.array(
+            im.convert("L").resize((64, 64), Image.Resampling.BILINEAR),
+            dtype=np.float32,
+        )
         thumbnails[r["path"]] = t
 
-# So khớp MAD trong cùng một lớp
-near_dup_pairs = []
+# --- 3.2 So khớp MAD trong từng lớp ------------------------------------------
+near_dup_pairs = []         # [(path_a, path_b, mad_value)]
 class_to_paths = {}
 for r in img_records:
     class_to_paths.setdefault(r["class"], []).append(r["path"])
@@ -287,27 +505,61 @@ for r in img_records:
 for c, paths in class_to_paths.items():
     n = len(paths)
     for i in range(n):
-        for j in range(i + 1, min(i + 40, n)):  # Giới hạn cửa sổ quét để bảo vệ CPU
+        # Cửa sổ 40: chỉ so 40 ảnh kế tiếp thay vì toàn bộ -> O(n*40) thay vì O(n^2)
+        for j in range(i + 1, min(i + 40, n)):
             mad = np.mean(np.abs(thumbnails[paths[i]] - thumbnails[paths[j]]))
             if mad < 6.0:
                 near_dup_pairs.append((paths[i], paths[j], mad))
 
-print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0)")"""),
-    code_cell("""## ✂️ BƯỚC 4: PHÂN CHIA TẬP TRAIN / VAL / TEST (70% - 15% - 15%)
-# Gom cụm theo Union-Find để đảm bảo các ảnh tương đồng nằm chung một split (tránh Data Leakage)
+print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0)")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Union-Find (Disjoint Set Union) để gom cụm
+
+Ta có các **cặp** gần trùng. Nhưng quan hệ "gần trùng" có tính bắc cầu: nếu A~B và
+B~C thì A, B, C phải nằm **cùng một split**. Cần gom chúng thành **cụm** (cluster).
+
+**Union-Find** giải quyết đúng bài này:
+- `find(x)` → tìm "đại diện" (root) của cụm chứa x, kèm **path compression** để
+  các lần gọi sau gần như O(1).
+- `union(x, y)` → gộp hai cụm lại bằng cách gán root của cụm này làm con của cụm kia.
+
+Thay vì Union-Find, có thể dùng BFS/DFS trên đồ thị — nhưng Union-Find gọn hơn
+nhiều dòng code và không cần dựng adjacency list.
+
+**Split theo cụm (group split):** chọn ngẫu nhiên ở mức **cụm**, không phải mức
+ảnh. Một cụm rơi vào train thì **toàn bộ** ảnh của cụm đó vào train."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — GOM CỤM (UNION-FIND) & CHIA TRAIN / VAL / TEST 70-15-15
+# =============================================================================
+# Mục đích: biến quan hệ "cặp gần trùng" thành các CỤM rời nhau, rồi chia ở mức cụm.
+
+# --- 4.1 Khởi tạo Union-Find ------------------------------------------------
+# Ban đầu mỗi ảnh là một cụm riêng (parent[x] == x).
 parent = {r["path"]: r["path"] for r in img_records}
+
+
 def find(x):
+    # Tìm root của cụm chứa x, có nén đường đi (path compression)
     if parent[x] != x:
-        parent[x] = find(parent[x])
+        parent[x] = find(parent[x])   # đệ quy lên root và nén luôn trên đường về
     return parent[x]
+
+
 def union(x, y):
+    # Gộp cụm chứa x và cụm chứa y làm một
     rx, ry = find(x), find(y)
     if rx != ry:
         parent[rx] = ry
 
+
+# Mỗi cặp gần trùng => gộp hai ảnh vào cùng cụm
 for p1, p2, _ in near_dup_pairs:
     union(p1, p2)
 
+# --- 4.2 Gom nhóm theo root -------------------------------------------------
 groups = {}
 for r in img_records:
     root = find(r["path"])
@@ -315,13 +567,15 @@ for r in img_records:
 
 print(f"• Số cụm bệnh nhân/nhóm độc lập: {len(groups)}")
 
-# Chia nhóm theo từng lớp (Stratified Group Split)
+# --- 4.3 Chia cụm vào 3 tập -------------------------------------------------
+# seed 42 cố định để kết quả tái lập được (reproducibility).
 np.random.seed(42)
 group_list = list(groups.values())
-np.random.shuffle(group_list)
+np.random.shuffle(group_list)          # shuffle ở mức CỤM, không phải mức ảnh
 
 train_records, val_records, test_records = [], [], []
 for g in group_list:
+    # Một số ngẫu nhiên duy nhất cho cả cụm -> cả cụm đi chung một split
     r = np.random.rand()
     if r < 0.70:
         train_records.extend(g)
@@ -333,17 +587,29 @@ for g in group_list:
 print(f"✓ Phân chia hoàn tất:")
 print(f"  • Tập Train: {len(train_records)} ảnh ({len(train_records)/len(img_records)*100:.1f}%)")
 print(f"  • Tập Val  : {len(val_records)} ảnh ({len(val_records)/len(img_records)*100:.1f}%)")
-print(f"  • Tập Test : {len(test_records)} ảnh ({len(test_records)/len(img_records)*100:.1f}%)")"""),
-    code_cell("""## 💾 BƯỚC 5: XUẤT ẢNH RA TẬP PROCESSED & TRỰC QUAN HÓA
+print(f"  • Tập Test : {len(test_records)} ảnh ({len(test_records)/len(img_records)*100:.1f}%)")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 5 — XUẤT ẢNH RA data/processed_kaggle & TRỰC QUAN HOÁ
+# =============================================================================
+# Mục đích: tạo cấu trúc thư mục đúng chuẩn torchvision.ImageFolder:
+#     <root>/<split>/<class>/<file>.jpg
+# ImageFolder yêu cầu MỖI LỚP là một thư mục con — nếu copy phẳng sẽ chỉ thấy 1 class.
+
 OUTPUT_DIR = PROJECT_ROOT / "data" / "processed_kaggle" / "images"
 print("=" * 70)
 print(f"XUẤT CẤU TRÚC SPLIT VÀO: {OUTPUT_DIR}")
 print("=" * 70)
 
+# --- 5.1 Tạo sẵn cây thư mục (3 split × 5 lớp = 15 thư mục) ------------------
 for s in ["train", "val", "test"]:
     for c in CLASSES:
         (OUTPUT_DIR / s / c).mkdir(parents=True, exist_ok=True)
 
+# --- 5.2 Copy ảnh ------------------------------------------------------------
+# copy2 giữ nguyên mtime -> khi so sánh/audit lại vẫn biết ảnh gốc từ đâu.
+# if not dst_p.exists(): chạy lại notebook sẽ không copy trùng (idempotent).
 splits_map = {"train": train_records, "val": val_records, "test": test_records}
 for s_name, recs in splits_map.items():
     print(f"Đang ghi tập {s_name.upper()} ({len(recs)} ảnh)...")
@@ -353,27 +619,28 @@ for s_name, recs in splits_map.items():
         if not dst_p.exists():
             shutil.copy2(src_p, dst_p)
 
-split_df = pd.DataFrame([
-    {"split": "train", "class": r["class"]} for r in train_records
-] + [
-    {"split": "val", "class": r["class"]} for r in val_records
-] + [
-    {"split": "test", "class": r["class"]} for r in test_records
-])
+# --- 5.3 Bảng crosstab: lớp × split ------------------------------------------
+# Dùng để kiểm tra mỗi lớp có mặt đủ ở cả 3 tập không (tránh lớp "biến mất" ở test).
+split_df = pd.DataFrame(
+    [{"split": "train", "class": r["class"]} for r in train_records]
+    + [{"split": "val", "class": r["class"]} for r in val_records]
+    + [{"split": "test", "class": r["class"]} for r in test_records]
+)
 
 pivot_table = pd.crosstab(split_df["class"], split_df["split"])
 print("BẢNG PHÂN BỐ TỪNG LỚP TRÊN CÁC SPLIT:")
 print(pivot_table)
 
-# Vẽ biểu đồ phân bố split
+# --- 5.4 Biểu đồ cột nhóm ----------------------------------------------------
 ax = pivot_table.plot(kind="bar", figsize=(9, 4), colormap="viridis")
-plt.title("Phân bố số lượng ảnh từng lớp trên Train / Val / Test", fontsize=12, fontweight="bold")
+plt.title("Phân bố số lượng ảnh từng lớp trên Train / Val / Test",
+          fontsize=12, fontweight="bold")
 plt.ylabel("Số lượng ảnh")
 plt.xticks(rotation=20, ha="right")
 plt.tight_layout()
 plt.show()
 
-# Ghi log backup
+# --- 5.5 Ghi log backup ------------------------------------------------------
 log_file = LOG_DIR / "01_preprocessing_and_split.log"
 summary_data = {
     "total_images": len(img_records),
@@ -382,32 +649,79 @@ summary_data = {
     "train_count": len(train_records),
     "val_count": len(val_records),
     "test_count": len(test_records),
-    "output_dir": str(OUTPUT_DIR)
+    "output_dir": str(OUTPUT_DIR),
 }
 
 with open(log_file, "w", encoding="utf-8") as f:
-    f.write('''=== BÁO CÁO PREPROCESSING & SPLIT ===\\n''')
+    f.write("=== BÁO CÁO PREPROCESSING & SPLIT ===\\n")
     f.write(json.dumps(summary_data, indent=2, ensure_ascii=False))
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")""")
+print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+    ),
 ]
 
 with open(jupiter_dir / "01_preprocessing_and_split.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb01), f, indent=1, ensure_ascii=False)
 print("Created 01_preprocessing_and_split.ipynb")
 
-# ==============================================================================
+
+# =============================================================================
 # 02_data_augmentation.ipynb
-# ==============================================================================
+# =============================================================================
 nb02 = [
-    md_cell("""# 02 - DATA AUGMENTATION (OFFLINE 10.000 ẢNH & KIỂM SOÁT Y KHOA)
-Khám phá kỹ thuật tăng cường ảnh nội soi tai: Xoay nhẹ (-12° đến +12°), lật ngang (tai trái/phải), chỉnh độ sáng/tương phản.
-**KHÔNG lật dọc** để bảo tồn giải phẫu học màng nhĩ.
-Thực hiện sinh 10.000 ảnh offline cho tập Train (có cơ chế kiểm tra nếu đã tồn tại thì bỏ qua)."""),
-    code_cell("""## 📌 BƯỚC 1: SETUP & LOAD MODULE TRANSFORMS TỪ SRC
+    md_cell(
+        """# 02 — DATA AUGMENTATION (OFFLINE 10.000 ẢNH & KIỂM SOÁT Y KHOA)
+
+**Mục tiêu:** tăng cường dữ liệu cho tập Train, sinh sẵn 10.000 ảnh ra đĩa
+(offline augmentation), **có cơ chế idempotency** để không sinh trùng khi chạy lại.
+
+## Nội dung
+
+| Bước | Việc làm | Kết quả |
+|---|---|---|
+| 1 | Setup + dò thư mục nguồn | `SRC_DATA_DIR`, `AUG_DIR` |
+| 2 | Idempotency check | biết có cần sinh hay bỏ qua |
+| 3 | Sinh 10.000 ảnh offline | `data/augmented_10k/train/<class>/` |
+| 4 | Lưới ảnh 4×4 trực quan | mắt thường kiểm chứng biến thể |
+| 5 | Thống kê + ghi log | `logs/02_data_augmentation.log` |
+
+## ⚠️ Nguyên tắc y khoa bắt buộc
+
+**KHÔNG lật dọc (no vertical flip).** Ảnh nội soi tai có hướng giải phẫu cố định:
+cán búa (malleus handle) hướng xuống, tam giác sáng (cone of light) ở góc trước-dưới.
+Lật dọc làm đảo lộn hoàn toàn các mốc này → mô hình học **tri thức sai** và bác sĩ
+không thể tin kết quả.
+
+**Được phép** lật ngang (tai trái/phải là hai đối tượng hợp lệ), xoay nhẹ ±12°,
+và thay đổi nhẹ sáng/tương phản."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Offline augmentation vs Online augmentation
+
+| | Online (trong DataLoader) | Offline (sinh ra đĩa) |
+|---|---|---|
+| Tốc độ train | Chậm hơn (CPU làm aug mỗi epoch) | Nhanh (chỉ đọc file) |
+| Dung lượng đĩa | Không tốn | Tốn (10.000 ảnh ≈ vài GB) |
+| Đa dạng | Mỗi epoch một biến thể mới | Cố định sau khi sinh |
+| Tái lập | Khó (phụ thuộc seed runtime) | Dễ (file có sẵn) |
+
+Ở đây chọn **offline** vì: (1) máy chỉ có 1 GPU 6GB nên CPU cần rảnh cho DataLoader,
+(2) dùng để chạy nhiều thí nghiệm A/B/C trên **cùng** một tập augment → so sánh công bằng.
+
+**Idempotency** là tính chất "chạy 1 lần hay 10 lần cho cùng kết quả". Ta đếm số ảnh
+đã có; nếu ≥ 10.000 thì bỏ qua — tránh việc mở notebook chạy lại làm sinh thêm
+10.000 ảnh nữa (tốn 30 phút + vài GB)."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — SETUP & NẠP MODULE TRANSFORMS TỪ src/
+# =============================================================================
+# Mục đích: tái sử dụng đúng pipeline transform của dự án thay vì tự viết lại,
+# đảm bảo notebook và script train dùng CHUNG một định nghĩa augmentation.
+
 import sys
 import os
-import random
+import random                   # chọn ảnh gốc ngẫu nhiên để sinh biến thể
 from pathlib import Path
 import torch
 from torchvision import transforms
@@ -415,6 +729,7 @@ from PIL import Image
 import matplotlib.pyplot as plt
 import json
 
+# --- 1.1 Dò project root -----------------------------------------------------
 PROJECT_ROOT = Path(".").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("..").resolve()
@@ -426,15 +741,18 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.common.dataset import CLASSES
 from src.common.transforms import train_transforms, eval_transforms
 
+# --- 1.2 Dò thư mục ảnh nguồn ------------------------------------------------
+# Ưu tiên ảnh đã split (chỉ augment tập train), fallback về dataset thô nếu chưa split.
 SRC_DATA_CANDIDATES = [
     PROJECT_ROOT / "data" / "processed_kaggle" / "images" / "train",
     PROJECT_ROOT / "data" / "processed_kaggle" / "images",
     PROJECT_ROOT / "datasets" / "Kaggle" / "Otoscopic Image Dataset",
-    PROJECT_ROOT / "data" / "raw_kaggle" / "Otoscopic Image Dataset"
+    PROJECT_ROOT / "data" / "raw_kaggle" / "Otoscopic Image Dataset",
 ]
 SRC_DATA_DIR = next((p for p in SRC_DATA_CANDIDATES if p.is_dir()), None)
 assert SRC_DATA_DIR is not None, f"Không tìm thấy thư mục ảnh gốc. Đã kiểm tra: {[str(p) for p in SRC_DATA_CANDIDATES]}"
 
+# --- 1.3 Thư mục đích + logs -------------------------------------------------
 AUG_DIR = PROJECT_ROOT / "data" / "augmented_10k"
 AUG_TRAIN_DIR = AUG_DIR / "train"
 LOG_DIR = PROJECT_ROOT / "logs"
@@ -444,15 +762,38 @@ print("=" * 70)
 print("SETUP MODULE DATA AUGMENTATION")
 print("=" * 70)
 print(f"• Thư mục nguồn ảnh: {SRC_DATA_DIR}")
-print(f"• Thư mục lưu ảnh augment 10k: {AUG_DIR}")"""),
-    code_cell("""## 📥 BƯỚC 2: KIỂM TRA ĐIỀU KIỆN (IDEMPOTENCY CHECK)
-# Đếm số lượng ảnh đã có trong thư mục augment (nếu có)
+print(f"• Thư mục lưu ảnh augment 10k: {AUG_DIR}")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Idempotency check hoạt động thế nào?
+
+Ta đếm **đệ quy** (`rglob`) tất cả file ảnh trong `data/augmented_10k/train/`.
+Nếu tổng ≥ `TARGET_COUNT` (10.000) thì đặt cờ `ALREADY_AUGMENTED = True`.
+
+Cờ này được dùng làm điều kiện `if not ALREADY_AUGMENTED:` ở bước 3 — nghĩa là
+toàn bộ vòng lặp sinh ảnh bị **bỏ qua hoàn toàn**, không chỉ "kiểm tra trong lúc sinh".
+Đây là điểm khác biệt so với việc kiểm tra `if dst.exists()` từng file: kiểm tra
+từng file vẫn phải duyệt 10.000 lần I/O.
+
+Lợi ích: chạy lại notebook để xem biểu đồ/trực quan hoá chỉ mất vài giây thay vì
+30 phút."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — KIỂM TRA ĐIỀU KIỆN (IDEMPOTENCY CHECK)
+# =============================================================================
+# Mục đích: quyết định có phải sinh ảnh hay không, dựa trên số ảnh đã có trên đĩa.
+
 existing_aug_count = 0
 if AUG_TRAIN_DIR.is_dir():
-    existing_aug_count = len(list(AUG_TRAIN_DIR.rglob("*.jpg"))) + len(list(AUG_TRAIN_DIR.rglob("*.png")))
+    # rglob("*.jpg") quét đệ quy mọi thư mục con (mỗi lớp là 1 thư mục con)
+    existing_aug_count = (
+        len(list(AUG_TRAIN_DIR.rglob("*.jpg")))
+        + len(list(AUG_TRAIN_DIR.rglob("*.png")))
+    )
 
 TARGET_COUNT = 10000
-ALREADY_AUGMENTED = existing_aug_count >= TARGET_COUNT
+ALREADY_AUGMENTED = existing_aug_count >= TARGET_COUNT   # cờ quyết định toàn bộ bước 3
 
 print("=" * 70)
 print("KIỂM TRA DỮ LIỆU ĐÃ AUGMENT TRƯỚC ĐÓ")
@@ -462,12 +803,36 @@ if ALREADY_AUGMENTED:
     print(f"✓ THÔNG BÁO: Đã có sẵn {existing_aug_count} ảnh (>= {TARGET_COUNT}).")
     print("=> BỎ QUA quá trình sinh lại ảnh để tiết kiệm thời gian và tài nguyên.")
 else:
-    print(f"• CẦN SINH: Chưa đủ {TARGET_COUNT} ảnh. Sẽ tiến hành augment bổ sung.")"""),
-    code_cell("""## 🔄 BƯỚC 3: TIẾN HÀNH SINH 10.000 ẢNH OFFLINE (CHỈ TẬP TRAIN)
-# Pipeline augment an toàn theo y khoa (không lật dọc)
+    print(f"• CẦN SINH: Chưa đủ {TARGET_COUNT} ảnh. Sẽ tiến hành augment bổ sung.")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Từng phép biến đổi làm gì?
+
+| Phép | Tham số | Tác dụng | Rủi ro nếu sai |
+|---|---|---|---|
+| `RandomRotation(12)` | ±12° | Bù việc đầu dò không vuông góc | Xoay nhiều → mất viền đen, cắt cụt màng nhĩ |
+| `RandomHorizontalFlip(0.5)` | p=0.5 | Tai trái/phải là hai đối tượng hợp lệ | Không có (giải phẫu đối xứng ngang) |
+| `ColorJitter` | b=0.2, c=0.2, s=0.1 | Bù khác biệt đèn nội soi, camera | Saturation cao → mất màu đỏ của viêm cấp |
+
+**Vì sao `saturation=0.1` rất nhỏ?** Trong viêm tai cấp (Acute Otitis Media), màu **đỏ**
+của màng nhĩ là dấu hiệu chẩn đoán chính. Tăng saturation mạnh có thể biến màng nhĩ
+hồng thành đỏ giả → dạy mô hình học đặc trưng sai.
+
+**Vì sao copy ảnh gốc trước rồi mới sinh biến thể?** Để tập augment luôn chứa
+**100% ảnh thật**. Nếu chỉ có biến thể, mô hình có thể học "nhiễu của phép augment"
+thay vì đặc trưng bệnh lý."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — SINH 10.000 ẢNH OFFLINE (CHỈ TẬP TRAIN)
+# =============================================================================
+# Mục đích: tạo tập train lớn gấp ~30 lần, cân bằng số ảnh giữa các lớp.
+
+# --- 3.1 Pipeline augment AN TOÀN theo y khoa --------------------------------
+# Cố ý KHÔNG có RandomVerticalFlip — xem giải thích ở cell markdown phía trên.
 aug_pipeline = transforms.Compose([
-    transforms.RandomRotation(12),
-    transforms.RandomHorizontalFlip(p=0.5),
+    transforms.RandomRotation(12),                       # xoay nhẹ ±12 độ
+    transforms.RandomHorizontalFlip(p=0.5),              # lật ngang 50%
     transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.1),
 ])
 
@@ -475,70 +840,90 @@ if not ALREADY_AUGMENTED:
     print("=" * 70)
     print(f"BẮT ĐẦU SINH {TARGET_COUNT} ẢNH AUGMENT OFFLINE...")
     print("=" * 70)
-    
-    # 1. Thu thập danh sách ảnh gốc của từng lớp
+
+    # --- 3.2 Thu thập ảnh gốc theo từng lớp ---------------------------------
     class_images = {}
     for c in CLASSES:
         c_src = SRC_DATA_DIR / c
         imgs = list(c_src.glob("*.jpg")) + list(c_src.glob("*.png"))
         class_images[c] = imgs
-        (AUG_TRAIN_DIR / c).mkdir(parents=True, exist_ok=True)
-    
-    per_class_target = TARGET_COUNT // len(CLASSES)
+        (AUG_TRAIN_DIR / c).mkdir(parents=True, exist_ok=True)   # tạo thư mục lớp đích
+
+    per_class_target = TARGET_COUNT // len(CLASSES)   # 10000 // 5 = 2000 ảnh/lớp
     total_created = 0
-    
+
     for c in CLASSES:
         src_imgs = class_images[c]
         out_c_dir = AUG_TRAIN_DIR / c
         n_src = len(src_imgs)
         print(f"  • Đang xử lý lớp {c} ({n_src} ảnh gốc -> mục tiêu: {per_class_target} ảnh)...")
-        
-        # Copy ảnh gốc trước
+
+        # (a) Copy toàn bộ ảnh GỐC trước — đảm bảo tập augment chứa 100% ảnh thật.
+        #     quality=95: gần như không mất thông tin so với bản gốc.
         for idx, p in enumerate(src_imgs):
             with Image.open(p) as im:
                 im.convert("RGB").save(out_c_dir / f"orig_{idx:05d}.jpg", quality=95)
-        
-        # Sinh thêm biến thể cho đủ per_class_target
+
+        # (b) Sinh thêm biến thể cho đủ chỉ tiêu mỗi lớp.
+        #     Dùng while (không phải for) vì số biến thể cần = target - số ảnh gốc,
+        #     và ta chọn ảnh nguồn ngẫu nhiên mỗi lần -> đa dạng hơn.
         current_count = len(src_imgs)
         aug_idx = 0
         while current_count < per_class_target:
-            pick = random.choice(src_imgs)
+            pick = random.choice(src_imgs)          # ảnh nguồn ngẫu nhiên
             with Image.open(pick) as im:
-                im_rgb = im.convert("RGB")
-                aug_im = aug_pipeline(im_rgb)
+                im_rgb = im.convert("RGB")          # ép 3 kênh, tránh ảnh grayscale/RGBA
+                aug_im = aug_pipeline(im_rgb)       # áp pipeline biến đổi
+                # quality=92: đủ tốt, giảm dung lượng so với 95
                 aug_im.save(out_c_dir / f"aug_{aug_idx:05d}.jpg", quality=92)
             current_count += 1
             aug_idx += 1
             total_created += 1
-            
+
     print(f"✓ Hoàn tất sinh ảnh augment! Tổng cộng đã lưu trong {AUG_TRAIN_DIR}")
 else:
-    print("✓ Đã có đủ ảnh, chuyển thẳng sang bước trực quan hóa.")"""),
-    code_cell("""## 📊 BƯỚC 4: TRỰC QUAN HÓA LƯỚI ẢNH AUGMENTATION (4x4 GRID)
-# Lấy 1 ảnh mẫu từ lớp Acute Otitis Media và hiển thị 16 biến thể ngẫu nhiên
+    print("✓ Đã có đủ ảnh, chuyển thẳng sang bước trực quan hóa.")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — TRỰC QUAN HOÁ LƯỚI ẢNH AUGMENTATION (4x4)
+# =============================================================================
+# Mục đích: KIỂM CHỨNG BẰNG MẮT rằng augmentation không phá huỷ giải phẫu.
+# Đây là bước bắt buộc trong đồ án y khoa — số liệu không thay thế được quan sát.
+
+# Lấy 1 ảnh mẫu của lớp đầu tiên (Acute Otitis Media)
 sample_class = CLASSES[0]
 sample_path = next((SRC_DATA_DIR / sample_class).glob("*.*"))
 
 with Image.open(sample_path) as im:
     orig_sample = im.convert("RGB")
 
+# Lưới 4x4: ô [0,0] là ảnh gốc (viền đỏ để dễ phân biệt), 15 ô còn lại là biến thể
 fig, axes = plt.subplots(4, 4, figsize=(10, 10))
-fig.suptitle(f"Trực quan hóa 16 biến thể Augmentation (Lớp: {sample_class})", fontsize=14, fontweight="bold")
+fig.suptitle(f"Trực quan hóa 16 biến thể Augmentation (Lớp: {sample_class})",
+             fontsize=14, fontweight="bold")
 
 axes[0, 0].imshow(orig_sample)
 axes[0, 0].set_title("GỐC (Original)", color="red", fontweight="bold")
 axes[0, 0].axis("off")
 
 for i in range(1, 16):
-    r, c = i // 4, i % 4
-    aug_img = aug_pipeline(orig_sample)
+    r, c = i // 4, i % 4        # chuyển chỉ số tuyến tính -> (hàng, cột)
+    aug_img = aug_pipeline(orig_sample)   # mỗi lần gọi cho biến thể MỚI (ngẫu nhiên)
     axes[r, c].imshow(aug_img)
     axes[r, c].set_title(f"Augment #{i}", fontsize=9)
     axes[r, c].axis("off")
 
 plt.tight_layout()
-plt.show()"""),
-    code_cell("""## 💾 BƯỚC 5: THỐNG KÊ VÀ GHI LOG BACKUP
+plt.show()"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 5 — THỐNG KÊ KẾT QUẢ & GHI LOG BACKUP
+# =============================================================================
+# Mục đích: xác nhận trên đĩa thực sự có đủ ảnh, và lưu cấu hình augment để
+# người đọc báo cáo biết chính xác đã dùng phép biến đổi nào.
+
 final_counts = {}
 for c in CLASSES:
     c_dir = AUG_TRAIN_DIR / c
@@ -557,7 +942,7 @@ for c, cnt in final_counts.items():
 print("-" * 70)
 print(f"✓ Tổng cộng: {total_final} ảnh")
 
-# Ghi log backup
+# --- Ghi log (bao gồm cả "rules" để truy vết cấu hình augment) ---------------
 log_file = LOG_DIR / "02_data_augmentation.log"
 log_data = {
     "target_count": TARGET_COUNT,
@@ -565,32 +950,84 @@ log_data = {
     "class_counts": final_counts,
     "rules": {
         "horizontal_flip": True,
-        "vertical_flip": False,
+        "vertical_flip": False,          # BẰNG CHỨNG tuân thủ nguyên tắc y khoa
         "rotation_max_deg": 12,
-        "color_jitter": {"brightness": 0.2, "contrast": 0.2, "saturation": 0.1}
-    }
+        "color_jitter": {"brightness": 0.2, "contrast": 0.2, "saturation": 0.1},
+    },
 }
 
 with open(log_file, "w", encoding="utf-8") as f:
-    f.write('''=== BÁO CÁO DATA AUGMENTATION ===\\n''')
+    f.write("=== BÁO CÁO DATA AUGMENTATION ===\\n")
     f.write(json.dumps(log_data, indent=2, ensure_ascii=False))
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")""")
+print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+    ),
 ]
 
 with open(jupiter_dir / "02_data_augmentation.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb02), f, indent=1, ensure_ascii=False)
 print("Created 02_data_augmentation.ipynb")
 
-# ==============================================================================
+
+# =============================================================================
 # 03_train.ipynb
-# ==============================================================================
+# =============================================================================
 nb03 = [
-    md_cell("""# 03 - TRAIN CONVNEXT-TINY (BASELINE / CONCAT FUSION / WEIGHTED FUSION)
-Huấn luyện mô hình từ đầu (from scratch) trên phần cứng local (RTX 4050 6GB).
-Hỗ trợ chuyển đổi giữa Dataset Gốc và Dataset Augment 10k.
-Tự động lưu checkpoint `best.pt`, `last.pt`, vẽ Loss/Macro-F1 curves và ghi log ra `logs/`."""),
-    code_cell("""## 📌 BƯỚC 1: CẤU HÌNH THÍ NGHIỆM & HARDWARE GUARD
+    md_cell(
+        """# 03 — TRAIN CONVNEXT-TINY (BASELINE / CONCAT FUSION / WEIGHTED FUSION)
+
+**Mục tiêu:** huấn luyện **from scratch** (không dùng pretrained ImageNet) trên
+local RTX 4050 6GB, chạy được cả 3 biến thể thí nghiệm.
+
+## Nội dung
+
+| Bước | Việc làm | Kết quả |
+|---|---|---|
+| 1 | Cấu hình tham số + Hardware Guard | `MODEL_CHOICE`, `EPOCHS`, `BATCH_SIZE` |
+| 2 | Tạo DataLoader | `loaders['train'/'val'/'test']` |
+| 3 | Gọi `python -m src.train` | log train realtime + checkpoint |
+| 4 | Vẽ Loss & Macro-F1 curves | phát hiện overfit |
+| 5 | Ghi log backup | `logs/03_train_<model>.log` |
+
+## Ba biến thể (xem `docs/Project/Main/Architecture.md`)
+
+| Mã | Tên | Ý tưởng |
+|---|---|---|
+| `a` | Baseline | ConvNeXt-Tiny gốc: GAP → Linear. Mốc so sánh. |
+| `b` | Concat Fusion | GAP stage 2/3/4 → chiếu 128 → nối 384 → Linear |
+| `c` | Weighted Fusion | Như B nhưng trọng số `w` **học được** (softmax) |
+
+**Câu hỏi nghiên cứu:** hợp nhất đặc trưng nông + sâu có cải thiện phân loại ảnh
+nội soi tai so với chỉ dùng đặc trưng tầng cuối?
+
+> ⚠️ Train from scratch trên ~500 ảnh sẽ **overfit nặng** nếu không early stop.
+> Đây là kết quả trung thực cần báo cáo, không phải lỗi cần che giấu."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Các siêu tham số quan trọng
+
+**`BATCH_SIZE = 8`** — với ConvNeXt-Tiny @224px, mỗi ảnh forward + backward cần
+khoảng 250–350MB VRAM (activation + gradient). Batch 8 an toàn cho 6GB; batch 16
+có thể OOM. Nếu OOM: giảm xuống 4 hoặc bật `torch.cuda.amp`.
+
+**`LR = 1e-4` (AdamW)** — train from scratch cần LR lớn hơn fine-tune (thường 1e-5).
+1e-4 là điểm cân bằng: đủ nhanh để hội tụ trong 30 epoch, không đủ lớn để
+gradient explode ở vài epoch đầu.
+
+**`EPOCHS = 30`** — ít hơn 50 của bản Colab vì local chậm hơn ~4×. Early stop
+(`patience=10`) sẽ tự dừng sớm nếu val không cải thiện.
+
+**`SEED = 42`** — đặt seed cho `random`, `numpy`, `torch` để kết quả tái lập được.
+
+**`USE_AUGMENTED_10K`** — công tắc so sánh: `False` dùng ~500 ảnh gốc (dễ overfit),
+`True` dùng 10.000 ảnh augment (từ notebook 02). Đây chính là **thí nghiệm ablation**."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — CẤU HÌNH THÍ NGHIỆM & HARDWARE GUARD
+# =============================================================================
+# Mục đích: khai báo tập trung mọi tham số thực nghiệm để dễ đổi và dễ ghi log.
+
 import sys
 import os
 import psutil
@@ -599,6 +1036,7 @@ import torch
 import json
 import matplotlib.pyplot as plt
 
+# --- 1.1 Dò project root -----------------------------------------------------
 PROJECT_ROOT = Path(".").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("..").resolve()
@@ -607,63 +1045,123 @@ if not (PROJECT_ROOT / "src").is_dir():
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-# ----------------- THAM SỐ THỰC NGHIỆM -----------------
-MODEL_CHOICE = "a"           # "a": Baseline, "b": Concat Fusion, "c": Weighted Fusion
-EPOCHS = 30                  # Số epochs (khuyến nghị 30 trên local)
-BATCH_SIZE = 8               # 8 hoặc 16 an toàn cho 6GB VRAM
-USE_AUGMENTED_10K = False    # True: dùng data/augmented_10k; False: dùng data gốc
-SEED = 42
-LR = 1e-4
-# -------------------------------------------------------
+# ----------------- THAM SỐ THỰC NGHIỆM (sửa ở đây) ---------------------------
+MODEL_CHOICE = "a"          # "a": Baseline | "b": Concat Fusion | "c": Weighted Fusion
+EPOCHS = 30                 # số epoch tối đa (early stop có thể dừng sớm hơn)
+BATCH_SIZE = 8              # 8 an toàn cho 6GB VRAM; thử 16 nếu còn dư
+USE_AUGMENTED_10K = False   # True: dùng data/augmented_10k | False: dùng data gốc
+SEED = 42                   # seed cố định -> tái lập kết quả
+LR = 1e-4                   # learning rate cho AdamW
+# -----------------------------------------------------------------------------
 
 print("=" * 70)
 print(f"CẤU HÌNH HUẤN LUYỆN: MODEL={MODEL_CHOICE.upper()} | EPOCHS={EPOCHS} | BATCH={BATCH_SIZE}")
 print("=" * 70)
 
-# Hardware Guard
+# --- 1.2 Hardware Guard ------------------------------------------------------
+# Chặn ngay nếu RAM đã quá tải: train sẽ crash giữa chừng và mất checkpoint.
 mem = psutil.virtual_memory()
 print(f"• RAM hiện tại: {mem.used / (1024**3):.1f}/{mem.total / (1024**3):.1f} GB ({mem.percent}%)")
 if mem.percent > 75:
     raise RuntimeError("RAM vượt quá 75%, vui lòng đóng bớt ứng dụng nặng để tránh crash máy!")
 
+# Chỉ expose GPU 0 (dGPU) cho PyTorch
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"✓ Thiết bị tính toán: {device} ({torch.cuda.get_device_name(0) if device=='cuda' else 'CPU'})")
 
 LOG_DIR = PROJECT_ROOT / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)"""),
-    code_cell("""## 📥 BƯỚC 2: CHỌN NGUỒN DATASET VÀ KHỞI TẠO LOADERS
+LOG_DIR.mkdir(parents=True, exist_ok=True)"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Vì sao `num_workers = 0` trên Windows?
+
+Trên Windows, `DataLoader` với `num_workers > 0` dùng cơ chế **spawn** (tạo tiến trình
+mới) thay vì **fork** như Linux. Mỗi worker spawn lại toàn bộ interpreter + import
+torch → tốn ~500MB RAM và **rò rỉ bộ nhớ tích luỹ** qua các epoch.
+
+Triệu chứng điển hình: epoch 1–5 chạy bình thường, epoch 6+ RAM tăng dần tới khi
+Windows kill tiến trình. Với `num_workers=0`, DataLoader chạy **trong tiến trình
+chính** — chậm hơn một chút nhưng ổn định tuyệt đối.
+
+**`make_loaders` trả về gì?**
+```python
+loaders, classes = make_loaders(...)
+# loaders = {"train": DataLoader, "val": DataLoader, "test": DataLoader}
+# classes = ["Acute Otitis Media", ...]  # lấy từ ImageFolder.classes (thứ tự alphabet)
+```
+`train` có `shuffle=True` (trộn mỗi epoch), còn `val`/`test` có `shuffle=False`
+(để kết quả đánh giá tất định)."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — CHỌN NGUỒN DATASET & KHỞI TẠO DATALOADER
+# =============================================================================
+# Mục đích: tạo 3 DataLoader (train/val/test). Bước này kiểm chứng luôn rằng
+# cấu trúc thư mục data/processed_kaggle/images/{train,val,test}/<class>/ là đúng.
+
 from src.common.dataset import make_loaders
 
+# --- 2.1 Quyết định dùng dataset gốc hay dataset augment 10k -----------------
 if USE_AUGMENTED_10K and (PROJECT_ROOT / "data" / "augmented_10k" / "train").is_dir():
     DATA_ROOT = str(PROJECT_ROOT / "data" / "augmented_10k")
     print(f"✓ Sử dụng Dataset Augment 10k: {DATA_ROOT}")
 else:
-    DATA_ROOT = None  # Dùng mặc định data/processed_kaggle
-    print(f"✓ Sử dụng Dataset chuẩn: data/processed_kaggle")
+    DATA_ROOT = None   # None -> dùng mặc định data/processed_kaggle/images
+    print("✓ Sử dụng Dataset chuẩn: data/processed_kaggle")
 
+# --- 2.2 Tạo loaders ---------------------------------------------------------
 loaders, classes = make_loaders(
     batch_size=BATCH_SIZE,
-    num_workers=0,      # Cực kỳ quan trọng trên Windows để chống leak RAM
-    img_size=224,
-    root=DATA_ROOT
+    num_workers=0,      # BẮT BUỘC 0 trên Windows để tránh rò rỉ RAM (xem markdown)
+    img_size=224,       # kích thước chuẩn của ConvNeXt-Tiny
+    root=DATA_ROOT,     # None -> module tự dùng DATA_ROOT mặc định
 )
 
 print(f"✓ Số batch Train: {len(loaders['train'])} | Val: {len(loaders['val'])} | Test: {len(loaders['test'])}")
-print(f"✓ Danh sách 5 lớp: {classes}")"""),
-    code_cell("""## 🚀 BƯỚC 3: TIẾN HÀNH HUẤN LUYỆN QUA MODULE SRC.TRAIN
-# Gọi trực tiếp module train có sẵn của dự án
+print(f"✓ Danh sách 5 lớp: {classes}")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Vì sao gọi `subprocess` thay vì tự viết vòng lặp train?
+
+Module `src/train.py` đã chứa **đầy đủ** những thứ khó viết đúng:
+
+| Thành phần | Ở đâu |
+|---|---|
+| AdamW + CosineAnnealing + warmup 5 epoch | `src/train.py` |
+| Early stopping theo **val macro-F1** (không phải accuracy) | `src/train.py` |
+| Lưu `best.pt` / `last.pt` / `history.json` / `progress.json` | `src/train.py` |
+| `--resume` tiếp tục sau khi tắt máy | `src/train.py` |
+
+Nếu viết lại vòng lặp trong notebook: (1) dễ lệch logic so với script, (2) mất khả
+năng resume, (3) kết quả không tái lập được bằng CLI.
+
+**`Popen` + đọc `stdout` từng dòng** cho phép hiển thị tiến trình train **realtime**
+y như chạy terminal — quan trọng vì train mất 1–2 giờ.
+
+**`sys.executable`** đảm bảo dùng đúng Python của kernel hiện tại (`.venv`), không
+phải Python hệ thống."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — HUẤN LUYỆN QUA MODULE src.train (subprocess, realtime log)
+# =============================================================================
+# Mục đích: gọi đúng pipeline train chuẩn của dự án và stream log ra notebook.
+
 import subprocess
 
+# --- 3.1 Dựng câu lệnh -------------------------------------------------------
+# Mỗi phần tử là một tham số riêng — KHÔNG nối thành một string để tránh lỗi
+# khi đường dẫn có dấu cách ("Master Exers").
 cmd = [
-    sys.executable, "-m", "src.train",
+    sys.executable, "-m", "src.train",   # dùng đúng Python của venv hiện tại
     "--model", MODEL_CHOICE,
     "--epochs", str(EPOCHS),
     "--batch", str(BATCH_SIZE),
-    "--workers", "0",
+    "--workers", "0",                    # khớp với num_workers=0 ở trên
     "--seed", str(SEED),
     "--lr", str(LR),
-    "--tag", f"local_jupyter_{MODEL_CHOICE}"
+    "--tag", f"local_jupyter_{MODEL_CHOICE}",   # tag để tách run trên đĩa
 ]
 if DATA_ROOT:
     cmd.extend(["--data-root", DATA_ROOT])
@@ -672,44 +1170,54 @@ print("=" * 70)
 print(f"CHẠY COMMAND: {' '.join(cmd)}")
 print("=" * 70)
 
-# Thực thi và hiển thị trực tiếp tiến trình
+# --- 3.2 Chạy & stream log ---------------------------------------------------
+# stderr=subprocess.STDOUT: gộp stderr vào stdout để thấy cả warning/cảnh báo.
+# text=True: decode bytes -> str tự động (tránh phải .decode("utf-8")).
 process = subprocess.Popen(
     cmd,
     stdout=subprocess.PIPE,
     stderr=subprocess.STDOUT,
     text=True,
-    cwd=str(PROJECT_ROOT)
+    cwd=str(PROJECT_ROOT),   # chạy từ root để `-m src.train` resolve đúng
 )
 
 log_output = []
-for line in process.stdout:
-    print(line, end="")
-    log_output.append(line)
+for line in process.stdout:      # đọc từng dòng khi tiến trình còn chạy
+    print(line, end="")          # end="" vì line đã có sẵn "\\n"
+    log_output.append(line)      # tích luỹ để ghi log backup ở bước 5
 
 process.wait()
-print(f"✓ Huấn luyện kết thúc với mã trả về: {process.returncode}")"""),
-    code_cell("""## 📈 BƯỚC 4: VẼ BIỂU ĐỒ LOSS & F1 SCORE QUA CÁC EPOCH
-# Tìm thư mục run vừa hoàn thành
+print(f"✓ Huấn luyện kết thúc với mã trả về: {process.returncode}")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — VẼ BIỂU ĐỒ LOSS & MACRO-F1 QUA CÁC EPOCH
+# =============================================================================
+# Mục đích: chẩn đoán overfit/underfit bằng mắt thay vì chỉ nhìn con số cuối.
+
+# --- 4.1 Tìm thư mục run vừa tạo ---------------------------------------------
+# Ưu tiên run có tag local_jupyter_<model>; fallback về run mới nhất của model đó.
 run_dirs = sorted((PROJECT_ROOT / "runs").glob(f"{MODEL_CHOICE}_*local_jupyter_{MODEL_CHOICE}*"))
 if not run_dirs:
     run_dirs = sorted((PROJECT_ROOT / "runs").glob(f"{MODEL_CHOICE}_*"))
 
-latest_run = run_dirs[-1]
+latest_run = run_dirs[-1]                  # sorted() theo tên -> phần tử cuối là mới nhất
 history_file = latest_run / "history.json"
 print(f"✓ Đọc kết quả từ: {history_file}")
 
 if history_file.is_file():
     with open(history_file, "r") as f:
-        history = json.load(f)
-    
+        history = json.load(f)     # list các dict, mỗi dict là 1 epoch
+
     epochs_range = range(1, len(history) + 1)
     train_losses = [h["train_loss"] for h in history]
     val_losses = [h["val_loss"] for h in history]
     val_f1s = [h["val_macro_f1"] for h in history]
-    
+
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4))
-    
-    # Đồ thị Loss
+
+    # --- Đồ thị Loss: train vs val ------------------------------------------
+    # Nếu train_loss giảm liên tục mà val_loss tăng -> OVERFIT rõ rệt.
     ax1.plot(epochs_range, train_losses, label="Train Loss", color="royalblue", lw=2)
     ax1.plot(epochs_range, val_losses, label="Val Loss", color="crimson", lw=2)
     ax1.set_title("Tiến trình Loss qua các Epochs", fontweight="bold")
@@ -717,41 +1225,98 @@ if history_file.is_file():
     ax1.set_ylabel("Cross Entropy Loss")
     ax1.legend()
     ax1.grid(True, alpha=0.3)
-    
-    # Đồ thị Macro-F1
+
+    # --- Đồ thị Macro-F1 ----------------------------------------------------
+    # Đây là metric chọn checkpoint; đường cong đi lên rồi đi ngang = hội tụ.
     ax2.plot(epochs_range, val_f1s, label="Val Macro-F1", color="forestgreen", lw=2)
     ax2.set_title("Tiến trình Val Macro-F1 qua các Epochs", fontweight="bold")
     ax2.set_xlabel("Epoch")
     ax2.set_ylabel("Macro-F1 Score")
     ax2.legend()
     ax2.grid(True, alpha=0.3)
-    
+
     plt.tight_layout()
     plt.show()
 else:
-    print(f"⚠️ Chưa tìm thấy file {history_file}")"""),
-    code_cell("""## 💾 BƯỚC 5: GHI LOG BACKUP CHO LẦN CHẠY
+    print(f"⚠️ Chưa tìm thấy file {history_file}")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 5 — GHI LOG BACKUP CHO LẦN CHẠY
+# =============================================================================
+# Mục đích: lưu toàn bộ output console ra file để làm bằng chứng chạy thực nghiệm.
+# Mỗi model có file riêng -> chạy A, B, C không ghi đè nhau.
+
 log_file = LOG_DIR / f"03_train_{MODEL_CHOICE}.log"
 with open(log_file, "w", encoding="utf-8") as f:
     f.write(f"=== BÁO CÁO HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} ===\\n")
-    f.writelines(log_output)
+    f.writelines(log_output)    # danh sách dòng đã thu ở bước 3
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")""")
+print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+    ),
 ]
 
 with open(jupiter_dir / "03_train.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb03), f, indent=1, ensure_ascii=False)
 print("Created 03_train.ipynb")
 
-# ==============================================================================
+
+# =============================================================================
 # 04_evaluate.ipynb
-# ==============================================================================
+# =============================================================================
 nb04 = [
-    md_cell("""# 04 - EVALUATE MODEL (TEST SET & CONFUSION MATRIX)
-Đánh giá mô hình đã huấn luyện trên tập Test độc lập.
-Tính toán Accuracy, Macro-F1, Precision, Recall và vẽ Heatmap Ma trận nhầm lẫn (Confusion Matrix).
-Ghi log kết quả vào `logs/`."""),
-    code_cell("""## 📌 BƯỚC 1: SETUP & CHỌN CHECKPOINT CẦN ĐÁNH GIÁ
+    md_cell(
+        """# 04 — EVALUATE MODEL (TEST SET & CONFUSION MATRIX)
+
+**Mục tiêu:** đánh giá mô hình đã train trên tập **Test độc lập** (chưa từng thấy
+trong train/val), tính Accuracy / Macro-F1 / per-class F1 và vẽ confusion matrix.
+
+## Nội dung
+
+| Bước | Việc làm | Kết quả |
+|---|---|---|
+| 1 | Setup + tìm checkpoint `best.pt` mới nhất | `RUN_DIR`, `CHECKPOINT_PATH` |
+| 2 | Khởi tạo model + nạp `state_dict` | model sẵn sàng inference |
+| 3 | Chạy inference trên test set | `all_preds`, `all_targets` |
+| 4 | Vẽ confusion matrix | `ConfusionMatrixDisplay` |
+| 5 | Lưu JSON + ghi log | `test_evaluation.json` |
+
+## Điều kiện tiên quyết
+
+Phải chạy **[03_train.ipynb](03_train.ipynb)** trước để có `runs/<model>_*/best.pt`."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Định dạng checkpoint và cách nạp an toàn
+
+`torch.save` có thể lưu nhiều kiểu cấu trúc khác nhau tuỳ người viết:
+
+```python
+torch.save(model.state_dict(), "best.pt")                        # (1) chỉ weights
+torch.save({"state_dict": model.state_dict(), "epoch": 12}, p)   # (2) có metadata
+torch.save({"model": model.state_dict()}, p)                     # (3) key khác tên
+torch.save(model, p)                                             # (4) cả object
+```
+
+Nếu hard-code `model.load_state_dict(torch.load(p))` thì chỉ chạy được với (1) và (4).
+Với (2), PyTorch báo:
+```
+RuntimeError: Error(s) in loading state_dict for ConvNeXtBaseline:
+    Unexpected key(s) in state_dict: "state_dict", "epoch"
+```
+
+**Cách nạp phòng thủ** (dùng trong notebook này):
+1. Thử lần lượt các key `state_dict` → `model` → `model_state_dict` → dùng nguyên dict.
+2. Gọt tiền tố `module.` — xuất hiện khi train bằng `nn.DataParallel` (multi-GPU).
+   Key `module.backbone.stem.weight` phải thành `backbone.stem.weight`.
+
+Đây chính là lỗi đã ghi trong `docs/Project/Main/MetErrors/python.md` mục 13."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — SETUP & TÌM CHECKPOINT CẦN ĐÁNH GIÁ
+# =============================================================================
+# Mục đích: xác định run mới nhất của model được chọn và kiểm tra file best.pt tồn tại.
+
 import sys
 import os
 from pathlib import Path
@@ -761,6 +1326,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
+# --- 1.1 Dò project root -----------------------------------------------------
 PROJECT_ROOT = Path(".").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("..").resolve()
@@ -769,26 +1335,28 @@ if not (PROJECT_ROOT / "src").is_dir():
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+# --- 1.2 Import module dự án -------------------------------------------------
 from src.common.dataset import CLASSES, make_loaders
 from src.common.metrics import compute_metrics
 from src.models.baseline import ConvNeXtBaseline
 from src.models.concat_fusion import ConvNeXtConcatFusion
 from src.models.weighted_fusion import ConvNeXtWeightedFusion
 
+# Ánh xạ mã model -> class, để đổi EVAL_MODEL_TYPE là đủ
 MODEL_MAP = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
-    "c": ConvNeXtWeightedFusion
+    "c": ConvNeXtWeightedFusion,
 }
 
-# Chọn model để đánh giá ("a", "b", hoặc "c")
-EVAL_MODEL_TYPE = "a"
+# --- 1.3 Chọn model cần đánh giá ---------------------------------------------
+EVAL_MODEL_TYPE = "a"      # đổi thành "b" hoặc "c" để đánh giá model khác
 
-# Tìm checkpoint best.pt mới nhất
+# Tìm run mới nhất: tên thư mục dạng a_42, a_42_local_jupyter_a, ...
 run_candidates = sorted((PROJECT_ROOT / "runs").glob(f"{EVAL_MODEL_TYPE}_*"))
 assert run_candidates, f"Chưa tìm thấy run nào cho model {EVAL_MODEL_TYPE} trong runs/"
 RUN_DIR = run_candidates[-1]
-CHECKPOINT_PATH = RUN_DIR / "best.pt"
+CHECKPOINT_PATH = RUN_DIR / "best.pt"     # best.pt = checkpoint theo val macro-F1 tốt nhất
 assert CHECKPOINT_PATH.is_file(), f"Không tìm thấy file checkpoint: {CHECKPOINT_PATH}"
 
 print("=" * 70)
@@ -799,52 +1367,94 @@ print("=" * 70)
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 LOG_DIR = PROJECT_ROOT / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)"""),
-    code_cell("""## 📥 BƯỚC 2: LOAD MÔ HÌNH & TEST DATASET
-# Load test loader
+LOG_DIR.mkdir(parents=True, exist_ok=True)"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — KHỞI TẠO MODEL & NẠP WEIGHTS (PHÒNG THỦ)
+# =============================================================================
+# Mục đích: nạp đúng weights bất kể checkpoint được lưu theo format nào.
+
+# --- 2.1 Test DataLoader -----------------------------------------------------
+# Chỉ cần test; shuffle=False để thứ tự dự đoán khớp với thứ tự nhãn thật.
 loaders, classes = make_loaders(batch_size=8, num_workers=0, img_size=224)
 test_loader = loaders["test"]
 
-# Khởi tạo kiến trúc và nạp weights
+# --- 2.2 Khởi tạo kiến trúc --------------------------------------------------
+# pretrained=False: kiến trúc phải khớp chính xác với lúc train (train from scratch).
+# num_classes=len(classes) để head khớp số lớp thực tế.
 model = MODEL_MAP[EVAL_MODEL_TYPE](num_classes=len(classes), pretrained=False)
+
+# --- 2.3 Nạp checkpoint (xử lý 4 format phổ biến) ----------------------------
+# map_location=device: chuyển tensor về đúng thiết bị (tránh lỗi khi train GPU -> eval CPU)
 ckpt = torch.load(CHECKPOINT_PATH, map_location=device)
 
 if isinstance(ckpt, dict):
-    if "state_dict" in ckpt:
+    if "state_dict" in ckpt:              # format {"state_dict": ..., "epoch": ...}
         state_dict = ckpt["state_dict"]
-    elif "model" in ckpt:
+    elif "model" in ckpt:                 # format {"model": ...}
         state_dict = ckpt["model"]
-    elif "model_state_dict" in ckpt:
+    elif "model_state_dict" in ckpt:      # format Lightning/khác
         state_dict = ckpt["model_state_dict"]
     else:
-        state_dict = ckpt
+        state_dict = ckpt                 # bản thân dict đã là state_dict thuần
 else:
-    state_dict = ckpt
+    state_dict = ckpt                     # checkpoint là OrderedDict thuần
 
-# Chuẩn hóa keys (loại bỏ tiền tố 'module.' nếu có)
+# --- 2.4 Gọt tiền tố "module." -----------------------------------------------
+# DataParallel bọc model thành "module.<tên>" -> phải bỏ 7 ký tự đầu khi load.
 cleaned_sd = {k[7:] if k.startswith("module.") else k: v for k, v in state_dict.items()}
 model.load_state_dict(cleaned_sd)
+
 model = model.to(device)
-model.eval()
+model.eval()      # tắt Dropout + BatchNorm dùng running stats -> bắt buộc khi eval
 
 print(f"✓ Đã nạp weights thành công vào {EVAL_MODEL_TYPE.upper()}!")
-print(f"• Số ảnh trong tập Test: {len(test_loader.dataset)} ảnh")"""),
-    code_cell("""## 🔍 BƯỚC 3: CHẠY INFERENCE & TÍNH TOÁN METRICS
-all_preds = []
-all_targets = []
+print(f"• Số ảnh trong tập Test: {len(test_loader.dataset)} ảnh")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Macro-F1 vs Accuracy
 
+**Accuracy** = tỉ lệ đoán đúng / tổng. Nhược điểm chí mạng: nếu dataset mất cân bằng
+(ví dụ 60% là "Normal"), mô hình đoán **luôn Normal** vẫn được 60% accuracy — vô dụng.
+
+**F1 cho từng lớp** = trung bình điều hoà của Precision và Recall:
+```
+F1 = 2 * (P * R) / (P + R)
+```
+- **Precision** = trong số ảnh mô hình *nói* là lớp X, bao nhiêu phần trăm đúng?
+- **Recall** = trong số ảnh *thật sự* là lớp X, mô hình bắt được bao nhiêu?
+
+**Macro-F1** = trung bình F1 của **tất cả các lớp, trọng số bằng nhau**. Vì vậy lớp
+hiếm (Myringosclerosis) có tiếng nói ngang lớp phổ biến (Normal).
+
+→ Với dataset y khoa mất cân bằng, **Macro-F1 là metric chính**, accuracy chỉ là phụ.
+Đây cũng là lý do `src/train.py` chọn checkpoint theo **val macro-F1**."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — CHẠY INFERENCE TRÊN TEST SET & TÍNH METRICS
+# =============================================================================
+# Mục đích: dự đoán toàn bộ tập test, thu về 2 mảng song song để tính metric.
+
+all_preds = []      # nhãn dự đoán (argmax logits)
+all_targets = []    # nhãn thật
+
+# torch.no_grad(): tắt autograd -> giảm ~40% VRAM, tăng tốc ~20%. Bắt buộc khi eval.
 with torch.no_grad():
     for x, y in test_loader:
-        x = x.to(device)
-        out = model(x)
-        preds = out.argmax(dim=1).cpu().numpy()
+        x = x.to(device)                 # đưa ảnh lên GPU
+        out = model(x)                   # logits [B, num_classes]
+        preds = out.argmax(dim=1).cpu().numpy()   # lớp có logit cao nhất; .cpu() vì numpy cần CPU
         all_preds.extend(preds)
-        all_targets.extend(y.numpy())
+        all_targets.extend(y.numpy())    # y đã ở CPU (DataLoader trả về CPU)
 
 all_preds = np.array(all_preds)
 all_targets = np.array(all_targets)
 
-# Tính metrics
+# --- 3.1 Tính metric bằng module chuẩn của dự án -----------------------------
+# compute_metrics trả về: accuracy, macro_f1, macro_precision, macro_recall,
+# per_class_f1 (LIST, không phải dict!), confusion_matrix, class_names
 metrics = compute_metrics(all_targets, all_preds, class_names=classes)
 
 print("=" * 70)
@@ -854,65 +1464,180 @@ print(f"• Accuracy:  {metrics['accuracy']:.4f} ({metrics['accuracy']*100:.2f}%
 print(f"• Macro-F1:  {metrics['macro_f1']:.4f}")
 print("-" * 70)
 print("CHI TIẾT TỪNG LỚP (PER-CLASS F1):")
+# per_class_f1 là LIST -> dùng zip() để ghép với tên lớp.
+# Nếu gọi .items() sẽ lỗi: AttributeError: 'list' object has no attribute 'items'
 per_class_dict = dict(zip(classes, metrics["per_class_f1"]))
 for c, f1 in per_class_dict.items():
-    print(f"  • {c:<25}: F1 = {f1:.4f}")"""),
-    code_cell("""## 📊 BƯỚC 4: VẼ MA TRẬN NHẦM LẪN (CONFUSION MATRIX)
+    print(f"  • {c:<25}: F1 = {f1:.4f}")"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Đọc Confusion Matrix thế nào?
+
+Ma trận `cm[i][j]` = số ảnh **thật là lớp i** nhưng **bị đoán thành lớp j**.
+
+- **Đường chéo** `cm[i][i]` = đoán đúng. Càng đậm càng tốt.
+- **Ngoài đường chéo** = nhầm lẫn. Con số ở `cm[i][j]` cho biết *cặp lớp nào* hay
+  bị lẫn — đây là thông tin **quan trọng nhất** cho báo cáo.
+
+**Cặp nhầm lẫn thường gặp trong nội soi tai** (cần soi kỹ trên heatmap):
+- `Chronic Otitis Media` ↔ `Myringosclerosis`: cùng có mảng trắng/xơ trên màng nhĩ.
+- `Normal` ↔ `Cerumen Impaction`: ráy tai nhẹ trông như bóng tối bình thường.
+
+Nếu một cặp lệch hẳn (ví dụ 8/30 ảnh bị lẫn), đó là gợi ý cho phần "phân tích lỗi"
+(error analysis) trong báo cáo.
+
+**Lưu ý:** `ConfusionMatrixDisplay` của scikit-learn được dùng thay cho seaborn —
+lý do: môi trường kernel không cài `seaborn` (xem `MetErrors/python.md` mục 12)."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — VẼ MA TRẬN NHẦM LẪN (CONFUSION MATRIX)
+# =============================================================================
+# Mục đích: nhìn trực quan lớp nào bị nhầm thành lớp nào.
+
+# ConfusionMatrixDisplay là API mới của sklearn (>=1.0), thay thế seaborn heatmap.
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
+# Hàng = nhãn THẬT, Cột = nhãn DỰ ĐOÁN (mặc định của sklearn).
 cm = confusion_matrix(all_targets, all_preds)
 
 fig, ax = plt.subplots(figsize=(7, 6))
 disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=classes)
+# values_format="d": hiển thị số nguyên (không dùng ký hiệu khoa học 1e+01)
 disp.plot(cmap="Blues", values_format="d", ax=ax, colorbar=True)
 plt.title(f"Confusion Matrix - Model {EVAL_MODEL_TYPE.upper()}", fontsize=12, fontweight="bold")
 plt.xlabel("Dự đoán (Predicted)")
 plt.ylabel("Thực tế (Ground Truth)")
-plt.xticks(rotation=25, ha="right")
+plt.xticks(rotation=25, ha="right")   # xoay nhãn lớp dài để không chồng lên nhau
 plt.tight_layout()
-plt.show()"""),
-    code_cell("""## 💾 BƯỚC 5: LƯU BÁO CÁO & GHI LOG BACKUP
+plt.show()"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 5 — LƯU BÁO CÁO JSON & GHI LOG BACKUP
+# =============================================================================
+# Mục đích: (a) lưu kết quả vào chính thư mục run để notebook 05 đọc lại được,
+#           (b) ghi bản sao vào logs/ làm bằng chứng.
+
+# --- 5.1 Gói kết quả ---------------------------------------------------------
 eval_summary = {
     "model_type": EVAL_MODEL_TYPE,
     "checkpoint": str(CHECKPOINT_PATH),
-    "accuracy": float(metrics["accuracy"]),
+    "accuracy": float(metrics["accuracy"]),      # float() vì numpy.float -> không serialize được
     "macro_f1": float(metrics["macro_f1"]),
     "per_class_f1": dict(zip(classes, metrics["per_class_f1"])),
-    "confusion_matrix": cm.tolist()
+    "confusion_matrix": cm.tolist(),              # ndarray -> list để json.dump được
 }
 
-# Lưu file kết quả json trong thư mục run
+# --- 5.2 Lưu vào thư mục run -------------------------------------------------
 with open(RUN_DIR / "test_evaluation.json", "w", encoding="utf-8") as f:
     json.dump(eval_summary, f, indent=2, ensure_ascii=False)
 
-# Ghi log backup vào logs/
+# --- 5.3 Ghi log backup vào logs/ -------------------------------------------
 log_file = LOG_DIR / f"04_evaluate_{EVAL_MODEL_TYPE}.log"
 with open(log_file, "w", encoding="utf-8") as f:
     f.write(f"=== BÁO CÁO ĐÁNH GIÁ TEST SET - MODEL {EVAL_MODEL_TYPE.upper()} ===\\n")
     f.write(json.dumps(eval_summary, indent=2, ensure_ascii=False))
 
 print(f"✓ Đã lưu test_evaluation.json vào: {RUN_DIR}")
-print(f"✓ Đã ghi đè log backup vào: {log_file}")""")
+print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+    ),
 ]
 
 with open(jupiter_dir / "04_evaluate.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb04), f, indent=1, ensure_ascii=False)
 print("Created 04_evaluate.ipynb")
 
-# ==============================================================================
+
+# =============================================================================
 # 05_compare_runs.ipynb
-# ==============================================================================
+# =============================================================================
 nb05 = [
-    md_cell("""# 05 - COMPARE MODEL RUNS & BENCHMARK
-Tổng hợp kết quả đánh giá từ tất cả các thí nghiệm (Baseline A, Concat Fusion B, Weighted Fusion C).
-Vẽ biểu đồ so sánh hiệu năng (Accuracy, Macro-F1) và xuất file báo cáo tổng hợp."""),
-    code_cell("""## 📌 BƯỚC 1: SETUP & QUÉT TẤT CẢ RUNS
+    md_cell(
+        """# 05 — COMPARE MODEL RUNS & BENCHMARK
+
+**Mục tiêu:** tổng hợp kết quả của **tất cả** thí nghiệm (Baseline A, Concat B,
+Weighted C — và mọi seed/tag), so sánh bằng bảng + biểu đồ, xuất CSV báo cáo.
+
+## Nội dung
+
+| Bước | Việc làm | Kết quả |
+|---|---|---|
+| 1 | Setup + quét `runs/` | đường dẫn hợp lệ |
+| 2 | Đọc & chuẩn hoá metric từng run | `DataFrame` so sánh |
+| 3 | Biểu đồ cột Accuracy / Macro-F1 | hình so sánh trực quan |
+| 4 | Xuất CSV + ghi log | `runs/local_reports/model_comparison.csv` |
+
+## Nguồn dữ liệu
+
+Mỗi run nên có **một** trong hai file:
+- `test_evaluation.json` — do [04_evaluate.ipynb](04_evaluate.ipynb) sinh ra (ưu tiên).
+- `metrics.json` — do `src/evaluate.py` sinh ra (dùng khi chạy bằng CLI).
+
+Không có file nào → run bị bỏ qua (kèm cảnh báo).
+
+## Vì sao phải chuẩn hoá metric?
+
+Hai nguồn ghi **cấu trúc khác nhau**:
+```jsonc
+// test_evaluation.json  -> metric ở cấp ROOT
+{"accuracy": 0.91, "macro_f1": 0.90}
+
+// metrics.json          -> metric LỒNG trong "metrics"
+{"metrics": {"accuracy": 0.99, "macro_f1": 0.99}, "n_params": 27800000}
+```
+Đọc thẳng `m["accuracy"]` với file thứ hai sẽ trả `0.0` — đây chính là lỗi
+"benchmark hiển thị 0.000000" đã gặp (`MetErrors/python.md` mục 15)."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Vì sao không chỉ lấy run có điểm cao nhất?
+
+**1. Phải so sánh trên cùng điều kiện.** Run dùng `data/augmented_10k` không thể
+so trực tiếp với run dùng 510 ảnh gốc — khác biệt về lượng dữ liệu, không phải về
+kiến trúc. Khi báo cáo phải ghi rõ điều kiện từng run (đọc từ `config.json`).
+
+**2. `groupby("Model").max()` lấy điểm TỐT NHẤT, không phải trung bình.** Với 1 seed
+thì đó là con số duy nhất; với nhiều seed, `max()` là **thiên lệch** (cherry-picking).
+Cách đúng khi có ≥3 seed là báo cáo `mean ± std`. Đoạn code dưới dùng `max()` để
+giữ tương thích với dữ liệu hiện có (chỉ 1 seed/model) — cần nâng cấp nếu chạy
+nhiều seed.
+
+**3. Macro-F1 là tiêu chí xếp hạng chính**, accuracy chỉ tham khảo (xem notebook 04).
+
+**4. Chênh lệch nhỏ (< 1%) thường không có ý nghĩa thống kê** với test set chỉ vài
+chục ảnh. Cần nói rõ điều này trong phần kết luận của báo cáo, tránh khẳng định
+quá mức rằng "B tốt hơn A"."""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Ba trạng thái của một thư mục run
+
+Khi quét `runs/`, mỗi thư mục rơi vào một trong ba trạng thái:
+
+| Trạng thái | Có file gì | Xử lý |
+|---|---|---|
+| Chưa train xong | `config.json` + `history.json` (hoặc `progress.json`) | **Bỏ qua** — chưa có metric test |
+| Train xong, chưa eval | `best.pt` + `history.json` | **Bỏ qua** — cần chạy notebook 04 |
+| Đã eval | + `test_evaluation.json` hoặc `metrics.json` | **Lấy vào bảng** |
+
+Đây là lý do bước 2 phải `continue` khi không tìm thấy file kết quả: nếu cố đọc
+run dở dang, toàn bộ bảng sẽ bị nhiễu bởi dòng `0.0`.
+
+**Hệ quả thực tế:** nếu `05_compare_runs.log` chỉ có 1 model, nguyên nhân gần như
+luôn là *chưa chạy `04_evaluate.ipynb` cho model B và C* — không phải lỗi code.
+Đây chính là câu hỏi đã gặp khi log benchmark trống."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — SETUP & XÁC ĐỊNH THƯ MỤC RUNS
+# =============================================================================
+# Mục đích: chuẩn bị đường dẫn và kiểm tra thư mục runs/ có tồn tại không.
 import sys
 from pathlib import Path
 import json
 import pandas as pd
 import matplotlib.pyplot as plt
 
+# --- 1.1 Dò project root (giống các notebook trước) --------------------------
 PROJECT_ROOT = Path(".").resolve()
 if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("..").resolve()
@@ -927,77 +1652,125 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 print("=" * 70)
 print(f"QUÉT THƯ MỤC THÍ NGHIỆM: {RUNS_DIR}")
-print("=" * 70)"""),
-    code_cell("""## 📊 BƯỚC 2: TỔNG HỢP DỮ LIỆU CÁC MÔ HÌNH VÀO BẢNG
+print("=" * 70)"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — TỔNG HỢP DỮ LIỆU CÁC MÔ HÌNH VÀO BẢNG
+# =============================================================================
+# Mục đích: duyệt mọi thư mục con trong runs/, đọc metric, chuẩn hoá, gom vào DataFrame.
+
 records = []
 
 for r_dir in RUNS_DIR.iterdir():
     if not r_dir.is_dir():
-        continue
-    
-    # 1. Tìm test_evaluation.json hoặc metrics.json
+        continue                      # bỏ qua file rời (CSV, log...) nằm trong runs/
+
+    # --- 2.1 Chọn file kết quả: ưu tiên test_evaluation.json ----------------
     eval_file = r_dir / "test_evaluation.json"
     if not eval_file.is_file():
         eval_file = r_dir / "metrics.json"
-    
-    # 2. Tìm config.json hoặc trích xuất tên
-    cfg_file = r_dir / "config.json"
-    
-    if eval_file.is_file():
-        with open(eval_file, "r", encoding="utf-8") as f:
-            m = json.load(f)
-        
-        inner_m = m.get("metrics", {}) if isinstance(m.get("metrics"), dict) else {}
-        model_name = m.get("model_type", m.get("model", r_dir.name.split("_")[0])).upper()
-        acc = m.get("accuracy", inner_m.get("accuracy", m.get("acc", 0.0)))
-        f1 = m.get("macro_f1", inner_m.get("macro_f1", m.get("f1", 0.0)))
-        
-        records.append({
-            "Run Name": r_dir.name,
-            "Model": model_name,
-            "Accuracy": float(acc),
-            "Macro-F1": float(f1)
-        })
+
+    if not eval_file.is_file():
+        continue                      # run chưa được đánh giá -> bỏ qua
+
+    with open(eval_file, "r", encoding="utf-8") as f:
+        m = json.load(f)
+
+    # --- 2.2 Chuẩn hoá metric (xử lý cả root-level và nested "metrics") -----
+    # metrics.json của src/evaluate.py bọc metric trong key "metrics";
+    # test_evaluation.json để ở root. inner_m rỗng nếu không có cấu trúc lồng.
+    inner_m = m.get("metrics", {}) if isinstance(m.get("metrics"), dict) else {}
+
+    # Tên model: ưu tiên field tường minh, fallback lấy tiền tố tên thư mục ("a_42" -> "a")
+    model_name = m.get("model_type", m.get("model", r_dir.name.split("_")[0])).upper()
+
+    # Thử lần lượt: root -> nested -> tên khác (acc/f1) -> 0.0
+    acc = m.get("accuracy", inner_m.get("accuracy", m.get("acc", 0.0)))
+    f1 = m.get("macro_f1", inner_m.get("macro_f1", m.get("f1", 0.0)))
+
+    records.append({
+        "Run Name": r_dir.name,
+        "Model": model_name,
+        "Accuracy": float(acc),
+        "Macro-F1": float(f1),
+    })
 
 df = pd.DataFrame(records)
 print(f"✓ Tìm thấy {len(df)} lần chạy có kết quả đánh giá:")
 if not df.empty:
-    print(df.to_string(index=False))
+    print(df.to_string(index=False))   # index=False cho bảng gọn
 else:
-    print("⚠️ Chưa có file đánh giá nào! Hãy chạy 03_train.ipynb và 04_evaluate.ipynb trước.")"""),
-    code_cell("""## 📈 BƯỚC 3: TRỰC QUAN HÓA SO SÁNH (BAR CHART)
+    print("⚠️ Chưa có file đánh giá nào! Hãy chạy 03_train.ipynb và 04_evaluate.ipynb trước.")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — TRỰC QUAN HOÁ SO SÁNH (BAR CHART)
+# =============================================================================
+# Mục đích: so sánh trực quan hiệu năng các model theo cả Accuracy và Macro-F1.
 if not df.empty:
     fig, ax = plt.subplots(figsize=(8, 4))
-    
-    # Nhóm theo Model và lấy kết quả tốt nhất
+
+    # groupby("Model").max(): lấy kết quả tốt nhất của từng model.
+    # (Với 1 seed/model thì chính là kết quả duy nhất — xem lưu ý ở markdown.)
     best_df = df.groupby("Model")[["Accuracy", "Macro-F1"]].max()
-    
+
+    # width=0.6: cột không quá dày, dễ đọc và có khoảng trống ghi số
     best_df.plot(kind="bar", ax=ax, colormap="tab10", width=0.6)
     ax.set_title("So sánh Hiệu năng giữa các Mô hình (Test Set)", fontsize=12, fontweight="bold")
     ax.set_ylabel("Điểm số")
-    ax.set_ylim(0, 1.05)
-    plt.xticks(rotation=0)
-    plt.grid(axis="y", alpha=0.3)
-    
+    ax.set_ylim(0, 1.05)                   # thang cố định 0–1 để so sánh công bằng
+    plt.xticks(rotation=0)                 # tên model ngắn -> không cần xoay
+    plt.grid(axis="y", alpha=0.3)          # lưới mờ theo trục y, dễ đọc độ cao
+
+    # Ghi số liệu trên đầu mỗi cột (fmt="%.3f" -> 3 chữ số thập phân)
     for container in ax.containers:
         ax.bar_label(container, fmt="%.3f", padding=3, fontsize=9)
-        
-    plt.tight_layout()
-    plt.show()"""),
-    code_cell("""## 💾 BƯỚC 4: XUẤT BẢNG SO SÁNH & GHI LOG BACKUP
-report_csv = PROJECT_ROOT / "runs" / "local_reports" / "model_comparison.csv"
-report_csv.parent.mkdir(parents=True, exist_ok=True)
-df.to_csv(report_csv, index=False)
 
+    plt.tight_layout()
+    plt.show()"""
+    ),
+    md_cell(
+        """## 📖 Lý thuyết — Vì sao xuất CSV ngoài việc in bảng?
+
+**CSV là dạng trung gian bền vững** giữa code và báo cáo:
+
+- Dán trực tiếp vào Word/Excel để làm bảng trong báo cáo đồ án.
+- Dùng làm input cho script vẽ hình chất lượng cao (`matplotlib`, `seaborn` ngoài notebook).
+- So sánh giữa nhiều lần chạy theo thời gian — chỉ cần giữ lại các file CSV.
+
+**Vị trí `runs/local_reports/`** tách khỏi các thư mục run riêng lẻ: báo cáo tổng hợp
+không thuộc về một lần chạy cụ thể nào, và `runs/` đã nằm trong `.gitignore` nên
+không làm bẩn repo.
+
+**Lưu ý khi đọc kết quả:** bảng chỉ chứa **metric cuối cùng trên test set**. Nó không
+cho biết mô hình hội tụ nhanh hay chậm, không cho biết mức độ overfit — những thứ đó
+phải đọc từ `history.json` (notebook 03). Báo cáo trung thực cần **cả hai**."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — XUẤT BẢNG SO SÁNH & GHI LOG BACKUP
+# =============================================================================
+# Mục đích: (a) xuất CSV để mở bằng Excel/đưa vào báo cáo, (b) ghi log text dễ đọc.
+
+# --- 4.1 Xuất CSV ------------------------------------------------------------
+report_csv = PROJECT_ROOT / "runs" / "local_reports" / "model_comparison.csv"
+report_csv.parent.mkdir(parents=True, exist_ok=True)   # tạo thư mục nếu chưa có
+df.to_csv(report_csv, index=False)                     # index=False: không ghi cột số thứ tự
+
+# --- 4.2 Ghi log text --------------------------------------------------------
 log_file = LOG_DIR / "05_compare_runs.log"
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO SO SÁNH CÁC LẦN CHẠY (BENCHMARK) ===\\n")
     f.write(df.to_string(index=False) if not df.empty else "No runs evaluated.")
 
 print(f"✓ Đã lưu bảng kết quả vào: {report_csv}")
-print(f"✓ Đã ghi đè log backup vào: {log_file}")""")
+print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+    ),
 ]
 
 with open(jupiter_dir / "05_compare_runs.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb05), f, indent=1, ensure_ascii=False)
 print("Created 05_compare_runs.ipynb")
+
+print("\nDone. 6 notebook da duoc sinh lai voi chu thich chi tiet.")
