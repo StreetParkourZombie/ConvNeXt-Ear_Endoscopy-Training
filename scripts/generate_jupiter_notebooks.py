@@ -295,7 +295,7 @@ for bar in bars:
 plt.tight_layout()
 plt.show()
 
-# --- 4.2 Ghi log JSON --------------------------------------------------------
+# --- 4.2 Ghi log & hiển thị nội dung trực quan --------------------------------
 # Dùng chế độ "w" (ghi đè) theo yêu cầu: mỗi lần chạy là một báo cáo mới.
 log_file = LOG_DIR / "00_setup_and_audit.log"
 summary_data = {
@@ -306,11 +306,14 @@ summary_data = {
     "ram_usage_percent": ram_used_pct,
 }
 
+report_text = json.dumps(summary_data, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO AUDIT DATASET ===\\n")
-    f.write(json.dumps(summary_data, indent=2, ensure_ascii=False))
+    f.write(report_text + "\\n")
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+print(f"✓ Đã ghi đè log backup vào: {log_file}")
+print("\\n" + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
+print(report_text)"""
     ),
 ]
 
@@ -709,7 +712,7 @@ plt.xticks(rotation=20, ha="right")
 plt.tight_layout()
 plt.show()
 
-# --- 5.5 Ghi log backup ------------------------------------------------------
+# --- 5.5 Ghi log & hiển thị nội dung trực quan --------------------------------
 log_file = LOG_DIR / "01_preprocessing_and_split.log"
 summary_data = {
     "total_images": len(img_records),
@@ -721,11 +724,14 @@ summary_data = {
     "output_dir": str(OUTPUT_DIR),
 }
 
+report_text = json.dumps(summary_data, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO PREPROCESSING & SPLIT ===\\n")
-    f.write(json.dumps(summary_data, indent=2, ensure_ascii=False))
+    f.write(report_text + "\\n")
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+print(f"✓ Đã ghi đè log backup vào: {log_file}")
+print("\\n" + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
+print(report_text)"""
     ),
 ]
 
@@ -1011,7 +1017,7 @@ for c, cnt in final_counts.items():
 print("-" * 70)
 print(f"✓ Tổng cộng: {total_final} ảnh")
 
-# --- Ghi log (bao gồm cả "rules" để truy vết cấu hình augment) ---------------
+# --- Ghi log & hiển thị nội dung trực quan ----------------------------------
 log_file = LOG_DIR / "02_data_augmentation.log"
 log_data = {
     "target_count": TARGET_COUNT,
@@ -1025,11 +1031,14 @@ log_data = {
     },
 }
 
+report_text = json.dumps(log_data, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO DATA AUGMENTATION ===\\n")
-    f.write(json.dumps(log_data, indent=2, ensure_ascii=False))
+    f.write(report_text + "\\n")
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+print(f"✓ Đã ghi đè log backup vào: {log_file}")
+print("\\n" + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
+print(report_text)"""
     ),
 ]
 
@@ -1430,7 +1439,7 @@ else:
     ),
     code_cell(
         """# =============================================================================
-# BƯỚC 6 — GHI LOG BACKUP CHO LẦN CHẠY
+# BƯỚC 6 — GHI LOG BACKUP CHO LẦN CHẠY & HIỂN THỊ NỘI DUNG
 # =============================================================================
 # Mục đích: lưu toàn bộ output console ra file để làm bằng chứng chạy thực nghiệm.
 # Mỗi model có file riêng -> chạy A, B, C không ghi đè nhau.
@@ -1440,7 +1449,13 @@ with open(log_file, "w", encoding="utf-8") as f:
     f.write(f"=== BÁO CÁO HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} ===\\n")
     f.writelines(log_output)    # danh sách dòng đã thu ở bước 4
 
-print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+print(f"✓ Đã ghi đè log backup vào: {log_file}")
+print("\\n" + "=" * 50 + f" TỔNG KẾT LOG HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} " + "=" * 50)
+if log_output:
+    # In 25 dòng cuối của log huấn luyện
+    print("".join(log_output[-25:] if len(log_output) > 25 else log_output))
+else:
+    print("(Log trống)")"""
     ),
 ]
 
@@ -1721,14 +1736,17 @@ eval_summary = {
 with open(RUN_DIR / "test_evaluation.json", "w", encoding="utf-8") as f:
     json.dump(eval_summary, f, indent=2, ensure_ascii=False)
 
-# --- 5.3 Ghi log backup vào logs/ -------------------------------------------
+# --- 5.3 Ghi log backup vào logs/ & hiển thị nội dung trực quan -------------
 log_file = LOG_DIR / f"04_evaluate_{EVAL_MODEL_TYPE}.log"
+report_text = json.dumps(eval_summary, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write(f"=== BÁO CÁO ĐÁNH GIÁ TEST SET - MODEL {EVAL_MODEL_TYPE.upper()} ===\\n")
-    f.write(json.dumps(eval_summary, indent=2, ensure_ascii=False))
+    f.write(report_text + "\\n")
 
 print(f"✓ Đã lưu test_evaluation.json vào: {RUN_DIR}")
-print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+print(f"✓ Đã ghi đè log backup vào: {log_file}")
+print("\\n" + "=" * 50 + f" NỘI DUNG ĐÁNH GIÁ MODEL {EVAL_MODEL_TYPE.upper()} " + "=" * 50)
+print(report_text)"""
     ),
 ]
 
@@ -1946,14 +1964,17 @@ report_csv = PROJECT_ROOT / "runs" / "local_reports" / "model_comparison.csv"
 report_csv.parent.mkdir(parents=True, exist_ok=True)   # tạo thư mục nếu chưa có
 df.to_csv(report_csv, index=False)                     # index=False: không ghi cột số thứ tự
 
-# --- 4.2 Ghi log text --------------------------------------------------------
+# --- 4.2 Ghi log text & hiển thị nội dung trực quan -------------------------
 log_file = LOG_DIR / "05_compare_runs.log"
+table_text = df.to_string(index=False) if not df.empty else "No runs evaluated."
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO SO SÁNH CÁC LẦN CHẠY (BENCHMARK) ===\\n")
-    f.write(df.to_string(index=False) if not df.empty else "No runs evaluated.")
+    f.write(table_text + "\\n")
 
 print(f"✓ Đã lưu bảng kết quả vào: {report_csv}")
-print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
+print(f"✓ Đã ghi đè log backup vào: {log_file}")
+print("\\n" + "=" * 50 + " BẢNG SO SÁNH HIỆN TẠI " + "=" * 50)
+print(table_text)"""
     ),
 ]
 
