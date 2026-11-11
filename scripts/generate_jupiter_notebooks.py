@@ -472,10 +472,15 @@ hai ảnh gần như cùng một cảnh.
 **Vì sao chỉ so trong cùng lớp?** Vì hai ảnh khác lớp về bản chất phải khác nhau;
 so sánh chéo lớp chỉ tạo nhiễu và tốn CPU vô ích.
 
-**Giới hạn cửa sổ `min(i+40, n)`:** so sánh đầy đủ là O(n²) — với lớp 200 ảnh là
-~20.000 phép so sánh 64×64, chấp nhận được, nhưng nếu dataset lớn lên thì phải chặn
-cửa sổ để bảo vệ CPU. Đây là đánh đổi có chủ ý: giả định ảnh cùng bệnh nhân thường
-được đặt tên/ghi liên tiếp nhau."""
+**❗ Bắt buộc xét 6 biến đổi dihedral:** Dataset Kaggle "Otoscopic Image Dataset"
+chứa sẵn **6 bản sao của cùng một ảnh gốc** — `identity`, `rot90`, `rot180`,
+`rot270`, `hflip`, `vflip`. So pixel thô chỉ bắt được bản `identity`; 5 bản còn lại
+có MAD 15–30 (vượt ngưỡng 6.0) nên **không bị gộp cụm** → rơi sang split khác →
+**data leakage nghiêm trọng**. Vì vậy mỗi cặp ảnh phải được so qua **tất cả 6 biến
+đổi**, lấy MAD nhỏ nhất. Đây là điểm mà implementation cũ đã bỏ sót.
+
+**Giới hạn cửa sổ:** so sánh đầy đủ là O(n²) — với lớp 600 ảnh × 6 biến đổi
+= 2,16 triệu phép so sánh 64×64, chấp nhận được với numpy vectorized."""
     ),
     code_cell(
         """# =============================================================================
@@ -499,32 +504,68 @@ for r in img_records:
         )
         thumbnails[r["path"]] = t
 
-# --- 3.2 So khớp MAD toàn diện trong từng lớp (Full Pairwise O(N^2)) ----------
-# Không dùng cửa sổ trượt (windowing) để tránh bỏ sót các frame gần trùng cách xa nhau
-# (như trường hợp ci (1).jpg và ci (598).jpg cách nhau 553 vị trí).
+# --- 3.2 So khớp MAD toàn diện + 6 BIẾN ĐỔI DIHEDRAL -------------------------
+# ❗ PHÁT HIỆN QUAN TRỌNG: dataset Kaggle này chứa sẵn 6 bản của CÙNG một ảnh gốc
+#    (identity, rot90, rot180, rot270, hflip, vflip). So sánh pixel thô KHÔNG thấy
+#    chúng trùng nhau (MAD 15–30) vì mỗi bản đã bị xoay/lật. Hệ quả: cụm bị tách,
+#    và 5/6 bản sao rơi sang train/val/test khác nhau => data leakage nặng.
+# ✅ Cách sửa: so mỗi ảnh với 6 biến đổi dihedral của ảnh kia, lấy MAD nhỏ nhất.
+#    Cặp nào khớp dưới ngưỡng ở BẤT KỲ biến đổi nào thì gộp chung một cụm.
+
+DIHEDRAL = {
+    "identity": lambda a: a,
+    "rot90": lambda a: np.rot90(a, 1),
+    "rot180": lambda a: np.rot90(a, 2),
+    "rot270": lambda a: np.rot90(a, 3),
+    "hflip": lambda a: a[:, ::-1],
+    "vflip": lambda a: a[::-1, :],
+}
+
+MAD_THRESHOLD = 6.0
 near_dup_pairs = []         # [(path_a, path_b, mad_value)]
+pair_transform = {}         # (path_a, path_b) -> tên biến đổi khớp nhất
 class_to_paths = {}
 for r in img_records:
     class_to_paths.setdefault(r["class"], []).append(r["path"])
 
 for c, paths in class_to_paths.items():
     n = len(paths)
-    # Gom thumbnail thành khối mảng 3D: [N, 64*64] để tính vectorized siêu tốc
-    cls_thumbs = np.array([thumbnails[p].reshape(-1) for p in paths], dtype=np.float32)
+    cls_thumbs = np.array([thumbnails[p] for p in paths], dtype=np.float32)  # [N,64,64]
+    flat_id = cls_thumbs.reshape(n, -1)
+    # Sinh sẵn 6 biến đổi cho cả lớp (chỉ 1 lần, không lặp trong vòng batch)
+    variants = {"identity": flat_id}
+    for tf_name, fn in DIHEDRAL.items():
+        if tf_name == "identity":
+            continue
+        variants[tf_name] = np.stack(
+            [fn(t).reshape(-1) for t in cls_thumbs]).astype(np.float32)
+
     # Tính theo từng khối batch 100 để tiết kiệm RAM
     for i in range(0, n, 100):
-        batch = cls_thumbs[i:min(i + 100, n)]
-        # diff shape: [batch_len, N]
-        diff = np.abs(batch[:, None, :] - cls_thumbs[None, :, :]).mean(axis=-1)
-        # Chỉ xét nửa ma trận trên (j > original_idx) để không xét chính nó và không trùng lặp
-        for b_idx in range(len(batch)):
+        i_end = min(i + 100, n)
+        base = flat_id[i:i_end]
+        best = np.full((i_end - i, n), np.inf, dtype=np.float32)
+        best_tf = np.full((i_end - i, n), "identity", dtype=object)
+        for tf_name, V in variants.items():
+            d = np.abs(base[:, None, :] - V[None, :, :]).mean(axis=-1)
+            improved = d < best
+            best[improved] = d[improved]
+            best_tf[improved] = tf_name
+        # Chỉ xét nửa ma trận trên (j > i) để không xét chính nó và không trùng lặp
+        for b_idx in range(i_end - i):
             orig_i = i + b_idx
-            matches = np.where(diff[b_idx, (orig_i + 1):] < 6.0)[0]
+            matches = np.where(best[b_idx, (orig_i + 1):] < MAD_THRESHOLD)[0]
             for m in matches:
                 orig_j = orig_i + 1 + m
-                near_dup_pairs.append((paths[orig_i], paths[orig_j], float(diff[b_idx, orig_j])))
+                near_dup_pairs.append(
+                    (paths[orig_i], paths[orig_j], float(best[b_idx, orig_j])))
+                pair_transform[(paths[orig_i], paths[orig_j])] = str(best_tf[b_idx, orig_j])
 
-print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0) bằng Full Pairwise Search")
+print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp tương đồng (MAD < {MAD_THRESHOLD}, xét 6 biến đổi dihedral)")
+if pair_transform:
+    from collections import Counter as _C
+    print("  Phân bố biến đổi khớp nhất:",
+          dict(_C(pair_transform.values()).most_common()))
 
 # --- KIỂM TRA CROSS‑CLASS NEAR‑DUP (CHỈ 2 LỚP NGHI NGỜ) -------------------------
 cross_class_pairs = []

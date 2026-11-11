@@ -37,6 +37,25 @@ def thumb64(p: Path) -> np.ndarray:
     return np.asarray(im, dtype=np.float32)
 
 
+# Dataset Kaggle "Otoscopic Image Dataset" chứa sẵn 6 bản sao dihedral của CÙNG một
+# ảnh gốc (identity, rot90, rot180, rot270, hflip, vflip). So pixel thô chỉ bắt được
+# bản identity => 5/6 bản sao lọt sang split khác => data leakage nặng.
+# Phải so qua cả 6 biến đổi và lấy MAD nhỏ nhất.
+DIHEDRAL = {
+    "identity": lambda a: a,
+    "rot90": lambda a: np.rot90(a, 1),
+    "rot180": lambda a: np.rot90(a, 2),
+    "rot270": lambda a: np.rot90(a, 3),
+    "hflip": lambda a: a[:, ::-1],
+    "vflip": lambda a: a[::-1, :],
+}
+
+
+def dihedral_variants(t: np.ndarray) -> dict[str, np.ndarray]:
+    return {k: np.ascontiguousarray(f(t)).reshape(-1) for k, f in DIHEDRAL.items()}
+
+
+
 def md5(p: Path) -> str:
     return hashlib.md5(p.read_bytes()).hexdigest()
 
@@ -81,8 +100,8 @@ def main() -> None:
         dup_exact += len(idxs) - 1
     print("sau dedupe MD5:", len(keep), "(bỏ", dup_exact, "bản trùng byte)")
 
-    # ---- 2. near-dup clustering (union-find)
-    feats = np.stack([thumb64(r["path"]) for r in keep]).reshape(len(keep), -1)
+    # ---- 2. near-dup clustering (union-find) + 6 biến đổi dihedral
+    feats = np.stack([thumb64(r["path"]).reshape(-1) for r in keep])
     n = len(keep)
     parent = list(range(n))
     size = [1] * n
@@ -102,13 +121,34 @@ def main() -> None:
         parent[rb] = ra
         size[ra] += size[rb]
 
-    for i in range(n):
-        fi = feats[i]
-        for j in range(i + 1, n):
-            if find(i) == find(j):
-                continue
-            if float(np.abs(fi - feats[j]).mean()) < th:
-                union(i, j)
+    # Cache 6 biến đổi cho mọi ảnh: tránh tính lại O(N^2) lần
+    imgs = np.stack([thumb64(r["path"]) for r in keep])          # [N,64,64]
+    vars_by_tf = {tf: np.stack([np.ascontiguousarray(f(t)).reshape(-1)
+                                for t in imgs]).astype(np.float32)
+                  for tf, f in DIHEDRAL.items()}
+    flat_id = vars_by_tf["identity"]
+    id_norm = (flat_id * flat_id).sum(1)
+    tf_norm = {tf: (V * V).sum(1) for tf, V in vars_by_tf.items()}
+
+    # Vectorized theo block: với mỗi block 200 ảnh, tính min-MAD trên 6 biến đổi
+    # so với TOÀN BỘ N ảnh cùng lúc. Nhanh hơn vòng lặp Python ~1000 lần.
+    BLOCK = 200
+    for i0 in range(0, n, BLOCK):
+        i1 = min(i0 + BLOCK, n)
+        base = flat_id[i0:i1]
+        best = np.full((i1 - i0, n), np.inf, dtype=np.float32)
+        for tf, V in vars_by_tf.items():
+            # d2 = |a|^2 + |b|^2 - 2ab  (bình phương khoảng cách L2)
+            d2 = (id_norm[i0:i1, None] + tf_norm[tf][None, :] - 2 * base @ V.T)
+            # MAD = L2 / 64 vì vector 64x64 flattened
+            mad = np.sqrt(np.maximum(d2, 0)) / 64.0
+            np.minimum(best, mad, out=best)
+        # Chỉ xét nửa trên (j > i) để không xét chính nó
+        rows, cols = np.where(best < th)
+        for bi, j in zip(rows, cols):
+            gi = i0 + int(bi)
+            if int(j) > gi:
+                union(gi, int(j))
 
     groups: dict[int, list[int]] = defaultdict(list)
     for i in range(n):
