@@ -9,6 +9,7 @@ import csv
 import json
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import torch
@@ -34,7 +35,8 @@ def main():
     ap.add_argument("--model", choices=list(MODELS), required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--run-dir", type=str, default=None,
-                    help="training run directory; default runs/<model>_<seed>")
+                    help="training run directory; default best.pt with newest mtime "
+                         "among runs/<model>_*")
     ap.add_argument("--data-root", type=str, default=None)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--img", type=int, default=224)
@@ -47,7 +49,19 @@ def main():
                                     root=args.data_root)
     model = MODELS[args.model](num_classes=len(classes),
                                pretrained=args.pretrained).to(device)
-    run_dir = Path(args.run_dir) if args.run_dir else Path("runs") / f"{args.model}_{args.seed}"
+    if args.run_dir:
+        run_dir = Path(args.run_dir)
+    else:
+        # Chọn run MỚI NHẤT theo mtime của best.pt — KHÔNG sort theo tên thư mục,
+        # vì thứ tự alphabet không phản ánh thời điểm chạy (a_42_test_clean_split
+        # đứng sau a_42_local_jupyter_a dù cũ hơn) và dễ đánh giá nhầm run chạy dở.
+        candidates = [d for d in Path("runs").glob(f"{args.model}_*")
+                      if (d / "best.pt").is_file()]
+        if not candidates:
+            raise SystemExit(f"Không tìm thấy runs/{args.model}_*/best.pt để đánh giá")
+        run_dir = max(candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
+        print(f"[run] chọn run mới nhất: {run_dir} "
+              f"(best.pt @ {datetime.fromtimestamp((run_dir / 'best.pt').stat().st_mtime):%Y-%m-%d %H:%M:%S})")
     ckpt = torch.load(run_dir / "best.pt", map_location=device)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()

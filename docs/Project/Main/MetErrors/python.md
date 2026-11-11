@@ -89,3 +89,21 @@
 
 - **Vấn đề:** Quá trình huấn luyện ghi nhận kết quả Val F1 lên tới 0.9914 - 1.0000. Đây không phải do mô hình tối ưu vượt bậc mà do hiện tượng học vẹt (memorization) từ các ảnh chụp cùng bệnh nhân bị lọt vào cả tập Train và tập Val/Test (xem phân tích chi tiết tại `MetErrors/datasets.md` mục 12).
 - **Giải pháp:** Sử dụng ma trận tương đồng pairwise MAD để quét sạch toàn bộ near-duplicate trong lớp mà không dùng windowing, sau đó gộp cụm triệt để bằng Disjoint Set Union (Union-Find) trước khi thực hiện Stratified Group Split.
+
+## 17. Notebook 04 đánh giá NHẦM checkpoint do sort thư mục theo tên alphabet
+
+- **Triệu chứng:** Sau khi train 30 epoch đạt Val Macro-F1 = 0.9892, chạy `04_evaluate.ipynb` chỉ ra Test Macro-F1 = 0.6791. Nhìn tưởng mô hình sụp đổ khi sang test, thực chất không phải.
+- **Nguyên nhân:** Đoạn chọn run dùng `sorted(...glob("a_*"))[-1]`, tức sắp xếp theo **tên thư mục** rồi lấy phần tử cuối. Thứ tự alphabet của tên không liên quan thời điểm chạy:
+  ```
+  'a_42_local_jupyter_a'      (train 30 epoch, 20:09)
+  'a_42_test_clean_split'     (sanity check 3 epoch, 19:31)
+  ```
+  So sánh chuỗi thấy `'a_42_test...'` > `'a_42_local...'` vì `'t' > 'l'` ở ký tự thứ 6, nên run **3 epoch chạy dở** bị chọn làm checkpoint đánh giá. Run này chỉ chạy để kiểm tra pipeline, chưa hội tụ.
+- **Giải pháp:** Chọn theo `mtime` của `best.pt` — dấu vết thời gian thực của lần ghi checkpoint:
+  ```python
+  candidates = [d for d in (PROJECT_ROOT / "runs").glob(f"{EVAL_MODEL_TYPE}_*")
+                if d.is_dir() and (d / "best.pt").is_file()]
+  RUN_DIR = max(candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
+  ```
+  Notebook cũng in bảng đối chiếu mọi run kèm `mtime` và số epoch đã train, đánh dấu `<== CHỌN`, và cảnh báo khi run được chọn có `len(history) < config["epochs"]` (dấu hiệu chạy dở). `src/evaluate.py` được sửa cùng logic: mặc định chọn `best.pt` mới nhất thay vì hard-code `runs/<model>_<seed>`.
+- **Bài học:** Không bao giờ suy ra thứ tự thời gian từ tên file/thư mục. Dùng `mtime`, hoặc ghi timestamp vào tên thư mục ngay từ đầu (`a_42_20261111_200957`).

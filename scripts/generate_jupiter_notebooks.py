@@ -1523,6 +1523,7 @@ RuntimeError: Error(s) in loading state_dict for ConvNeXtBaseline:
 import sys
 import os
 from pathlib import Path
+from datetime import datetime   # dùng để in mtime của best.pt khi chọn run mới nhất
 import torch
 import json
 import numpy as np
@@ -1555,18 +1556,50 @@ MODEL_MAP = {
 # --- 1.3 Chọn model cần đánh giá ---------------------------------------------
 EVAL_MODEL_TYPE = "a"      # đổi thành "b" hoặc "c" để đánh giá model khác
 
-# Tìm run mới nhất: tên thư mục dạng a_42, a_42_local_jupyter_a, ...
-run_candidates = sorted((PROJECT_ROOT / "runs").glob(f"{EVAL_MODEL_TYPE}_*"))
-assert run_candidates, f"Chưa tìm thấy run nào cho model {EVAL_MODEL_TYPE} trong runs/"
-RUN_DIR = run_candidates[-1]
+# --- 1.4 Chọn run MỚI NHẤT theo mtime của best.pt -----------------------------
+# CẢNH BÁO: KHÔNG dùng sorted(...)[-1] theo TÊN THƯ MỤC.
+# Sắp xếp theo tên là thứ tự alphabet, không liên quan thời gian chạy:
+#   'a_42_test_clean_split' > 'a_42_local_jupyter_a'  (vì 't' > 'l')
+# -> notebook sẽ lặng lẽ đánh giá nhầm một run chạy dở (vd 3 epoch sanity check)
+#    và báo F1 thấp, trong khi run 30 epoch thực tế đã hoàn tất.
+# Cách đúng: lấy best.pt có mtime (thời điểm ghi file) lớn nhất.
+run_candidates = [d for d in (PROJECT_ROOT / "runs").glob(f"{EVAL_MODEL_TYPE}_*")
+                  if d.is_dir() and (d / "best.pt").is_file()]
+assert run_candidates, (
+    f"Chưa tìm thấy run nào cho model {EVAL_MODEL_TYPE} có best.pt trong runs/"
+)
+
+RUN_DIR = max(run_candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
 CHECKPOINT_PATH = RUN_DIR / "best.pt"     # best.pt = checkpoint theo val macro-F1 tốt nhất
-assert CHECKPOINT_PATH.is_file(), f"Không tìm thấy file checkpoint: {CHECKPOINT_PATH}"
+
+# Bảng đối chiếu: in TẤT CẢ run ứng viên kèm mtime + số epoch đã train.
+# Nhờ đó nhìn được ngay run nào mới nhất và run nào chỉ chạy dở vài epoch.
+print("=" * 70)
+print(f"CÁC RUN ỨNG VIÊN CỦA MODEL {EVAL_MODEL_TYPE.upper()} (mới nhất ở trên):")
+print("=" * 70)
+_cands = sorted(run_candidates, key=lambda d: (d / "best.pt").stat().st_mtime, reverse=True)
+for d in _cands:
+    _mt = datetime.fromtimestamp((d / "best.pt").stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+    _hist = d / "history.json"
+    _n_ep = len(json.loads(_hist.read_text(encoding="utf-8"))) if _hist.is_file() else 0
+    _mark = "  <== CHỌN" if d == RUN_DIR else ""
+    print(f"  • {d.name:<28} best.pt @ {_mt} | {_n_ep:>2} epoch{_mark}")
 
 print("=" * 70)
 print(f"ĐÁNH GIÁ MÔ HÌNH: {EVAL_MODEL_TYPE.upper()}")
 print(f"• Thư mục run: {RUN_DIR.name}")
 print(f"• Checkpoint: {CHECKPOINT_PATH}")
 print("=" * 70)
+
+# Cảnh báo nếu run được chọn chỉ train rất ít epoch (khả năng cao là run sanity check).
+_cfg = RUN_DIR / "config.json"
+if _cfg.is_file():
+    _planned = json.loads(_cfg.read_text(encoding="utf-8")).get("epochs", None)
+    _done = len(json.loads((RUN_DIR / "history.json").read_text(encoding="utf-8"))) \
+        if (RUN_DIR / "history.json").is_file() else 0
+    if _planned and _done < _planned:
+        print(f"⚠️ Run này mới train {_done}/{_planned} epoch — có thể là lần chạy dở.")
+        print("   Nếu muốn đánh giá run khác, sửa RUN_DIR thủ công hoặc dùng --run-dir ở src/evaluate.")
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 LOG_DIR = PROJECT_ROOT / "logs"
@@ -1580,7 +1613,12 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)"""
 
 # --- 2.1 Test DataLoader -----------------------------------------------------
 # Chỉ cần test; shuffle=False để thứ tự dự đoán khớp với thứ tự nhãn thật.
-loaders, classes = make_loaders(batch_size=8, num_workers=0, img_size=224)
+# Truyền root TUYỆT ĐỐI: kernel có thể chạy với cwd là notebooks/jupiter, nên
+# đường dẫn tương đối "data/processed_kaggle/images" sẽ không tìm thấy thư mục.
+DATA_ROOT = PROJECT_ROOT / "data" / "processed_kaggle" / "images"
+assert (DATA_ROOT / "test").is_dir(), f"Không tìm thấy tập test: {DATA_ROOT / 'test'}"
+loaders, classes = make_loaders(batch_size=8, num_workers=0, img_size=224,
+                                root=str(DATA_ROOT))
 test_loader = loaders["test"]
 
 # --- 2.2 Khởi tạo kiến trúc --------------------------------------------------
