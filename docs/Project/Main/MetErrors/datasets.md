@@ -64,3 +64,15 @@ Các vấn đề gặp phải khi xử lý dataset + cách giải quyết.
 
 - **Vấn đề:** Lật dọc (Vertical Flip) ảnh nội soi tai làm đảo lộn cấu trúc giải phẫu trên/dưới của cán búa (malleus handle) và tam giác sáng (cone of light), làm mô hình học sai tri thức y khoa.
 - **Giải pháp:** Chỉ áp dụng xoay nhẹ (±12°), lật ngang (RandomHorizontalFlip p=0.5), điều chỉnh nhẹ độ sáng/tương phản (ColorJitter 0.2). Đồng thời áp dụng kiểm tra Idempotency (kiểm tra nếu đã đủ 10.000 ảnh thì bỏ qua để tránh sinh trùng lặp tốn tài nguyên).
+
+## 12. Lỗi rò rỉ dữ liệu xuyên split (Cross-Split Data Leakage) do cửa sổ 40 trong Near-Duplicate Search
+
+- **Vấn đề:** 
+  - Mô hình đạt Val F1 và Test F1 cao bất thường (~0.99 - 1.00) ở 3 lớp `Acute Otitis Media`, `Cerumen Impaction`, `Chronic Otitis Media` dù huấn luyện *from scratch*.
+  - Kiểm tra tương đồng thị giác chéo giữa các tập phát hiện **64 cặp ảnh gần trùng** (MAD < 6.0) giữa Train và Val, và **49 cặp** giữa Train và Test.
+  - Điển hình: `ci (598).jpg` (Train) và `ci (1).jpg` (Val) có độ sai khác pixel MAD chỉ là 2.67 (cùng một bệnh nhân/cảnh chụp).
+  - **Nguyên nhân gốc:** Ở Bước 3 của notebook tiền xử lý, thuật toán tìm ảnh gần trùng dùng cửa sổ chặn `min(i + 40, n)` trên giả định các ảnh cùng bệnh nhân sẽ nằm kề nhau theo tên file sau khi sắp xếp. Tuy nhiên, `ci (1).jpg` nằm ở vị trí index 0 còn `ci (598).jpg` ở index 553 (khoảng cách 553 > 40), khiến hai ảnh này không bao giờ được so sánh với nhau. Union-Find không gom chúng chung cụm, dẫn đến một ảnh bị gán vào Train và một ảnh rơi vào Val.
+- **Giải pháp:**
+  1. Loại bỏ cửa sổ chặn 40: quét toàn bộ các cặp ảnh trong cùng lớp ($O(n^2)$ cho từng lớp). Với mỗi lớp tối đa 600 ảnh, việc so sánh toàn bộ ma trận thumbnail 64×64 chỉ mất dưới 3 giây qua vectorized broadcasting của NumPy.
+  2. Bổ sung cơ chế **Stratified Group Split theo từng lớp** để đảm bảo tỷ lệ phân chia 70/15/15 đồng đều cho mọi lớp bệnh lý, tránh hiện tượng lệch tỷ lệ do bốc thăm cụm thuần ngẫu nhiên.
+  3. Thêm assert/kiểm định chéo tự động MAD giữa các tập sau khi chia: cảnh báo ngay lập tức nếu còn tồn tại bất kỳ cặp ảnh nào có MAD < 6.0 xuyên tập.

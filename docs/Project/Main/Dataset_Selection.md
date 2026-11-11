@@ -49,6 +49,12 @@ Các bước (giống pipeline Figshare nhưng sửa 2 điểm yếu):
 
 Gộp mạnh nhất ở Myringosclerosis (600 → 360) và Normal (600 → 348): hai lớp này gốc là frame video lặp. AOM/Cerumen/COM gần như nguyên vẹn.
 
+## 4. Bài học về Cửa sổ tìm kiếm Near-Duplicate (Lessons Learned)
+
+- Thuật toán tìm kiếm ảnh gần trùng bắt buộc phải thực hiện trên **toàn bộ cặp ảnh trong cùng lớp ($O(n^2)$ pairwise matrix)**.
+- **Tuyệt đối không dùng cửa sổ chặn $k$ lân cận** (ví dụ $k=40$) vì các frame gần trùng của cùng một bệnh nhân có thể nằm cách xa nhau hàng trăm chỉ số (như trường hợp `ci (1).jpg` và `ci (598).jpg` cách nhau 553 vị trí).
+- Việc quét toàn bộ ma trận MAD kết hợp **Stratified Group Split theo từng lớp** là yêu cầu bắt buộc để triệt tiêu hoàn toàn rò rỉ dữ liệu xuyên split.
+
 ## 4. Ảnh hưởng lên đề tài
 
 - Đề tài vẫn là **ConvNeXt-Tiny + fusion đa tỉ lệ**. Không đổi kiến trúc, không đổi A/B/C.

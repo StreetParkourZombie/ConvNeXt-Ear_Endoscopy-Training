@@ -38,11 +38,21 @@ Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
 - Phan tich rieng AOM va cac lop kho bang per-class recall, confusion matrix.
 - Khong ket luan tu test neu test da duoc dung de chon hyperparameter.
 
-## 5. Artifact bat buoc moi run
+## 5. Kiem soat chat luong & Phong chong ro ri du lieu (Anti-Leakage Audit)
+
+- **Canh bao F1 bao hoa bat thuong:** Doi voi bai toan y khoa huan luyen *from-scratch*, neu Val Macro-F1 vuot qua **0.98** o nhung epoch dau, day la tin hieu canh bao cua **Data Leakage** (ro ri anh cung benh nhan giua Train va Val/Test do video frames lap).
+- **Chi so kiem dinh ro ri (Cross-split Near-duplicate Pairs):**
+  - Tinh ma tran khoang cach thi giac (MAD - Mean Absolute Difference) giua cac cap anh xuyen tap:
+    $$\text{MAD}(A, B) = \frac{1}{H \times W} \sum_{i,j} |A_{i,j} - B_{i,j}|$$
+  - Nguong canh bao: $\text{MAD} < 6.0$.
+  - Tieu chuan hop le: **So cap $\text{MAD} < 6.0$ xuyen tap (Train $\leftrightarrow$ Val, Train $\leftrightarrow$ Test) phai bang 0**.
+- **Tinh trung thuc hoc thuat:** Trong truong hop chua tach triet de frame video gan trung, can cong bo ro per-class F1 de thay ro do chenh lech giua cac lop bi ro ri (F1 $\approx$ 1.0) va cac lop it trung (F1 $\approx$ 0.76 - 0.78).
+
+## 6. Artifact bat buoc moi run
 
 `runs/<model>_<seed>/` can co `run.log`, `config.json`, `best.pt`, `last.pt`, `history.json`, `test_result.json`, confusion matrix va classification report.
 
-## 6. Lenh tham chieu
+## 7. Lenh tham chieu
 
 ```powershell
 python scripts/prepare_data_kaggle.py --raw-root <KAGGLE_RAW_ROOT> --output-root data/processed_kaggle

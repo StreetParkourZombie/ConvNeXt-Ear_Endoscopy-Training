@@ -84,3 +84,8 @@
 
 - **Vấn đề:** Các file `metrics.json` lưu chỉ số lồng trong key con `"metrics"` (`{"metrics": {"accuracy": 0.994, ...}}`), làm hàm đọc ngoài root level trả về `0.0`.
 - **Giải pháp:** Parser đọc cả cấp root lẫn cấp con `m.get("metrics", {})`, đảm bảo mọi run đều trích xuất đúng `accuracy` và `macro_f1`.
+
+## 16. Hiện tượng F1 quá cao (F1 Inflation) do rò rỉ dữ liệu xuyên split
+
+- **Vấn đề:** Quá trình huấn luyện ghi nhận kết quả Val F1 lên tới 0.9914 - 1.0000. Đây không phải do mô hình tối ưu vượt bậc mà do hiện tượng học vẹt (memorization) từ các ảnh chụp cùng bệnh nhân bị lọt vào cả tập Train và tập Val/Test (xem phân tích chi tiết tại `MetErrors/datasets.md` mục 12).
+- **Giải pháp:** Sử dụng ma trận tương đồng pairwise MAD để quét sạch toàn bộ near-duplicate trong lớp mà không dùng windowing, sau đó gộp cụm triệt để bằng Disjoint Set Union (Union-Find) trước khi thực hiện Stratified Group Split.

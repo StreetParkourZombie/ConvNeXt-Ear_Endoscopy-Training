@@ -511,7 +511,32 @@ for c, paths in class_to_paths.items():
             if mad < 6.0:
                 near_dup_pairs.append((paths[i], paths[j], mad))
 
-print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0)")"""
+print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0)")
+
+# --- KIỂM TRA CROSS‑CLASS NEAR‑DUP (CHỈ 2 LỚP NGHI NGỜ) -------------------------
+cross_class_pairs = []
+suspect_classes = ["Myringosclerosis", "Normal"]
+if all(cls in class_to_paths for cls in suspect_classes):
+    paths_a = class_to_paths["Myringosclerosis"]
+    paths_b = class_to_paths["Normal"]
+    # Lấy mẫu ngẫu nhiên để không tốn CPU quá nhiều
+    sample_a = paths_a[:min(200, len(paths_a))]
+    sample_b = paths_b[:min(200, len(paths_b))]
+    for pa in sample_a:
+        for pb in sample_b:
+            mad = np.mean(np.abs(thumbnails[pa] - thumbnails[pb]))
+            if mad < 6.0:
+                cross_class_pairs.append((pa, pb, mad))
+    if cross_class_pairs:
+        print(f"[CẢNH BÁO] Phát hiện {len(cross_class_pairs)} cặp gần trùng CHÉO LỚP")
+        print("  (Myringosclerosis ↔ Normal) — có thể gây leakage nếu không được gộp cụm chung.")
+        # In ra 5 cặp đầu tiên
+        for pa, pb, mad_val in cross_class_pairs[:5]:
+            print(f"    {Path(pa).name} ↔ {Path(pb).name}  MAD={mad_val:.2f}")
+    else:
+        print("✓ Không có cặp cross‑class gần trùng giữa Myringosclerosis ↔ Normal (tốt)")
+else:
+    print("• Kiểm tra cross‑class bỏ qua vì thiếu một trong hai lớp nghi ngờ.")"""
     ),
     md_cell(
         """## 📖 Lý thuyết — Union-Find (Disjoint Set Union) để gom cụm
@@ -566,6 +591,30 @@ for r in img_records:
     groups.setdefault(root, []).append(r)
 
 print(f"• Số cụm bệnh nhân/nhóm độc lập: {len(groups)}")
+
+# --- PHÂN TÍCH KÍCH THƯỚC CỤM VÀ PHÂN BỐ LỚP --------------------------------
+from collections import Counter
+size_counts = Counter([len(g) for g in groups.values()])
+print("• Histogram kích thước cụm (size → số cụm):")
+for sz, cnt in sorted(size_counts.items()):
+    if sz <= 20 or sz == max(size_counts):
+        print(f"    {sz:3d} ảnh → {cnt:3d} cụm")
+    elif sz == max(size_counts):
+        print(f"    {sz:3d} ảnh → {cnt:3d} cụm (lớn nhất)")
+
+# Cụm có chứa nhiều hơn 1 lớp không?
+multi_class_clusters = 0
+for root, recs in groups.items():
+    classes_in_cluster = set(r["class"] for r in recs)
+    if len(classes_in_cluster) > 1:
+        multi_class_clusters += 1
+        if multi_class_clusters == 1:
+            print("• [CẢNH BÁO] Phát hiện cụm chứa nhiều hơn 1 lớp - nguy cơ split bị lỗi!")
+            print(f"  Ví dụ cụm {root[:40]}... chứa các lớp: {classes_in_cluster}")
+if multi_class_clusters:
+    print(f"• Tổng số cụm chứa >1 lớp: {multi_class_clusters}")
+else:
+    print("✓ Mọi cụm đều chỉ chứa 1 lớp (tốt)")
 
 # --- 4.3 Chia cụm vào 3 tập -------------------------------------------------
 # seed 42 cố định để kết quả tái lập được (reproducibility).
@@ -985,9 +1034,10 @@ local RTX 4050 6GB, chạy được cả 3 biến thể thí nghiệm.
 |---|---|---|
 | 1 | Cấu hình tham số + Hardware Guard | `MODEL_CHOICE`, `EPOCHS`, `BATCH_SIZE` |
 | 2 | Tạo DataLoader | `loaders['train'/'val'/'test']` |
-| 3 | Gọi `python -m src.train` | log train realtime + checkpoint |
-| 4 | Vẽ Loss & Macro-F1 curves | phát hiện overfit |
-| 5 | Ghi log backup | `logs/03_train_<model>.log` |
+| 3 | Trực quan hóa kiến trúc chi tiết từng Stage & Block | In bảng layer, shape tensor, pooling & projection |
+| 4 | Gọi `python -m src.train` | log train realtime + checkpoint |
+| 5 | Vẽ Loss & Macro-F1 curves | phát hiện overfit |
+| 6 | Ghi log backup | `logs/03_train_<model>.log` |
 
 ## Ba biến thể (xem `docs/Project/Main/Architecture.md`)
 
@@ -1122,6 +1172,124 @@ print(f"✓ Số batch Train: {len(loaders['train'])} | Val: {len(loaders['val']
 print(f"✓ Danh sách 5 lớp: {classes}")"""
     ),
     md_cell(
+        """## 📖 Lý thuyết — Chi tiết giải phẫu kiến trúc ConvNeXt & Cơ chế Hợp nhất (Multi-Scale Fusion)
+
+Theo đề bài và tài liệu Meta Platforms / AI Vietnam:
+
+1. **Stem (Patchify):** `Conv2d(3, 96, kernel_size=4, stride=4)` + `LayerNorm`
+   - Thu nhỏ không gian ảnh $224 \\times 224 \\to 56 \\times 56$ ngay từ đầu (tương tự tokenization trong ViT).
+   - Trích xuất đặc trưng hình thái thô, cạnh vi mô ban đầu.
+
+2. **4 Stages và cấu trúc ConvNeXt Block:**
+   Mỗi Block gồm:
+   - **Depthwise Conv 7×7** (nhân rộng receptive field cục bộ, chi phí tính toán thấp).
+   - **LayerNorm (channels_last)**: chuẩn hóa phân bố đặc trưng trên kênh.
+   - **Pointwise 1×1 (Linear)** mở rộng số kênh gấp 4 ($C \\to 4C$).
+   - **GELU Activation**: hàm kích hoạt phi tuyến tính mượt.
+   - **Pointwise 1×1 (Linear)** giảm số kênh về lại $C$.
+   - **Layer Scale ($\\gamma$) + Residual Connection**: ổn định luồng đạo hàm khi mạng sâu.
+
+3. **Cơ chế Hợp nhất nông - sâu (Multi-scale Fusion):**
+   - **Đặc trưng nông (Stage 1, 2)**: Giữ thông tin không gian chi tiết ($56\\times 56, 28\\times 28$), nhạy với các tổn thương nhỏ (màng nhĩ thủng lỗ nhỏ, vết sẹo vôi hóa li ti).
+   - **Đặc trưng sâu (Stage 3, 4)**: Độ phân giải thấp ($14\\times 14, 7\\times 7$) nhưng giàu ngữ nghĩa trừu tượng toàn cục.
+   - **Pooling & Projection**: Mỗi stage đi qua `GAP` (Global Average Pooling) để nén không gian $\\to$ `LayerNorm` $\\to$ `Linear(ch, 128)` để đưa về cùng không gian vector $\\mathbb{R}^{128}$.
+   - **Concat Fusion (Model B)**: Nối ghép $[v_2, v_3, v_4] \\in \\mathbb{R}^{384}$.
+   - **Weighted Fusion (Model C)**: Áp dụng trọng số học được $w_i = \\text{Softmax}(\\alpha)_i$ để cân bằng mức độ quan trọng giữa các tầng."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — TRỰC QUAN HÓA CHI TIẾT KIẾN TRÚC TỪNG STAGE & TENSOR FLOW
+# =============================================================================
+# Mục đích: in ra chi tiết kích thước tensor đi qua từng layer (Stem, Stage 1-4),
+# giải phẫu cấu trúc Block ConvNeXt và kiểm chứng nhánh Pooling & Projection.
+
+import torch
+from src.models.baseline import ConvNeXtBaseline
+from src.models.concat_fusion import ConvNeXtConcatFusion
+from src.models.weighted_fusion import ConvNeXtWeightedFusion
+
+# Khởi tạo mô hình mẫu dựa trên cấu hình MODEL_CHOICE đã chọn ở Bước 1
+model_map = {
+    "a": ConvNeXtBaseline,
+    "b": ConvNeXtConcatFusion,
+    "c": ConvNeXtWeightedFusion,
+}
+sample_model = model_map[MODEL_CHOICE](num_classes=len(classes), pretrained=False)
+sample_model.eval()
+
+dummy_x = torch.randn(1, 3, 224, 224)
+
+print("=" * 85)
+print(f"GIẢI PHẪU LUỒNG DỮ LIỆU & KIẾN TRÚC MÔ HÌNH: MODEL {MODEL_CHOICE.upper()}")
+print(f"Kích thước tensor đầu vào: {list(dummy_x.shape)} (Batch=1, RGB=3, H=224, W=224)")
+print("=" * 85)
+print(f"{'TẦNG / GIAI ĐOẠN':<32} | {'OUTPUT TENSOR SHAPE':<22} | {'Ý NGHĨA ĐẶC TRƯNG'}")
+print("-" * 85)
+
+if MODEL_CHOICE == "a":
+    # Model A: Baseline gốc
+    feat = sample_model.backbone.forward_features(dummy_x)
+    print(f"{'1. Backbone (Stem + 4 Stages)':<32} | {str(list(feat.shape)):<22} | Đặc trưng sâu tầng cuối (Stage 4)")
+    gap_out = feat.mean(dim=(2, 3))
+    print(f"{'2. Global Average Pooling (GAP)':<32} | {str(list(gap_out.shape)):<22} | Nén không gian (H, W) -> vector 768-D")
+    logits = sample_model.head(gap_out)
+    print(f"{'3. Classifier Head (Dropout+Linear)':<32} | {str(list(logits.shape)):<22} | Dự đoán phân loại 5 lớp")
+else:
+    # Model B & C: Concat & Weighted Fusion
+    stem_out = sample_model.stem(dummy_x)
+    print(f"{'1. Stem (Conv 4x4, stride=4)':<32} | {str(list(stem_out.shape)):<22} | Patchify: trích xuất cạnh vi mô ban đầu")
+    
+    curr = stem_out
+    fused_features = []
+    
+    for i, stage in enumerate(sample_model.stage_blocks):
+        curr = stage(curr)
+        stage_idx = i + 1
+        is_fused = stage_idx in sample_model.stages
+        fused_mark = "-> [RÚT TRÍCH HỢP NHẤT]" if is_fused else "-> Qua tầng tiếp"
+        
+        # Mô tả mức độ nông/sâu
+        desc = "Đặc trưng nông (Texture, Edges)" if stage_idx <= 2 else "Đặc trưng sâu (Semantics, Lesions)"
+        print(f"{f'2.{stage_idx} Stage {stage_idx} ({len(stage.blocks)} blocks, C={curr.shape[1]})':<32} | {str(list(curr.shape)):<22} | {desc} {fused_mark}")
+        
+        if is_fused:
+            pooled = curr.mean(dim=(2, 3))
+            normed = sample_model.stage_norms[i](pooled)
+            proj = sample_model.projectors[i](normed)
+            fused_features.append(proj)
+            print(f"{f'   └── Branch Stage {stage_idx} Projection':<32} | {str(list(proj.shape)):<22} | GAP -> LayerNorm -> Linear(->128)")
+
+    print("-" * 85)
+    if MODEL_CHOICE == "b":
+        cat_feat = torch.cat(fused_features, dim=-1)
+        print(f"{'3. Concatenation Fusion':<32} | {str(list(cat_feat.shape)):<22} | Ghép vector 3 nhánh (128x3 = 384-D)")
+        out_logits = sample_model.classifier(cat_feat)
+        print(f"{'4. Classifier Head':<32} | {str(list(out_logits.shape)):<22} | Dự đoán xác suất 5 lớp")
+    elif MODEL_CHOICE == "c":
+        stacked = torch.stack(fused_features, dim=1)
+        weights = torch.softmax(sample_model.fusion_weights.view(-1), dim=0)
+        fused_sum = (stacked * weights.view(1, -1, 1)).sum(dim=1)
+        print(f"{'3. Trọng số học được (Softmax)':<32} | {str([round(w.item(), 3) for w in weights]):<22} | Cân bằng đóng góp tự động giữa các tầng")
+        print(f"{'4. Weighted Sum Fusion':<32} | {str(list(fused_sum.shape)):<22} | Tổng có trọng số -> vector 128-D")
+        out_logits = sample_model.classifier(fused_sum)
+        print(f"{'5. Classifier Head':<32} | {str(list(out_logits.shape)):<22} | Dự đoán xác suất 5 lớp")
+
+print("=" * 85)
+
+# In chi tiết cấu tạo giải phẫu của 1 Block tiêu chuẩn bên trong Stage 1
+sample_b0 = sample_model.stage_blocks[0].blocks[0] if MODEL_CHOICE != 'a' else sample_model.backbone.stages[0].blocks[0]
+print("\\n[CHI TIẾT CẤU TRÚC 1 CONVNEXT BLOCK TIÊU BIỂU]:")
+print("  ├── 1. Depthwise Conv 7x7 (groups=dim, padding=3)")
+print("  ├── 2. Permute: (B, C, H, W) -> (B, H, W, C) [channels_last]")
+print(f"  ├── 3. LayerNorm ({sample_b0.norm.normalized_shape[0]} channels)")
+print(f"  ├── 4. Pointwise Linear 1: {sample_b0.mlp.fc1.in_features} -> {sample_b0.mlp.fc1.out_features} (mở rộng 4x)")
+print("  ├── 5. GELU Activation Function")
+print(f"  ├── 6. Pointwise Linear 2: {sample_b0.mlp.fc2.in_features} -> {sample_b0.mlp.fc2.out_features} (thu về dim ban đầu)")
+print("  ├── 7. LayerScale (gamma parameter) & Stochastic Depth (DropPath)")
+print("  └── 8. Residual Add (Shortcut connection): output = input + drop_path(x)")
+print("=" * 85)"""
+    ),
+    md_cell(
         """## 📖 Lý thuyết — Vì sao gọi `subprocess` thay vì tự viết vòng lặp train?
 
 Module `src/train.py` đã chứa **đầy đủ** những thứ khó viết đúng:
@@ -1144,7 +1312,7 @@ phải Python hệ thống."""
     ),
     code_cell(
         """# =============================================================================
-# BƯỚC 3 — HUẤN LUYỆN QUA MODULE src.train (subprocess, realtime log)
+# BƯỚC 4 — HUẤN LUYỆN QUA MODULE src.train (subprocess, realtime log)
 # =============================================================================
 # Mục đích: gọi đúng pipeline train chuẩn của dự án và stream log ra notebook.
 
@@ -1191,11 +1359,11 @@ print(f"✓ Huấn luyện kết thúc với mã trả về: {process.returncode
     ),
     code_cell(
         """# =============================================================================
-# BƯỚC 4 — VẼ BIỂU ĐỒ LOSS & MACRO-F1 QUA CÁC EPOCH
+# BƯỚC 5 — VẼ BIỂU ĐỒ LOSS & MACRO-F1 QUA CÁC EPOCH
 # =============================================================================
 # Mục đích: chẩn đoán overfit/underfit bằng mắt thay vì chỉ nhìn con số cuối.
 
-# --- 4.1 Tìm thư mục run vừa tạo ---------------------------------------------
+# --- 5.1 Tìm thư mục run vừa tạo ---------------------------------------------
 # Ưu tiên run có tag local_jupyter_<model>; fallback về run mới nhất của model đó.
 run_dirs = sorted((PROJECT_ROOT / "runs").glob(f"{MODEL_CHOICE}_*local_jupyter_{MODEL_CHOICE}*"))
 if not run_dirs:
@@ -1242,7 +1410,7 @@ else:
     ),
     code_cell(
         """# =============================================================================
-# BƯỚC 5 — GHI LOG BACKUP CHO LẦN CHẠY
+# BƯỚC 6 — GHI LOG BACKUP CHO LẦN CHẠY
 # =============================================================================
 # Mục đích: lưu toàn bộ output console ra file để làm bằng chứng chạy thực nghiệm.
 # Mỗi model có file riêng -> chạy A, B, C không ghi đè nhau.
@@ -1250,7 +1418,7 @@ else:
 log_file = LOG_DIR / f"03_train_{MODEL_CHOICE}.log"
 with open(log_file, "w", encoding="utf-8") as f:
     f.write(f"=== BÁO CÁO HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} ===\\n")
-    f.writelines(log_output)    # danh sách dòng đã thu ở bước 3
+    f.writelines(log_output)    # danh sách dòng đã thu ở bước 4
 
 print(f"✓ Đã ghi đè log backup vào: {log_file}")"""
     ),
