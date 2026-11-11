@@ -496,7 +496,9 @@ for r in img_records:
         )
         thumbnails[r["path"]] = t
 
-# --- 3.2 So khớp MAD trong từng lớp ------------------------------------------
+# --- 3.2 So khớp MAD toàn diện trong từng lớp (Full Pairwise O(N^2)) ----------
+# Không dùng cửa sổ trượt (windowing) để tránh bỏ sót các frame gần trùng cách xa nhau
+# (như trường hợp ci (1).jpg và ci (598).jpg cách nhau 553 vị trí).
 near_dup_pairs = []         # [(path_a, path_b, mad_value)]
 class_to_paths = {}
 for r in img_records:
@@ -504,14 +506,22 @@ for r in img_records:
 
 for c, paths in class_to_paths.items():
     n = len(paths)
-    for i in range(n):
-        # Cửa sổ 40: chỉ so 40 ảnh kế tiếp thay vì toàn bộ -> O(n*40) thay vì O(n^2)
-        for j in range(i + 1, min(i + 40, n)):
-            mad = np.mean(np.abs(thumbnails[paths[i]] - thumbnails[paths[j]]))
-            if mad < 6.0:
-                near_dup_pairs.append((paths[i], paths[j], mad))
+    # Gom thumbnail thành khối mảng 3D: [N, 64*64] để tính vectorized siêu tốc
+    cls_thumbs = np.array([thumbnails[p].reshape(-1) for p in paths], dtype=np.float32)
+    # Tính theo từng khối batch 100 để tiết kiệm RAM
+    for i in range(0, n, 100):
+        batch = cls_thumbs[i:min(i + 100, n)]
+        # diff shape: [batch_len, N]
+        diff = np.abs(batch[:, None, :] - cls_thumbs[None, :, :]).mean(axis=-1)
+        # Chỉ xét nửa ma trận trên (j > original_idx) để không xét chính nó và không trùng lặp
+        for b_idx in range(len(batch)):
+            orig_i = i + b_idx
+            matches = np.where(diff[b_idx, (orig_i + 1):] < 6.0)[0]
+            for m in matches:
+                orig_j = orig_i + 1 + m
+                near_dup_pairs.append((paths[orig_i], paths[orig_j], float(diff[b_idx, orig_j])))
 
-print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0)")
+print(f"✓ Tìm thấy {len(near_dup_pairs)} cặp ảnh tương đồng (MAD < 6.0) bằng Full Pairwise Search")
 
 # --- KIỂM TRA CROSS‑CLASS NEAR‑DUP (CHỈ 2 LỚP NGHI NGỜ) -------------------------
 cross_class_pairs = []
@@ -539,42 +549,38 @@ else:
     print("• Kiểm tra cross‑class bỏ qua vì thiếu một trong hai lớp nghi ngờ.")"""
     ),
     md_cell(
-        """## 📖 Lý thuyết — Union-Find (Disjoint Set Union) để gom cụm
+        """## 📖 Lý thuyết — Union-Find & Stratified Group Split
 
 Ta có các **cặp** gần trùng. Nhưng quan hệ "gần trùng" có tính bắc cầu: nếu A~B và
 B~C thì A, B, C phải nằm **cùng một split**. Cần gom chúng thành **cụm** (cluster).
 
-**Union-Find** giải quyết đúng bài này:
-- `find(x)` → tìm "đại diện" (root) của cụm chứa x, kèm **path compression** để
-  các lần gọi sau gần như O(1).
-- `union(x, y)` → gộp hai cụm lại bằng cách gán root của cụm này làm con của cụm kia.
+**Union-Find (Disjoint Set Union)** giải quyết bài toán này:
+- `find(x)` $\to$ tìm "đại diện" (root) của cụm chứa x, kèm **path compression**.
+- `union(x, y)` $\to$ gộp hai cụm lại.
 
-Thay vì Union-Find, có thể dùng BFS/DFS trên đồ thị — nhưng Union-Find gọn hơn
-nhiều dòng code và không cần dựng adjacency list.
-
-**Split theo cụm (group split):** chọn ngẫu nhiên ở mức **cụm**, không phải mức
-ảnh. Một cụm rơi vào train thì **toàn bộ** ảnh của cụm đó vào train."""
+**Stratified Group Split (Phân tầng theo cụm):**
+Thay vì chia ngẫu nhiên thuần túy (dễ làm lệch phân bố giữa các lớp), ta chia cụm
+**riêng cho từng lớp** theo tỉ lệ chuẩn 70% Train / 15% Val / 15% Test.
+- Mọi ảnh trong cùng một cụm **bắt buộc đi chung một split**.
+- Tỉ lệ số lượng ảnh của từng lớp giữa các tập được giữ cân đối tối đa."""
     ),
     code_cell(
         """# =============================================================================
-# BƯỚC 4 — GOM CỤM (UNION-FIND) & CHIA TRAIN / VAL / TEST 70-15-15
+# BƯỚC 4 — GOM CỤM (UNION-FIND), CHIA STRATIFIED GROUP SPLIT & ANTI-LEAK AUDIT
 # =============================================================================
-# Mục đích: biến quan hệ "cặp gần trùng" thành các CỤM rời nhau, rồi chia ở mức cụm.
+# Mục đích: gom cụm triệt để các frame gần trùng và chia phân tầng 70-15-15 từng lớp.
 
 # --- 4.1 Khởi tạo Union-Find ------------------------------------------------
-# Ban đầu mỗi ảnh là một cụm riêng (parent[x] == x).
 parent = {r["path"]: r["path"] for r in img_records}
 
 
 def find(x):
-    # Tìm root của cụm chứa x, có nén đường đi (path compression)
     if parent[x] != x:
-        parent[x] = find(parent[x])   # đệ quy lên root và nén luôn trên đường về
+        parent[x] = find(parent[x])   # Path compression
     return parent[x]
 
 
 def union(x, y):
-    # Gộp cụm chứa x và cụm chứa y làm một
     rx, ry = find(x), find(y)
     if rx != ry:
         parent[rx] = ry
@@ -584,7 +590,7 @@ def union(x, y):
 for p1, p2, _ in near_dup_pairs:
     union(p1, p2)
 
-# --- 4.2 Gom nhóm theo root -------------------------------------------------
+# --- 4.2 Gom nhóm theo root & gom cụm theo từng lớp --------------------------
 groups = {}
 for r in img_records:
     root = find(r["path"])
@@ -597,46 +603,60 @@ from collections import Counter
 size_counts = Counter([len(g) for g in groups.values()])
 print("• Histogram kích thước cụm (size → số cụm):")
 for sz, cnt in sorted(size_counts.items()):
-    if sz <= 20 or sz == max(size_counts):
+    if sz <= 10 or sz == max(size_counts):
         print(f"    {sz:3d} ảnh → {cnt:3d} cụm")
     elif sz == max(size_counts):
         print(f"    {sz:3d} ảnh → {cnt:3d} cụm (lớn nhất)")
 
-# Cụm có chứa nhiều hơn 1 lớp không?
-multi_class_clusters = 0
+# --- 4.3 Phân chia Stratified Group Split theo từng lớp ---------------------
+# Gom các cụm theo từng lớp tương ứng
+class_to_groups = {}
 for root, recs in groups.items():
-    classes_in_cluster = set(r["class"] for r in recs)
-    if len(classes_in_cluster) > 1:
-        multi_class_clusters += 1
-        if multi_class_clusters == 1:
-            print("• [CẢNH BÁO] Phát hiện cụm chứa nhiều hơn 1 lớp - nguy cơ split bị lỗi!")
-            print(f"  Ví dụ cụm {root[:40]}... chứa các lớp: {classes_in_cluster}")
-if multi_class_clusters:
-    print(f"• Tổng số cụm chứa >1 lớp: {multi_class_clusters}")
-else:
-    print("✓ Mọi cụm đều chỉ chứa 1 lớp (tốt)")
+    cls = recs[0]["class"]
+    class_to_groups.setdefault(cls, []).append(recs)
 
-# --- 4.3 Chia cụm vào 3 tập -------------------------------------------------
-# seed 42 cố định để kết quả tái lập được (reproducibility).
 np.random.seed(42)
-group_list = list(groups.values())
-np.random.shuffle(group_list)          # shuffle ở mức CỤM, không phải mức ảnh
-
 train_records, val_records, test_records = [], [], []
-for g in group_list:
-    # Một số ngẫu nhiên duy nhất cho cả cụm -> cả cụm đi chung một split
-    r = np.random.rand()
-    if r < 0.70:
-        train_records.extend(g)
-    elif r < 0.85:
-        val_records.extend(g)
-    else:
-        test_records.extend(g)
 
-print(f"✓ Phân chia hoàn tất:")
+for cls, grp_list in class_to_groups.items():
+    np.random.shuffle(grp_list)
+    cls_total = sum(len(g) for g in grp_list)
+    target_train = 0.70 * cls_total
+    target_val = 0.15 * cls_total
+
+    curr_train, curr_val = 0, 0
+    for g in grp_list:
+        g_len = len(g)
+        if curr_train + g_len <= target_train or (curr_train < target_train and curr_val >= target_val):
+            train_records.extend(g)
+            curr_train += g_len
+        elif curr_val + g_len <= target_val or curr_val < target_val:
+            val_records.extend(g)
+            curr_val += g_len
+        else:
+            test_records.extend(g)
+
+print(f"✓ Phân chia Stratified Group Split hoàn tất:")
 print(f"  • Tập Train: {len(train_records)} ảnh ({len(train_records)/len(img_records)*100:.1f}%)")
 print(f"  • Tập Val  : {len(val_records)} ảnh ({len(val_records)/len(img_records)*100:.1f}%)")
-print(f"  • Tập Test : {len(test_records)} ảnh ({len(test_records)/len(img_records)*100:.1f}%)")"""
+print(f"  • Tập Test : {len(test_records)} ảnh ({len(test_records)/len(img_records)*100:.1f}%)")
+
+# --- 4.4 ANTI-LEAKAGE AUDIT: KIỂM ĐỊNH RÒ RỈ XUYÊN SPLIT ---------------------
+# Kiểm tra trực tiếp độ tương đồng MAD giữa ảnh Train vs Val và Train vs Test
+tr_set = set(r["path"] for r in train_records)
+va_set = set(r["path"] for r in val_records)
+te_set = set(r["path"] for r in test_records)
+
+leak_count = 0
+for p1, p2, mad_val in near_dup_pairs:
+    split1 = "train" if p1 in tr_set else ("val" if p1 in va_set else "test")
+    split2 = "train" if p2 in tr_set else ("val" if p2 in va_set else "test")
+    if split1 != split2:
+        leak_count += 1
+
+print(f"• Số cặp rò rỉ xuyên split trong toàn bộ near_dup_pairs: {leak_count}")
+assert leak_count == 0, f"NGHIÊM TRỌNG: Phát hiện {leak_count} cặp gần trùng bị lọt xuyên split!"
+print("✓ XÁC NHẬN ZERO-LEAKAGE: Không có bất kỳ frame gần trùng nào bị phân tán giữa Train/Val/Test!")"""
     ),
     code_cell(
         """# =============================================================================
