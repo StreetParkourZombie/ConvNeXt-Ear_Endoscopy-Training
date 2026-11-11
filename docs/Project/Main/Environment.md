@@ -1,7 +1,7 @@
 # ENVIRONMENT - MOI TRUONG CHAY
 
-**Cap nhat:** 2026-11-09
-**Trang thai:** Moi truong local va Colab da co; Kaggle preparation/training dang cho chay xac nhan.
+**Cap nhat:** 2026-11-12
+**Trang thai:** Moi truong local va Colab san sang. Dataset sach (412 anh) da co; train lai tren split sach chua chay.
 
 ---
 
@@ -35,16 +35,19 @@
 
 ## 4. Chi tiet training va reproducibility
 
-- Dataset chinh: Kaggle Otoscopic Image Dataset.
-- Raw data khong commit; processed data nam trong `data/processed_kaggle/`.
+- Dataset chinh: Kaggle Otoscopic Image Dataset (**484 anh goc × 6 bien doi dihedral = 3000 file**); sau lam sach con **412 anh**.
+- Raw data khong commit; processed data nam trong `data/processed_kaggle_v2/` (288 train / 62 val / 62 test).
+- **Init: from scratch** — `pretrained=False` la mac dinh cua `src/train.py`; `--pretrained` la opt-in, khong dung cho ket qua chinh.
 - Moi run phai ghi `run.log`, `config.json`, checkpoint va metrics vao `runs/<model>_<seed>/`.
-- Tốc độ và VRAM cần đo lại trên Kaggle sau khi chạy; không dùng số liệu Figshare cũ làm estimate chính.
+- Thoi gian train: do lai tren may that; khong dung so lieu Figshare cu lam estimate.
 
 ## 5. Luu y
 
-- Pre-trained weights ConvNeXt-Tiny tải từ HF Hub lần đầu; cần internet hoặc cache hợp lệ.
-- Nếu hết VRAM: giảm batch size hoặc bật mixed precision theo config.
-- Ngoài Google Colab chính thức, `google.colab.drive.mount()` có thể lỗi credential propagation; dùng dataset path đã mount sẵn hoặc upload/copy vào runtime.
+- **Khong can** HF Hub weights cho ket qua chinh (from scratch). Neu bat `--pretrained` thi lan dau tai ~110MB; can internet hoac cache hop le.
+- Neu het VRAM (6GB): giam batch size (dang dung 8) hoac bat mixed precision theo config.
+- `num_workers=0` trên Windows — dataloader da process gay loi/treo tren Windows.
+- Ngoai Google Colab chinh thuc, `google.colab.drive.mount()` co the loi credential propagation; dung dataset path da mount san hoac upload/copy vao runtime.
+- **Khong bat vertical flip** khi augment: lat doc dao cau truc giai phau mang nhi (can bua, tam giac sang).
 
 ## 6. Notebook kernel
 

@@ -1,17 +1,25 @@
 # 🏗️ ARCHITECTURE — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-**Cập nhật:** 2026-11-09
-**Trạng thái:** Pipeline A/B/C đã sẵn sàng; kết quả chính phải sinh từ run Kaggle hiện hành và lưu trong `runs/`. Kết quả Figshare cũ chỉ là phụ lục.
+**Cập nhật:** 2026-11-12
+**Trạng thái:** Pipeline A/B/C sẵn sàng. Kết quả chính **chưa có** — mọi run cũ sinh từ split còn leak dihedral đã bị vô hiệu. Split hợp lệ hiện tại: `data/processed_kaggle_v2` (288/62/62).
 
 ---
+
+## 0. Sửa lỗi nền: dataset chỉ có 484 ảnh gốc (412 sau cluster), không phải 2.244
+
+Raw Kaggle có 3000 file nhưng chỉ **484 ảnh gốc**, mỗi ảnh nhân 6 bản qua 6 phép biến đổi dihedral (identity / rot90 / rot180 / rot270 / hflip / vflip). Pipeline cũ chỉ so pixel thô → bỏ sót 5/6 bản sao → split cũ để **99.1% ảnh test có bản sao trong train**. Sau khi sửa (cluster qua cả 6 biến đổi, lấy MAD nhỏ nhất): **412 ảnh sạch**, split 288 / 62 / 62, leak MAD < 6.0 xuyên split = 0.
+
+Chi tiết + bằng chứng: [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
+
+> Hệ quả kiến trúc: **train from scratch trên 288 ảnh là rất ít.** Đây là lý do bắt buộc dùng augmentation mạnh (trừ vertical flip) và là lý do mọi kết luận A/B/C phải kèm bootstrap CI.
 
 ## 1. Kiến trúc tổng thể
 
 Pipeline 4 lớp, chạy tuần tự, offline:
 
 ```
-data/processed_kaggle/images/{train,val,test}/<class>/
-   │  (ImageFolder, 5 lớp; số lượng theo prepare_report.md)
+data/processed_kaggle_v2/images/{train,val,test}/<class>/
+   │  (ImageFolder, 5 lớp; 288/62/62 ảnh — xem prepare_report.md)
    ▼
 LỚP 1 — DATA: src/common/
    dataset.py        (make_loaders: train/val/test DataLoader)
@@ -26,12 +34,15 @@ LỚP 2 — MODEL: src/models/
 LỚP 3 — TRAIN: src/train.py
    AdamW + Cosine + warmup 5 + early stop (patience 10)
    Chọn checkpoint theo VAL macro-F1
-   ▼
+   from scratch (pretrained=False mặc định)
    ▼
 LỚP 4 — EVAL: src/evaluate.py
    Test metrics + params + latency → runs/<model>_<seed>/test_result.json
 
 Mỗi run lưu thêm `run.log`, `config.json`, checkpoint và metrics. Raw dataset nằm ngoài Git.
+```
+
+**Bước tiền xử lý bắt buộc** (`scripts/prepare_data_kaggle.py`): MD5 dedupe → cluster near-dup **so qua 6 biến đổi dihedral** (block-vectorized MAD, `BLOCK=200`) → gán nhãn nhóm theo đa số → stratified group split. Bỏ bước dihedral = leak 99.1%, xem mục 0.
 
 ## 2. Thí nghiệm & câu hỏi nghiên cứu
 
@@ -99,9 +110,12 @@ Params: 28,006,823
 | Loss | CrossEntropy |
 | Image size | 224×224 |
 | Seed | 42 (có thể mở rộng 3 seeds) |
-| Dataset / split | Kaggle Otoscopic, group-aware 70/15/15; số lượng chính thức lấy từ `prepare_report.md` |
+| Dataset / split | Kaggle Otoscopic, `processed_kaggle_v2` 288/62/62 (group-aware, cluster qua 6 biến đổi dihedral) |
+| Init | **From scratch** — `pretrained=False` mặc định; `--pretrained` là opt-in, không dùng cho kết quả chính |
 | Raw data | Không commit; truyền qua `OTOSCOPE_DATA_ROOT` hoặc `RAW_DATA` trong Colab |
 | Reproducibility | seed, config, log, checkpoint, metrics lưu từng run |
+
+> Với 288 ảnh train, early stop patience 10 trên 50 epoch dễ kích hoạt trước khi hội tụ. Ghi rõ epoch dừng thật trong báo cáo, không mặc định "chạy đủ 50 epoch".
 
 ## 7. Output schema
 
@@ -112,11 +126,13 @@ Params: 28,006,823
 - `runs/<model>_<seed>/config.json` — hyperparams
 - `runs/<model>_<seed>/test_result.json` — `{model, seed, n_params, latency_ms, metrics:{accuracy, macro_f1, macro_precision, macro_recall, per_class_*, confusion_matrix, class_names}}`
 
-## 7. Rủi ro
+## 8. Rủi ro
 
 | Rủi ro | Phương án |
 |---|---|
-| Dataset chỉ 510 ảnh → overfit | Early stop, theo dõi train/val gap, augmentation; báo cáo trung thực |
+| Dataset chỉ 412 ảnh gốc → overfit | Early stop, theo dõi train/val gap, augmentation mạnh (không vflip); báo cáo trung thực + bootstrap CI |
 | Fusion không cải thiện | Chấp nhận được — phân tích nguyên nhân (dữ liệu nhỏ, đặc trưng nông ít giá trị) |
-| Near-dup còn sót (MAD 6–12) | Nâng ngưỡng cluster nếu cần; ghi chú giới hạn |
-```
+| Near-dup còn sót (MAD 6–12) | Nâng/giảm ngưỡng, ablation 4.0 / 8.0; ghi chú giới hạn |
+| Test chỉ 62 ảnh | 1 dự đoán sai = 1.6% macro-F1; **bắt buộc** bootstrap 95% CI, không báo điểm rời |
+| Kết quả cũ bị leak nhiễm | Không trích dẫn run sinh từ split cũ; archive sang `runs/_archive_leaky_split/` |
+

@@ -1,6 +1,6 @@
 # 🐛 PROBLEMS MET & SOLUTIONS — I/O
 
-**Cập nhật:** 2026-10-27 11:30 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
 
@@ -39,7 +39,7 @@
 - **Vấn đề:** exec chạy nền (background) không tự in output khi dùng PowerShell pipe `2>&1` bị nuốt.
 - **Giải pháp:** dùng `process log/poll` để đọc; hoặc redirect ra file log (`> runs/a_42/train.log 2>&1`).
 
-## 8. Colab credential propagation
+## 7. Colab credential propagation
 
 `google.colab.drive.mount()` yêu cầu official Colab runtime. Chạy từ VS Code/Jupyter extension có thể trả:
 
@@ -67,3 +67,10 @@ FAILED_PRECONDITION
   ```
 - **Kết quả:** `LICENSE` (21 dòng, MIT) merge vào local, không conflict; push thành công `c40fbc5..d553539 main -> main`.
 - **⚠️ Không dùng `git push --force` khi remote có commit local không có** — sẽ xóa lịch sử remote (mất `LICENSE`), nhất là repo shared.
+
+## 9. `git add -A scripts` quét 35 file không liên quan vào commit
+
+- **Vấn đề:** `git add -A scripts` trong commit `4b91c93` kéo theo 35 file research tạm (`check_*.py`, `search_*.py`, `download_*.py`, `verify_dois.py`…) chưa từng track. Commit đúng phần logic (2 file) nhưng diff phình 1218 dòng.
+- **Nguyên nhân:** dùng `-A` trên cả thư mục thay vì liệt kê đường dẫn cụ thể. Thư mục `scripts/` có nhiều file scratch tích tụ từ các phiên trước.
+- **Giải pháp:** `git add scripts/prepare_data_kaggle.py scripts/generate_jupiter_notebooks.py` — chỉ định rõ từng file. Trước khi commit, luôn xem `git status --short` và `git diff --cached --stat`.
+- **Bài học:** `git add -A <dir>` = "add mọi thứ chưa track trong dir". Không bao giờ dùng khi thư mục có file scratch.

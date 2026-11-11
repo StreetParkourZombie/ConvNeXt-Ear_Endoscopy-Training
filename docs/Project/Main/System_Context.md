@@ -2,22 +2,23 @@
 
 **Môn:** IT252DLNA — Học sâu và ứng dụng (Thạc sĩ CNTT HUFLIT)
 **Học viên:** Trần Khôi Nguyên (MIT26004)
-**Cập nhật:** 2026-10-27 11:30 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
 
-Đồ án phân loại **ảnh nội soi tai** thành 5 lớp bằng mạng **ConvNeXt-Tiny** pretrained, cải tiến bằng **hợp nhất đặc trưng đa tỉ lệ**.
+Đồ án phân loại **ảnh nội soi tai** thành 5 lớp bằng mạng **ConvNeXt-Tiny** huấn luyện **from scratch**, cải tiến bằng **hợp nhất đặc trưng đa tỉ lệ**.
 
 - **Bài toán:** Phân loại 5 lớp: `Acute Otitis Media`, `Cerumen Impaction`, `Chronic Otitis Media`, `Myringosclerosis`, `Normal`.
-- **Mô hình gốc:** ConvNeXt-Tiny (ImageNet pretrained, timm 1.0.30).
+- **Mô hình gốc:** ConvNeXt-Tiny **from scratch** (`pretrained=False`; timm 1.0.30). `--pretrained` là opt-in, **không** dùng cho kết quả chính.
 - **Cải tiến:** Lấy đặc trưng từ stage 2, 3, 4 → GAP → LayerNorm → chiếu → fusion → classifier 5 lớp.
 - **Câu hỏi nghiên cứu:** Fusion đa tỉ lệ có cải thiện so với đặc trưng tầng cuối không?
 - **Dataset chính:** Kaggle Otoscopic Image Dataset; Figshare chỉ giữ làm lịch sử/phụ lục.
+- **Quy mô thật:** 3000 file = **484 ảnh gốc × 6 biến đổi dihedral** → sau cluster còn **412 ảnh** (288 train / 62 val / 62 test). Không phải 2244 như tài liệu cũ.
 
 ## 2. Workflow
 
 ```
-data/processed_kaggle/images/{train,val,test}/<class>/
+data/processed_kaggle_v2/images/{train,val,test}/<class>/
         │
         ▼
 src/common/{dataset,transforms,metrics}.py
@@ -37,10 +38,10 @@ docs/Project/Main/Report/  (báo cáo)
 
 | Nguồn | Kaggle Otoscopic Image Dataset |
 | Lớp | 5: Acute Otitis Media / Cerumen Impaction / Chronic Otitis Media / Myringosclerosis / Normal |
-| Sau chuẩn hóa | Số lượng lấy từ `data/processed_kaggle/prepare_report.md` |
-| Split | 70/15/15, group-aware, seed 42 |
-| Kích thước ảnh | raw theo dataset; resize về 224×224 khi train |
-| Augmentation | RandomResizedCrop, Flip, Rotate, ColorJitter |
+| Sau chuẩn hóa | **412 ảnh**: train 288 / val 62 / test 62 |
+| Split | group-aware, cluster qua 6 biến đổi dihedral, seed 42 |
+| Kích thước ảnh | raw 500×500 đồng nhất; resize về 224×224 khi train |
+| Augmentation | RandomResizedCrop, Flip ngang, Rotate ±12°, ColorJitter — **không vertical flip** |
 
 ## 4. Key changes (so với hướng ban đầu từ ChatGPT)
 
@@ -48,19 +49,23 @@ docs/Project/Main/Report/  (báo cáo)
 |---|---|---|
 | 1 | **Không dùng split sẵn của Figshare** (train-val/test) | Test gốc bị trùng ảnh với train-val (68/160 ảnh leak) |
 | 2 | Thêm bước **dedupe + cluster near-dup** | 66 nhóm trùng MD5, 122 nhóm near-dup (cùng bệnh nhân/video) |
-| 3 | Split **theo nhóm near-dup** 70/15/15 | Chống rò rỉ dữ liệu giữa train/val/test |
+| 3 | Split **theo nhóm near-dup** | Chống rò rỉ dữ liệu giữa train/val/test |
 | 4 | ENTRep dataset **không dùng** | Chỉ có nhãn vị trí giải phẫu + abnormal/normal, thiếu 4 nhãn bệnh |
 | 5 | Dùng **Python 3.11 venv + torch 2.11 cu128** | Python 3.14 hệ thống không hỗ trợ torch; GPU RTX 4050 6GB |
 | 6 | Notebook kernel **`venv-dl`** + root fallback cứng | VS Code mở kernel với cwd `C:\` → lỗi path; fallback cứng `D:\Master Exers\Deep Learning` giúp notebook chạy ổn định |
 | 7 | Merge 2 lịch sử git by `--allow-unrelated-histories` | GitHub tạo initial commit `LICENSE` không chung tổ tiên với local → pull merge thay vì force push (chi tiết MetErrors/io.md #8) |
+| 8 | **Cluster near-dup phải so qua 6 biến đổi dihedral** | Dataset Kaggle = 484 ảnh gốc × 6 bản (identity/rot90/rot180/rot270/hflip/vflip). So pixel thô bỏ sót 5/6 → leak 99.1% ảnh test. Đã sửa ở commit `4b91c93` |
+| 9 | **Train from scratch, `pretrained=False` mặc định** | `--pretrained` là opt-in; không dùng ImageNet weights cho kết quả chính |
+| 10 | **Không bật vertical flip** khi augment | Lật dọc đảo cấu trúc giải phẫu (cán búa, tam giác sáng) → model học sai tri thức y khoa |
 
-| Dataset audit/prep | 🔄 Chạy theo raw Kaggle path; report lưu trong `data/processed_kaggle/` |
+| Dataset audit/prep | ✅ `prepare_data_kaggle.py` cluster 6 dihedral → 412 nhóm |
 | Environment | ✅ venv 3.11 + torch cu128 + timm |
-| Code pipeline | ✅ 3 models + train/evaluate |
+| Code pipeline | ✅ 3 models + train/evaluate (from scratch) |
 | Colab workflow | ✅ notebook clone branch `feature/colab-reproducible` |
 | Run reproducibility | ✅ log/config/checkpoint/metrics theo từng run |
-| Train/evaluate Kaggle | ⏳ Chưa ghi kết quả chính thức trước khi chạy notebook |
-| Report | ⏳ Viết sau khi có test metrics Kaggle |
+| Split sạch | ✅ `data/processed_kaggle_v2` 288/62/62, leak MAD<6.0 xuyên split = 0 |
+| Train/evaluate split sạch | ⏳ Chưa chạy — mọi run cũ sinh từ split leak đã bị vô hiệu |
+| Report | ⏳ Viết sau khi có test metrics + bootstrap CI |
 
 ## 6. Rules & conventions
 

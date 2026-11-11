@@ -1,6 +1,6 @@
 # 🐛 PROBLEMS MET & SOLUTIONS — PYTHON / TORCH / TIMM
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
 
@@ -107,3 +107,55 @@
   ```
   Notebook cũng in bảng đối chiếu mọi run kèm `mtime` và số epoch đã train, đánh dấu `<== CHỌN`, và cảnh báo khi run được chọn có `len(history) < config["epochs"]` (dấu hiệu chạy dở). `src/evaluate.py` được sửa cùng logic: mặc định chọn `best.pt` mới nhất thay vì hard-code `runs/<model>_<seed>`.
 - **Bài học:** Không bao giờ suy ra thứ tự thời gian từ tên file/thư mục. Dùng `mtime`, hoặc ghi timestamp vào tên thư mục ngay từ đầu (`a_42_20261111_200957`).
+
+## 18. Vòng lặp near-duplicate O(N²) bằng Python thuần treo >10 phút
+
+- **Triệu chứng:** `python scripts/prepare_data_kaggle.py` không in thêm dòng nào trong hơn 10 phút ở bước 2 (near-dup clustering). Phải kill task.
+- **Nguyên nhân:** bản đầu là double loop Python thuần trên 2922 ảnh × 6 biến đổi dihedral = ~51 triệu phép `np.abs(...).mean()` từng cặp. Mỗi lần cấp phát array mới trong Python → overhead khổng lồ.
+- **Sai lầm phổ biến:** vectorize bằng broadcast 3 chiều `np.abs(a[:, None, :] - b[None, :, :])` trên `(2922, 4096)` sẽ cấp phát `2922 × 2922 × 4096 × 4 byte ≈ 137 GB` → OOM hoặc swap chết.
+- **Giải pháp:** block-vectorized dùng hằng đẳng thức khai triển bình phương, tránh cấp phát tensor 3 chiều:
+  ```python
+  BLOCK = 200
+  # chuẩn hóa trước: id_norm[i] = |a_i|², tf_norm[t][j] = |b_j|²
+  for i in range(0, n, BLOCK):
+      a = imgs[i:i + BLOCK]              # (b, D)
+      for t, vs in vars_by_tf.items():
+          # d2[b, j] = |a|² + |b|² - 2 a·b   -> cấp phát chỉ (BLOCK, N)
+          d2 = (id_norm[i:i + BLOCK, None] + tf_norm[t][None, :]
+                - 2.0 * (a @ vs.T))
+          mad = np.sqrt(np.maximum(d2, 0.0)) / 64.0
+          best = np.minimum(best, mad) if best is not None else mad
+  ```
+  `d2 = |a|² + |b|² − 2ab` cho cùng kết quả với `Σ(a−b)²` nhưng chỉ dùng **một** phép matmul, không tạo tensor 3 chiều. `np.maximum(d2, 0)` chặn sai số âm của float khi hai vector gần trùng → tránh `sqrt` của số âm.
+- **Kết quả:** cùng bài toán chạy ~1 phút thay vì >10 phút (nhanh hơn ~1 bậc độ lớn, RAM đỉnh giảm từ ~137 GB lý thuyết xuống vài chục MB).
+- **Chia 64:** `imgs` lưu thumbnail đã `reshape(-1)` từ ma trận 64×64, nên `sqrt(Σd²)` là norm L2 trên **4096 phần tử**; chia `64` (= √4096) để về đúng thang **MAD trung bình mỗi pixel**, khớp ngưỡng 6.0 đang dùng.
+- **Bài học:** N ≥ 1000 ảnh × so toàn cặp = không bao giờ viết double loop Python. Hoặc block-vectorize, hoặc dùng cây/ANN index.
+
+## 19. `arr[:, ::-1]` trên mảng đã flatten làm rot180, không phải hflip
+
+- **Triệu chứng:** script audit báo "flip leakage" nhưng số liệu lệch và nhỏ hơn thực tế; đổi cách đo thì kết quả đổi theo.
+- **Nguyên nhân:** thumbnail được lưu phẳng `(N, 4096)` để tính MAD nhanh. Viết `tr_thumbs[:, ::-1]` trên mảng phẳng đó **đảo ngược cả vector 4096 phần tử**, tức đảo thứ tự hàng-rồi-cột ngược từ cuối về đầu — tương đương **rot180**, không phải lật ngang.
+- **Giải pháp:** phải giữ đúng 2 chiều ảnh trước khi lật:
+  ```python
+  im2 = im.reshape(64, 64)
+  hflip = im2[:, ::-1].reshape(-1)   # lật ngang đúng nghĩa
+  vflip = im2[::-1, :].reshape(-1)   # lật dọc
+  rot90 = np.rot90(im2, 1).reshape(-1)
+  ```
+  Với mảng 3 chiều `(B, H, W)` thì `arr[:, :, ::-1]` mới là hflip; `arr[:, ::-1]` là lật theo trục H.
+- **Bài học:** trước khi lật/xoay phải xác nhận lại shape bằng `arr.shape` và một test nhỏ trên ảnh biết trước kết quả. Flatten sớm để tối ưu tốc độ rất dễ làm sai ngữ nghĩa hình học.
+
+## 20. Assert "zero-leakage" pass nhưng rỗng
+
+- **Triệu chứng:** notebook 01 in `✓ XÁC NHẬN ZERO-LEAKAGE` với `leak_count = 0`, trong khi 99.1% ảnh test có bản sao dihedral nằm trong train.
+- **Nguyên nhân:** assert chỉ duyệt `near_dup_pairs` — danh sách do **chính phép so pixel thô** sinh ra. Cặp bị bỏ sót ở bước sinh danh sách thì cũng không bao giờ được assert nhìn thấy. Assert đúng logic nhưng **miền kiểm tra hẹp hơn miền rủi ro**.
+- **Giải pháp:** kiểm định phải **độc lập** với thuật toán cluster, và phải rộng hơn: so từng ảnh val/test với **toàn bộ 6 biến đổi của toàn bộ train**, không dựa vào `near_dup_pairs`.
+  ```python
+  for name, ref, key_other in [("identity", tr, "id"), ("hflip", trf, "f"),
+                               ("vflip", trv, "v"), ("rot180", tr180, "180")]:
+      mad = np.sqrt(np.maximum(
+          ref_norm[key_other][None, :] + va_norm[:, None]
+          - 2.0 * (va @ ref.T), 0.0)) / 128.0
+      print(name, (mad < 2.0).sum())
+  ```
+- **Bài học:** một assert chỉ mạnh bằng **định nghĩa "trùng"** mà nó dùng. Khi chứng minh "không leak", phải hỏi: *phép so này có nhìn thấy đúng loại trùng mà mình lo không?* Ở đây câu trả lời là không — và đó chính là lỗi.

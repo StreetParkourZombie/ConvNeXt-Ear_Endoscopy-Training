@@ -1,6 +1,6 @@
 # 🔧 OPTIMIZATION — LOG TỐI ƯU & CẢI TIẾN
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì **không** tối ưu được.
 
@@ -11,25 +11,31 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 ### 1.1 Dataset hien hanh va audit lich su
 
 - Dataset chinh: Kaggle Otoscopic Image Dataset, 5 lop; raw data giu nguyen, chuan hoa qua `scripts/prepare_data_kaggle.py`.
-- Cac so lieu 880 -> 510 anh ben duoi thuoc audit Figshare lich su, khong phai kich thuoc dataset Kaggle.
-- Kaggle can chay lai dedupe, provenance va group-aware split truoc khi train.
+- **Quy mo that: 484 anh goc × 6 bien doi dihedral = 3000 file.** Sau dedupe MD5 (2922) va cluster near-dup qua ca 6 bien doi → **412 nhom = 412 anh sach**.
+- Cac so lieu 880 → 510 anh ben duoi thuoc audit Figshare lich su, khong phai kich thuoc dataset Kaggle.
 
 ### 1.2 Audit Figshare lich su
 
 - **Van de:** Figshare chia san train-val (720) / test (160) nhung **65 nhom trung MD5 xuyen split**.
-- **Giai phap lich su:** MD5 dedupe (880 -> 811) -> cluster near-duplicate -> giu 1 dai dien moi nhom -> 510 anh sach.
-- **Ket qua lich su:** loai anh trung; khong dung lam ket qua chinh Kaggle.
+- **Giai phap lich su:** MD5 dedupe (880 → 811) → cluster near-duplicate → giu 1 dai dien moi nhom → 510 anh sach.
+- **Ket qua lich su:** loai anh trung; khong dung lam ket qua chinh Kaggle. **Chua audit lai bang phep so 6 bien doi.**
 
 ### 1.3 Split theo NHOM (group-aware) thay vi random
 
 - **Vấn đề:** random split vẫn có thể để ảnh cùng bệnh nhân/video rơi vào cả train lẫn test.
-- **Giải pháp:** gom ảnh near-dup thành group → split **theo group** 70/15/15, tầng lớp.
-- **Kết quả:** train 356 / val 76 / test 78, không group nào nằm chéo 2 split.
+- **Giải pháp:** gom ảnh near-dup thành group → split **theo group** tầng lớp.
+- **Kết quả (split sạch `processed_kaggle_v2`):** train 288 / val 62 / test 62, không group nào nằm chéo 2 split.
 
-### 1.3 Near-dup threshold chọn MAD < 6
+### 1.4 Near-dup threshold chọn MAD < 6, **so qua 6 biến đổi dihedral**
 
-- Đo: ảnh trùng MD5 có MAD≈0; ảnh cùng video khác frame MAD 2–5; ảnh khác bệnh nhân thường >8.
-- Chọn **6.0** cân bằng giữa diệt leak vs giữ dữ liệu. (Có thể thử 8/10 để chặt hơn, mất thêm ảnh.)
+- Đo: ảnh trùng MD5 có MAD≈0; bản sao dihedral khác bản gốc MAD ~0.55 (do nhiễu JPEG không giao hoán với xoay/lật); ảnh cùng video khác frame MAD 2–5; ảnh khác bệnh nhân thường >8.
+- Chọn **6.0** cân bằng giữa diệt leak vs giữ dữ liệu.
+- **Quan trọng:** nếu chỉ so pixel thô, bản `rot180`/`hflip`/`vflip` có MAD rất lớn → không bị bắt → 99.1% ảnh test có bản sao trong train. Đây là lỗi lớn nhất của project, chi tiết [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
+- **Tối ưu tốc độ:** bản Python O(N²) treo >10 phút. Bản block-vectorized dùng `d2 = |a|² + |b|² − 2ab`, `MAD = sqrt(max(d2,0))/64`, `BLOCK=200` → ~1 phút, RAM vài chục MB thay vì ~137 GB nếu broadcast 3 chiều. Chi tiết [MetErrors/python.md mục 18](MetErrors/python.md).
+
+### 1.5 Ablation ngưỡng (chưa chạy)
+
+- Còn nợ: chạy lại ở `--threshold 4.0` và `8.0` để chứng minh kết luận không phụ thuộc ngưỡng. Nếu hội đồng hỏi "sao chọn 6.0", hiện chỉ trả lời được bằng lý do thực nghiệm, chưa có ablation.
 
 ## 2. Mô hình
 
@@ -73,6 +79,8 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 
 ## 4. Không tối ưu được (giới hạn)
 
-- **Dataset nhỏ (510 ảnh sạch):** không thể train từ đầu; phải dùng pretrained.
+- **Dataset rất nhỏ (412 ảnh sạch, 288 train):** đây là lý do overfit là rủi ro chính. **Quyết định của đề tài vẫn là train from scratch** (`pretrained=False` mặc định) — đây là lựa chọn có chủ ý để đo đúng năng lực kiến trúc, không phải bất khả kháng. Cái giá phải trả: F1 kỳ vọng thấp hơn pretrained, và gap train/val sẽ rộng. Phải báo cáo trung thực.
 - **Không có bệnh nhân ID:** cluster theo ảnh, không chắc chắn 100% tách bệnh nhân — giới hạn phải nêu trong báo cáo.
-- **Không có baseline chuẩn của Figshare** trong literature → so sánh nội bộ A/B/C là chính.
+- **Không có baseline chuẩn của Kaggle** trong literature → so sánh nội bộ A/B/C là chính.
+- **Test 62 ảnh:** không thể giảm độ bất định bằng cách nào ngoài bootstrap CI; không đủ mẫu để khẳng định chênh lệch nhỏ giữa A/B/C.
+- **Chưa kiểm Figshare có bản sao dihedral hay không.** Con số 510 của Figshare chưa được audit lại bằng phép so 6 biến đổi → nếu dùng Figshare làm phụ lục phải ghi rõ điều này.

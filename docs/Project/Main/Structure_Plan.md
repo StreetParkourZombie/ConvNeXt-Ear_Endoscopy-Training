@@ -1,6 +1,6 @@
 # 🏗️ STRUCTURE PLAN — CẤU TRÚC THƯ MỤC & CONVENTIONS
 
-**Cập nhật:** 2026-10-27 11:30 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
 
@@ -13,12 +13,15 @@ D:\Master Exers\Deep Learning\
 ├── README.md                     Tổng quan + cách chạy
 ├── .venv\                        Python 3.11 + torch cu128 (không commit)
 ├── data\
-│   └── processed_kaggle\
-│       ├── images\{train,val,test}\<class>\*.jpg   5 lớp
-│       ├── splits.csv            metadata split
-│       └── prepare_report.md     báo cáo chuẩn bị dữ liệu
+│   ├── processed_kaggle\         split CŨ — còn leak dihedral, không dùng
+│   │   └── images\{train,val,test}\<class>\*.jpg
+│   ├── processed_kaggle_v2\      split SẠCH — 288/62/62 (dùng cái này)
+│   │   ├── images\{train,val,test}\<class>\*.jpg   5 lớp
+│   │   ├── splits.csv            split,class,file,orig_file,group,group_size
+│   │   └── prepare_report.md     báo cáo chuẩn bị dữ liệu
+│   └── augmented_10k\            offline augmentation (chưa dùng: USE_AUGMENTED_10K=False)
 ├── datasets\
-│   ├── Kaggle\Otoscopic Image Dataset\ raw dataset chính
+│   ├── Kaggle\Otoscopic Image Dataset\ raw dataset chính (3000 file = 484 ảnh gốc × 6 dihedral)
 │   ├── FigShare\                 lịch sử/phụ lục
 │   └── References.md             danh sách dataset tham khảo
 ├── docs\
@@ -32,10 +35,14 @@ D:\Master Exers\Deep Learning\
 │           ├── Explaination\     giải thích từng bước
 │           └── MetErrors\        log lỗi gặp phải
 ├── runs\
-│   └── <model>_<seed>\           best.pt, last.pt, run.log, config.json, test_result.json
-├── notebooks\                    Colab + notebooks 01..05
+│   ├── <model>_<seed>\           best.pt, last.pt, run.log, config.json, test_result.json
+│   └── _archive_leaky_split\     run sinh từ split cũ — chỉ để đối chiếu, không trích dẫn
+├── notebooks\
+│   ├── jupiter\                  00..05 (kernel venv-dl) — LOCAL
+│   └── colab\                    00..05 + train_colab.ipynb
 ├── scripts\
-│   ├── prepare_data_kaggle.py    chuẩn hóa Kaggle → data/processed_kaggle/
+│   ├── prepare_data_kaggle.py    chuẩn hóa Kaggle → processed_kaggle[_v2]/ (cluster 6 dihedral)
+│   ├── generate_jupiter_notebooks.py  sinh notebook 00..05 từ một nguồn duy nhất
 │   ├── audit_dataset.py          audit dataset → docs/Project/Audit/
 │   └── run_all.py                train A→B→C + evaluate
 └── src\
@@ -46,8 +53,10 @@ D:\Master Exers\Deep Learning\
     └── probe_backbone.py
 ```
 
-> Repo đã public trên GitHub: `StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training`, branch `main`.
+> Repo đã public trên GitHub: `StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training`.
 > Chi tiết ignore policy xem [`.gitignore`](../../../../.gitignore) — model checkpoints `*.pt` (100–318MB) không push, metadata JSON/CSV/PNG giữ lại.
+
+> ⚠️ **`data/processed_kaggle` (split cũ) và `data/processed_kaggle_v2` (split sạch) cùng tồn tại.** Mọi lệnh train/evaluate phải trỏ `data/processed_kaggle_v2/images`. Trỏ nhầm về bản cũ sẽ tái tạo đúng lỗi leak 99.1%. Lý do: [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
 
 ## 2. Conventions
 
@@ -61,17 +70,28 @@ D:\Master Exers\Deep Learning\
 | Python | script = python 3.14 hệ thống được; src = venv 3.11 |
 | Encoding | file .py/.md lưu UTF-8; chạy Powershell set `$env:PYTHONIOENCODING="utf-8"` nếu in tiếng Việt |
 | Log tiếng Việt | script nền tránh in ký tự Unicode (cp1252 stdout) → dùng ASCII |
-| Dataset gốc | không sửa; mọi biến đổi qua `data/processed/` |
+| Dataset gốc | không sửa; mọi biến đổi qua `data/processed_kaggle_v2/` |
+| Dataset dùng để train | **luôn** `data/processed_kaggle_v2/images` — bản cũ `processed_kaggle` còn leak |
+| Kiểm leak | so từng ảnh val/test với **toàn bộ 6 biến đổi** của toàn bộ train; không dựa vào `near_dup_pairs` |
 
 ## 3. Naming & Tag
 
 - Tag run tùy chọn: `--tag <name>` → `runs/<model>_<seed>_<tag>/`.
 - Seed mặc định 42; mở rộng 3 seeds (42, 2026, 0) khi cần mean±std.
+- **Không suy ra thứ tự thời gian từ tên thư mục** — chọn run theo `mtime` của `best.pt` (xem [MetErrors/python.md](MetErrors/python.md) mục 17).
 
 ## 4. Việc còn làm
 
-- [ ] Chạy `prepare_data_kaggle.py` trên raw dataset
-- [ ] Train + evaluate A/B/C trên Kaggle dataset
+- [x] Chạy `prepare_data_kaggle.py` trên raw dataset
+- [x] Fix leak dihedral (commit `4b91c93`)
+- [ ] Tái sinh `notebooks/jupiter/01_preprocessing_and_split.ipynb` từ `generate_jupiter_notebooks.py` (bản trên đĩa còn logic pixel thô)
+- [ ] Xóa/đổi tên `data/processed_kaggle` cũ, đưa `processed_kaggle_v2` thành chuẩn
+- [ ] Archive run split cũ → `runs/_archive_leaky_split/`
+- [ ] Train + evaluate A/B/C trên split sạch (288/62/62)
+- [ ] Bootstrap 95% CI cho test macro-F1
+- [ ] Ablation ngưỡng MAD 4.0 / 8.0
+- [ ] Sửa `logs/05_compare_runs.log` (đang trộn run leak với run sạch)
+- [ ] Thêm cột `dihedral_cluster` vào `splits.csv`
 - [ ] Điền `Metrics.md` từ artifact thật
 - [ ] Confusion matrix, loss curves, report
 - [x] Push branch `feature/colab-reproducible` và notebook Colab

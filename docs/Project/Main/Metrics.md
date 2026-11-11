@@ -1,16 +1,20 @@
 # METRICS - KET QUA THUC NGHIEM A/B/C
 
-**Cap nhat:** 2026-11-09
-**Trang thai:** Chua co ket qua train/evaluate Kaggle chinh thuc.
+**Cap nhat:** 2026-11-12
+**Trang thai:** Chua co ket qua train/evaluate hop le. Moi ket qua sinh tu split CU (con leak) da bi vo hieu.
 
-> Moi ket qua chinh phai duoc sinh tu `data/processed_kaggle/` va luu trong `runs/`. So lieu Figshare cu khong dung lam ket qua chinh.
+> Moi ket qua chinh phai duoc sinh tu **`data/processed_kaggle_v2/`** (412 anh: 288 train / 62 val / 62 test) va luu trong `runs/`. So lieu Figshare cu va moi run sinh tu `data/processed_kaggle` (split cu) khong dung lam ket qua chinh.
+
+> [!WARNING]
+> **F1 ~0.98-0.99 lich su la DATA LEAKAGE, khong phai overfit.** Split cu de 441/445 (99.1%) anh test co ban sao dihedral nam trong train. Chi tiet: [MetErrors/datasets.md muc 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral). Khong duoc trich dan bat ky F1 > 0.9 nao tu `runs/a_42_baseline_seed42`, `b_42_concat_seed42`, `c_42_weighted_seed42`, `a_42_pilot_gate_g4`.
 
 ## 1. Giao thuc danh gia
 
-- Dataset: Kaggle Otoscopic Image Dataset, 5 lop.
-- Split: group-aware train/val/test = 70/15/15, seed 42.
+- Dataset: Kaggle Otoscopic Image Dataset, 5 lop, **412 anh goc that** (484 anh goc x 6 bien doi dihedral, da gop cum).
+- Split: group-aware train/val/test = 288/62/62, seed 42.
 - Checkpoint: chon theo validation macro-F1; test chi chay sau khi chot checkpoint.
 - Metrics bat buoc: accuracy, macro-F1, weighted-F1, per-class precision/recall/F1, confusion matrix, parameter count, latency.
+- **Bat buoc them: bootstrap 95% CI cho macro-F1 tren test.** Test chi 62 anh ~ 12 anh/lop; 1 du doan sai = 1.6% macro-F1. Bao cao F1 diem roi la khong trung thuc ve do bat dinh.
 
 ## 2. Mo hinh
 
@@ -40,13 +44,14 @@ Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
 
 ## 5. Kiem soat chat luong & Phong chong ro ri du lieu (Anti-Leakage Audit)
 
-- **Canh bao F1 bao hoa bat thuong:** Doi voi bai toan y khoa huan luyen *from-scratch*, neu Val Macro-F1 vuot qua **0.98** o nhung epoch dau, day la tin hieu canh bao cua **Data Leakage** (ro ri anh cung benh nhan giua Train va Val/Test do video frames lap).
+- **Canh bao F1 bao hoa bat thuong:** Doi voi bai toan y khoa huan luyen *from-scratch*, neu Val Macro-F1 vuot qua **0.98**, day la tin hieu canh bao cua **Data Leakage**. Nhung luu y: leak kieu dihedral **khong** tao spike o epoch 1 — duong hoi tu van muot. Vi vay khong duoc dung hinh dang duong cong lam bang chung sach leak.
 - **Chi so kiem dinh ro ri (Cross-split Near-duplicate Pairs):**
-  - Tinh ma tran khoang cach thi giac (MAD - Mean Absolute Difference) giua cac cap anh xuyen tap:
+  - Tinh MAD giua cac cap anh xuyen tap:
     $$\text{MAD}(A, B) = \frac{1}{H \times W} \sum_{i,j} |A_{i,j} - B_{i,j}|$$
   - Nguong canh bao: $\text{MAD} < 6.0$.
-  - Tieu chuan hop le: **So cap $\text{MAD} < 6.0$ xuyen tap (Train $\leftrightarrow$ Val, Train $\leftrightarrow$ Test) phai bang 0**.
-- **Tinh trung thuc hoc thuat:** Trong truong hop chua tach triet de frame video gan trung, can cong bo ro per-class F1 de thay ro do chenh lech giua cac lop bi ro ri (F1 $\approx$ 1.0) va cac lop it trung (F1 $\approx$ 0.76 - 0.78).
+  - Tieu chuan hop le: so cap $\text{MAD} < 6.0$ xuyen tap phai bang 0.
+- **Phep kiem PHAI doc lap voi thuat toan cluster, va PHAI so qua 6 bien doi dihedral.** So tung anh val/test voi **ca 6 bien doi cua toan bo train** (identity, rot90, rot180, rot270, hflip, vflip), khong dua vao danh sach `near_dup_pairs` do chinh buoc cluster sinh ra. Assert chi manh bang dinh nghia "trung" ma no dung — day chinh la loi da mac (xem datasets.md muc 13.3).
+- **Tinh trung thuc hoc thuat:** Khong cong bo F1 diem roi khi test = 62 anh. Bat buoc kem bootstrap 95% CI va per-class F1.
 
 ## 6. Artifact bat buoc moi run
 
@@ -55,7 +60,7 @@ Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
 ## 7. Lenh tham chieu
 
 ```powershell
-python scripts/prepare_data_kaggle.py --raw-root <KAGGLE_RAW_ROOT> --output-root data/processed_kaggle
-python -m src.train --data-root data/processed_kaggle/images --model baseline --seed 42
-python -m src.evaluate --data-root data/processed_kaggle/images --model baseline --run-dir runs/baseline_42
+python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggle_v2
+python -m src.train --data-root data/processed_kaggle_v2/images --model baseline --seed 42
+python -m src.evaluate --data-root data/processed_kaggle_v2/images --model baseline --run-dir runs/a_42
 ```

@@ -1,6 +1,6 @@
 # 📁 CONNECTION INFORMATION — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
-**Cập nhật:** 2026-10-27 11:30 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 > ⚠️ File này KHÔNG chứa secret. Nếu có token (HF Hub) → đặt ngoài repo, ví dụ `C:\Users\PC\.openclaw\workspace\secrets\` và gitignore.
 
@@ -12,11 +12,14 @@
 |---|---|
 | Root đồ án | `D:\Master Exers\Deep Learning\` |
 | Dataset thô Kaggle (Local) | `datasets\Kaggle\Otoscopic Image Dataset\` hoặc `data\raw_kaggle\Otoscopic Image Dataset\` |
-| Dataset chuẩn hóa | `data\processed_kaggle\images\{train,val,test}\<class>\` |
-| Split metadata | `data\processed_kaggle\splits.csv` |
-| Báo cáo chuẩn bị dữ liệu | `data\processed_kaggle\prepare_report.md` |
+| **Dataset chuẩn hóa — DÙNG CÁI NÀY** | `data\processed_kaggle_v2\images\{train,val,test}\<class>\` (288/62/62) |
+| ⚠️ Dataset split CŨ (còn leak) | `data\processed_kaggle\images\...` — **không dùng để train** |
+| Split metadata | `data\processed_kaggle_v2\splits.csv` |
+| Báo cáo chuẩn bị dữ liệu | `data\processed_kaggle_v2\prepare_report.md` |
+| Run archive (split leak) | `runs\_archive_leaky_split\` — chỉ đối chiếu, không trích dẫn |
 | Notebooks Local | `notebooks\jupiter\00_setup_and_audit.ipynb` - `05_compare_runs.ipynb` |
 | Notebooks Colab | `notebooks\colab\00_setup_and_audit.ipynb` - `05_compare_runs.ipynb` |
+| Notebook generator (nguồn) | `scripts\generate_jupiter_notebooks.py` |
 | Dataset Figshare/ENTRep | historical/reference only; không dùng pipeline chính |
 
 ## 2. Environment
@@ -36,20 +39,20 @@
 > Python 3.14 hệ thống (`C:\Users\PC\AppData\Local\Python`) KHÔNG dùng được vì torch chưa hỗ trợ → luôn chạy bằng `.venv\Scripts\python.exe`.
 
 ```powershell
-# 1. Create normalized Kaggle dataset
-python scripts/prepare_data_kaggle.py
+# 1. Create normalized Kaggle dataset (cluster qua 6 bien doi dihedral)
+python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggle_v2
 
 # 2. Probe backbone
 .venv\Scripts\python.exe -m src.probe_backbone
 
-# 3. Train/evaluate A/B/C
+# 3. Train/evaluate A/B/C — PHẢI trỏ split sạch v2
 .venv\Scripts\python.exe scripts\run_all.py
 
-# Or run models separately
-.venv\Scripts\python.exe -m src.train --model a --seed 42
-.venv\Scripts\python.exe -m src.train --model b --seed 42
-.venv\Scripts\python.exe -m src.train --model c --seed 42
-.venv\Scripts\python.exe -m src.evaluate --model a --seed 42
+# Or run models separately (from scratch, không --pretrained)
+.venv\Scripts\python.exe -m src.train --model a --seed 42 --data-root data/processed_kaggle_v2/images
+.venv\Scripts\python.exe -m src.train --model b --seed 42 --data-root data/processed_kaggle_v2/images
+.venv\Scripts\python.exe -m src.train --model c --seed 42 --data-root data/processed_kaggle_v2/images
+.venv\Scripts\python.exe -m src.evaluate --model a --seed 42 --data-root data/processed_kaggle_v2/images
 
 # Resume after interruption
 .venv\Scripts\python.exe -m src.train --model a --seed 42 --resume
@@ -71,9 +74,10 @@ python scripts/prepare_data_kaggle.py
 
 ## 5. Chú ý
 
-- `scripts\prepare_data.py` chỉ cần PIL — chạy bằng python hệ thống được.
+- `scripts\prepare_data.py` chỉ cần PIL + numpy — chạy bằng python hệ thống được.
 - `src\*.py` cần venv 3.11 (torch/timm).
-- HF Hub pretrained weights tải lần đầu (~110MB) — cần mạng; có thể set `HF_TOKEN` nếu bị rate limit.
+- HF Hub pretrained weights tải lần đầu (~110MB) — **không cần** với kết quả chính, vì mặc định train from scratch (`pretrained=False`).
+- **Split `data\processed_kaggle` cũ còn leak dihedral** — xem [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
 
 | Remote | `https://github.com/StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training.git` |
 | Branch reproducible | `feature/colab-reproducible` |
