@@ -30,9 +30,13 @@ Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
 
 | Model | Params | Val macro-F1 | Test accuracy | Test macro-F1 | Test weighted-F1 | Latency |
 |---|---:|---:|---:|---:|---:|---:|
-| A - Baseline | pending | pending | pending | pending | pending | pending |
+| A - Baseline (70/15/15) | 27.8M | 0.9302 | 0.9167 | 0.9121 | 0.9135 | - |
+| A - 5-Fold Baseline (CV) | 27.8M | 0.9463 (mean) | 0.9100 (pooled) | 0.9096 (pooled) | - | - |
 | B - Concat | pending | pending | pending | pending | pending | pending |
 | C - Weighted | pending | pending | pending | pending | pending | pending |
+
+*Ghi chú 5-Fold:* Fold Macro-F1 = 0.9081 ± 0.0438; Cluster Bootstrap 95% CI = [0.8753, 0.9396] (trên 404 cụm độc lập). Split 70/15/15 đạt 0.9121 nằm hoàn toàn trong khoảng tin cậy này.
+
 
 ## 4. Phan tich
 

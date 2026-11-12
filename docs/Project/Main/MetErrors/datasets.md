@@ -190,3 +190,27 @@ Phân bố lớp v2:
 2. 16 cụm kích thước 12 (thay vì 6) có thể là **2 ảnh gốc bị gộp nhầm** — cần soi tay.
 3. Ngưỡng MAD 6.0 là lựa chọn, chưa chứng minh độc lập ngưỡng. Cần ablation tại 4.0 và 8.0 để chứng minh kết luận không phụ thuộc ngưỡng.
 4. Mẫu test nhỏ (62) → khoảng tin cậy rộng; không được khẳng định "fusion tốt hơn baseline" nếu CI chồng lấn.
+
+---
+
+## 14. Kiểm chứng 5-Fold Stratified Group K-Fold & Quyết định Split
+
+**Cập nhật:** 2026-11-12 20:15 GMT+7
+
+### 14.1 Kết quả kiểm định 5-Fold Cross Validation trên 3.000 ảnh (404 cụm dihedral)
+- Đã chạy đủ 5 folds cho ConvNeXt Baseline (Model A) from scratch trên `data/folds/fold{1..5}` (`scripts/build_kfold.py` và `scripts/run_kfold.py`):
+  - Fold 1: Test Macro-F1 = 0.9372 (n=546)
+  - Fold 2: Test Macro-F1 = 0.9325 (n=648)
+  - Fold 3: Test Macro-F1 = 0.9309 (n=648)
+  - Fold 4: Test Macro-F1 = 0.9076 (n=558)
+  - Fold 5: Test Macro-F1 = 0.8324 (n=600)
+- **Tổng hợp 5-Fold:**
+  - Macro-F1 trung bình từng fold: **0.9081 ± 0.0438**
+  - Pooled (toàn bộ 3.000 mẫu được test đúng 1 lần): Accuracy = **0.9100**, Macro-F1 = **0.9096**
+  - **Cluster Bootstrap 95% CI** (trên 404 cụm độc lập): **[0.8753, 0.9396]**
+  - Naive 95% CI (không tính cụm): [0.8993, 0.9195]
+
+### 14.2 Quyết định thực nghiệm
+- Kết quả split 70/15/15 sạch (clean split: Test Acc 0.9167, Macro-F1 0.9121) hoàn toàn nằm trọn trong khoảng tin cậy của 5-fold (`0.9096`, 95% CI `[0.8753, 0.9396]`).
+- Do đó, giữ split 70/15/15 làm luồng thực nghiệm chính cho cả Model B và Model C để tối ưu hóa thời gian tính toán (~20-25 phút/model thay vì 2.5 tiếng nếu chạy 5-fold), đồng thời dùng số liệu 5-Fold của Model A làm bằng chứng cross-validation cho tính ổn định của mô hình.
+

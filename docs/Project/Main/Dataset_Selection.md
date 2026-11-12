@@ -94,3 +94,6 @@ Gộp mạnh nhất ở Cerumen (100 → 66) và Normal (100 → 50) do cụm 12
 
 > **"Near-dup xử lý thế nào?"** — MD5 → 2922; MAD trên thumbnail 64×64 **so qua 6 biến đổi dihedral**, lấy MAD nhỏ nhất, union-find → 412 nhóm; split theo nhóm. 0 nhóm xung đột nhãn, 0 cặp leak xuyên split.
 
+> **"Độ tin cậy của split 70/15/15 ra sao so với 5-Fold?"** — Kết quả split 70/15/15 đạt Macro-F1 0.9121, hoàn toàn tương thích và nằm trong khoảng tin cậy của 5-Fold Cross Validation trên toàn bộ 404 cụm (Pooled Macro-F1 0.9096, Cluster 95% CI [0.8753, 0.9396]). Ta giữ 70/15/15 làm benchmark so sánh A/B/C để tiết kiệm thời gian tính toán và dùng 5-Fold làm bằng chứng cross-validation.
+
+
