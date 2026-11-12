@@ -159,3 +159,13 @@
       print(name, (mad < 2.0).sum())
   ```
 - **Bài học:** một assert chỉ mạnh bằng **định nghĩa "trùng"** mà nó dùng. Khi chứng minh "không leak", phải hỏi: *phép so này có nhìn thấy đúng loại trùng mà mình lo không?* Ở đây câu trả lời là không — và đó chính là lỗi.
+
+---
+
+## 21. Lỗi `AttributeError: 'list' object has no attribute 'get'` khi đọc `per_class_f1` từ `metrics.json`
+
+- **Vấn đề:** Trong notebook so sánh mô hình, truy xuất `metrics["per_class_f1"].get("Myringosclerosis")` bị văng ngoại lệ `AttributeError: 'list' object has no attribute 'get'`.
+- **Nguyên nhân:** Hàm `compute_metrics` trong `src/common/metrics.py` xuất trường `per_class_f1` dưới dạng danh sách số thực `[f1_c0, f1_c1, ...]`, khớp theo thứ tự của danh sách `class_names` (`['Acute Otitis Media', 'Cerumen Impaction', 'Chronic Otitis Media', 'Myringosclerosis', 'Normal']`), chứ không phải cấu trúc `dict`.
+- **Giải pháp:** Lấy chỉ số `index` từ `class_names` rồi truy xuất theo vị trí: `per_class_f1[class_names.index(target_class)]`.
+- **Kết quả:** Đã patch vào `scripts/generate_test_attention_notebook.py` và `notebooks/jupiter/test/01_test_spatial_attention_fusion.ipynb`.
+

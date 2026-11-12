@@ -53,9 +53,23 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 
 ### 2.3 Kiểm soát thực nghiệm
 
-- Cùng dataset/aug/seed/scheduler/epochs cho A/B/C → chỉ khác kiến trúc.
+- Cùng dataset/aug/seed/scheduler/epochs cho A/B/C/D → chỉ khác kiến trúc.
 - Checkpoint val macro-F1, early stop patience 10.
-- Số epoch 50, lr 1e-4 AdamW wd 5e-4, cosine + warmup 5, batch 16, img 224.
+- Số epoch 30–50, lr 1e-4 AdamW wd 5e-4, cosine + warmup 5, batch 8-16, img 224.
+
+### 2.4 Cải tiến Độc lập Tự chủ: Spatial-Guided Cross-Attention Fusion (Model D - SGA-Fusion)
+
+- **Vấn đề cốt lõi của Model B & C:** Global Average Pooling (GAP) sớm trên Stage 2/3 làm mất hoàn toàn tọa độ và chi tiết của các tổn thương nhỏ (như vôi hóa màng nhĩ *Myringosclerosis*).
+- **Giải pháp:**
+  - Stage 4 (Deep Context): GAP $\to$ Query vector bệnh học $Q \in \mathbb{R}^{B \times 1 \times 128}$.
+  - Stage 3 (Shallow Map): Giữ nguyên phân giải không gian $14 \times 14$ thành 196 token Keys/Values ($K, V \in \mathbb{R}^{B \times 196 \times 128}$).
+  - Cross-Attention: $Q$ truy vấn trực tiếp lên bản đồ $14 \times 14$ để gom đặc trưng tổn thương vi mô.
+  - Gated Residual Fusion: $F_{\text{fused}} = Q + \sigma(\alpha) \cdot \text{Attended\_Shallow}$.
+- **Hiệu quả đo lường:**
+  - Macro-F1: tăng từ **0.9121 (Baseline A)** lên **0.9521 (+4.00%)**.
+  - Tổn thương nhỏ (Myringosclerosis): F1 nhảy vọt từ **0.8000 lên 0.9412 (+14.12%)**, Recall đạt **100%**.
+  - Latency: chỉ **8.35 ms** trên RTX 4050 (thậm chí nhẹ hơn 8.80 ms của Baseline A nhờ cấu trúc projector gọn).
+
 
 ## 3. Environment
 

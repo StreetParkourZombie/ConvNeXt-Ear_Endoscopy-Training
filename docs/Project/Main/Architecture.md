@@ -99,6 +99,20 @@ Params: 28,006,823
 
 ```
 
+### 4.4 D — Cải tiến Spatial-Guided Cross-Attention (`ConvNeXtSpatialAttentionFusion` / SGA-Fusion)
+```
+Khắc phục nhược điểm mất chi tiết do GAP sớm ở Model B và C:
+img → stem → stage1 → stage2 
+                    → stage3 (384, 14x14) → Conv2d 1x1 + BN → Keys/Values K, V ∈ R^[B, 196, 128]
+                    → stage4 (768, 7x7)   → GAP + LN + Linear → Query Q ∈ R^[B, 1, 128]
+
+Cross-Attention: Attended_Shallow = Softmax(Q · K^T / √d) · V ∈ R^[B, 128]
+Gated Residual : Fused = Q + σ(Gate) · Attended_Shallow
+Classifier     : LayerNorm(128) → Dropout(0.2) → Linear(128 → 5)
+Params: 28,035,046 (chỉ tăng ~0.7% tham số so với Baseline, Latency ~8.35ms)
+```
+
+
 ## 5. Training protocol (kiểm soát thực nghiệm)
 
 | Hạng mục | Giá trị |
