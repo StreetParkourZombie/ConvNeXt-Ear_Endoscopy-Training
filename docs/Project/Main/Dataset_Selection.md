@@ -1,4 +1,4 @@
-﻿# Dataset Selection — Chuyển sang Kaggle Otoscopic Image Dataset
+# Dataset Selection — Chuyển sang Kaggle Otoscopic Image Dataset
 
 **Cập nhật:** 2026-11-12
 **Trạng thái:** THAY ĐỔI QUYẾT ĐỊNH — dataset chính đổi từ Figshare Ear Imagery sang Kaggle Otoscopic Image Dataset. **Số liệu quy mô đã sửa lại sau audit dihedral (xem mục 7): Kaggle không còn 2.244 ảnh sạch mà chỉ còn 412.**
