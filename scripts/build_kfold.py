@@ -16,7 +16,13 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(r"d:\Master Exers\Deep Learning")
-IMG = ROOT / "data" / "processed_kaggle" / "images"
+CANDIDATE_DIRS = [
+    ROOT / "data" / "processed_kaggle" / "images",
+    ROOT / "datasets" / "Kaggle" / "Otoscopic Image Dataset",
+    ROOT / "data" / "raw_kaggle" / "images",
+    ROOT / "data" / "raw_kaggle" / "Otoscopic Image Dataset",
+]
+IMG = next((p for p in CANDIDATE_DIRS if p.is_dir()), None)
 OUT = ROOT / "data" / "folds"
 CACHE = ROOT / "data" / "folds_clusters.npy"
 S = 64
@@ -89,12 +95,28 @@ def get_clusters(paths):
 
 
 def main():
+    assert IMG is not None, f"Không tìm thấy thư mục dataset. Đã thử: {[str(p) for p in CANDIDATE_DIRS]}"
+    print(f"[input] Dùng dataset nguồn tại: {IMG}")
     paths, classes = [], []
-    for sp in ("train", "val", "test"):
-        for p in sorted((IMG / sp).rglob("*.jpg")):
-            paths.append(p)
-            classes.append(p.parent.name)
+    # Nếu là thư mục đã chia split (train/val/test)
+    if any((IMG / sp).is_dir() for sp in ("train", "val", "test")):
+        for sp in ("train", "val", "test"):
+            sp_dir = IMG / sp
+            if sp_dir.is_dir():
+                for p in sorted(sp_dir.rglob("*.jpg")):
+                    paths.append(p)
+                    classes.append(p.parent.name)
+    else:
+        # Nếu là thư mục thô dạng <root>/<class>/<file>.jpg
+        for c in CLASSES:
+            c_dir = IMG / c
+            if c_dir.is_dir():
+                for p in sorted(c_dir.glob("*.*")):
+                    if p.suffix.lower() in [".jpg", ".jpeg", ".png"]:
+                        paths.append(p)
+                        classes.append(c)
     classes = np.array(classes)
+    assert len(paths) > 0, f"Không tìm thấy ảnh nào trong {IMG}"
     lab = get_clusters(paths)
     ncl = int(lab.max() + 1)
     print(f"[all] {len(paths)} files -> {ncl} clusters ({len(paths)/ncl:.2f}x)")
