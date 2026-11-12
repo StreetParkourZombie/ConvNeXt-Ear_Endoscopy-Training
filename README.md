@@ -15,6 +15,88 @@ Thuộc học phần **IT252DLNA — Học sâu và ứng dụng** (Chương tr�
 
 ---
 
+## 🏛️ Sơ đồ Kiến trúc Chi tiết
+
+Dưới đây là sơ đồ chi tiết từ cấu trúc **ConvNeXt Block** nội tại đến 4 chiến lược phân loại và hợp nhất đặc trưng (**A, B, C, D**):
+
+### 1. Kiến trúc Vi mô: ConvNeXt Block & Stem Cell
+Mỗi block trong backbone ConvNeXt-Tiny được chuẩn hóa theo phong cách kiến trúc hiện đại (7×7 Depthwise Conv, inverted bottleneck tỉ lệ 4, GELU và LayerNorm):
+
+```mermaid
+flowchart TD
+    In["Đầu vào Feature Map (H × W × C)"] --> DW["Depthwise Conv 7×7 (padding=3)"]
+    DW --> LN["LayerNorm (Channels)"]
+    LN --> PW1["Pointwise Conv 1×1 (Tăng kênh 4×C)"]
+    PW1 --> ACT["GELU Activation"]
+    PW2["Pointwise Conv 1×1 (Giảm kênh về C)"]
+    ACT --> PW2
+    PW2 --> LS["LayerScale (Khởi tạo gamma = 1e-6)"]
+    In --> ADD((+))
+    LS --> ADD
+    ADD --> Out["Đầu ra Feature Map (H × W × C)"]
+```
+
+---
+
+### 2. Sơ đồ Tổng quan 4 Mô hình: Baseline vs Multi-Scale Fusion
+
+```mermaid
+flowchart LR
+    Img["Ảnh nội soi tai (224×224×3)"] --> Stem["Stem (Conv 4×4, stride 4)\n56×56 × 96"]
+    
+    subgraph Backbone["ConvNeXt-Tiny Backbone"]
+        Stem --> S1["Stage 1 (3 blocks)\n56×56 × 96"]
+        S1 --> S2["Stage 2 (3 blocks)\n28×28 × 192"]
+        S2 --> S3["Stage 3 (9 blocks)\n14×14 × 384"]
+        S3 --> S4["Stage 4 (3 blocks)\n7×7 × 768"]
+    end
+
+    %% Model A: Baseline
+    subgraph ModelA["Model A: Baseline"]
+        S4 --> GAPA["GAP (7×7 → 1×1)\nVector 768D"]
+        GAPA --> HeadA["Dropout(0.2) + Linear(768 → 5)"]
+    end
+
+    %% Model B: Concat Fusion
+    subgraph ModelB["Model B: Concat Multi-Stage Fusion"]
+        S2 -.-> GAPB2["GAP + LN + Linear\n128D"]
+        S3 -.-> GAPB3["GAP + LN + Linear\n128D"]
+        S4 -.-> GAPB4["GAP + LN + Linear\n128D"]
+        GAPB2 & GAPB3 & GAPB4 --> Concat["Nối vector (Concat)\n384D"]
+        Concat --> HeadB["Dropout(0.2) + Linear(384 → 5)"]
+    end
+
+    %% Model C: Weighted Fusion
+    subgraph ModelC["Model C: Weighted Attention Fusion"]
+        S2 -.-> GAPC2["GAP + LN + Linear\n128D"]
+        S3 -.-> GAPC3["GAP + LN + Linear\n128D"]
+        S4 -.-> GAPC4["GAP + LN + Linear\n128D"]
+        GAPC2 & GAPC3 & GAPC4 --> SoftmaxW["Trọng số học được\nw = Softmax(w2, w3, w4)"]
+        SoftmaxW --> SumW["Tổng có trọng số: Σ w_i * h_i\n128D"]
+        SumW --> HeadC["Dropout(0.2) + Linear(128 → 5)"]
+    end
+
+    %% Model D: SGA-Fusion (Cải tiến)
+    subgraph ModelD["Model D: SGA-Fusion (Cải tiến Độc lập)"]
+        S4 ==>|"GAP + LN + Linear"| Q["Query Ngữ nghĩa Toàn cục (Deep)\nQ: 1 × 128"]
+        S3 ==>|"Conv 1×1 + BN (Giữ 14×14)"| KV["Bản đồ Không gian Nông (Shallow)\nKeys / Values: 196 × 128"]
+        
+        Q & KV --> CrossAttn["Spatial Cross-Attention\nSoftmax(Q · K^T / √d) · V\n(Tập trung vùng tổn thương màng nhĩ vi mô)"]
+        CrossAttn --> AttnOut["Attended Vector (128D)"]
+        
+        Q --> GateAdd((+))
+        AttnOut -->|"Nhân Gate σ(α)"| GateAdd
+        GateAdd --> HeadD["LayerNorm + Dropout(0.2) + Linear(128 → 5)"]
+    end
+
+    HeadA --> OutA["5 Lớp Bệnh học"]
+    HeadB --> OutB["5 Lớp Bệnh học"]
+    HeadC --> OutC["5 Lớp Bệnh học"]
+    HeadD --> OutD["5 Lớp Bệnh học (F1: 95.21%)"]
+```
+
+---
+
 ## 📊 Kết quả Thực nghiệm Nổi bật (Clean Split 70/15/15)
 
 Dữ liệu được lọc chống rò rỉ triệt để bằng kiểm tra tương đồng thị giác 6 biến đổi dihedral (Zero-Leakage):
