@@ -96,10 +96,20 @@ Chạy script `scripts/build_kfold.py` để phân chia dữ liệu và tạo ha
     ),
     code_cell(
         """import subprocess
+import os
 
+env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
 cmd = [sys.executable, str(PROJECT_ROOT / "scripts" / "build_kfold.py")]
 print("Đang chạy build_kfold.py...")
-res = subprocess.run(cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True, encoding="utf-8")
+res = subprocess.run(
+    cmd,
+    cwd=str(PROJECT_ROOT),
+    capture_output=True,
+    text=True,
+    encoding="utf-8",
+    errors="replace",
+    env=env,
+)
 print(res.stdout)
 if res.returncode != 0:
     print(res.stderr)
