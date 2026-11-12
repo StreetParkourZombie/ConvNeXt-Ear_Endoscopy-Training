@@ -21,11 +21,13 @@ from common.metrics import compute_metrics, format_report
 from models.baseline import ConvNeXtBaseline
 from models.concat_fusion import ConvNeXtConcatFusion
 from models.weighted_fusion import ConvNeXtWeightedFusion
+from models.attention_fusion import ConvNeXtSpatialAttentionFusion
 
 MODELS = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
+    "d": ConvNeXtSpatialAttentionFusion,
 }
 
 
