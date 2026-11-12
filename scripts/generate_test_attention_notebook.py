@@ -159,32 +159,45 @@ if base_metric_p.exists() and d_metric_p.exists():
     with open(d_metric_p, encoding="utf-8") as f:
         m_d = json.load(f)["metrics"]
 
+    # Class mapping: ['Acute Otitis Media', 'Cerumen Impaction', 'Chronic Otitis Media', 'Myringosclerosis', 'Normal']
+    c_names = m_a.get("class_names", CLASSES)
+    myringo_idx = c_names.index("Myringosclerosis")
+    normal_idx = c_names.index("Normal")
+
     cmp_df = pd.DataFrame([
         {
             "Mô hình": "ConvNeXt Baseline (A)",
             "Accuracy": m_a.get("accuracy"),
             "Macro-F1": m_a.get("macro_f1"),
-            "Myringosclerosis F1": m_a.get("per_class_f1", {}).get("Myringosclerosis"),
-            "Normal F1": m_a.get("per_class_f1", {}).get("Normal"),
+            "Myringosclerosis F1": m_a.get("per_class_f1")[myringo_idx],
+            "Normal F1": m_a.get("per_class_f1")[normal_idx],
         },
         {
             "Mô hình": "SGA-Fusion Cải tiến (D)",
             "Accuracy": m_d.get("accuracy"),
             "Macro-F1": m_d.get("macro_f1"),
-            "Myringosclerosis F1": m_d.get("per_class_f1", {}).get("Myringosclerosis"),
-            "Normal F1": m_d.get("per_class_f1", {}).get("Normal"),
+            "Myringosclerosis F1": m_d.get("per_class_f1")[myringo_idx],
+            "Normal F1": m_d.get("per_class_f1")[normal_idx],
         }
     ])
     print("=== BẢNG SO SÁNH HIỆU NĂNG ĐỐI CHỨNG ===")
     print(cmp_df.to_string(index=False))
 
     # Biểu đồ so sánh
-    cmp_df.set_index("Mô hình")[["Macro-F1", "Myringosclerosis F1", "Normal F1"]].plot(kind="bar", figsize=(8, 4))
-    plt.title("So sánh Hiệu năng: Baseline A vs Cải tiến Model D (SGA-Fusion)")
+    ax = cmp_df.set_index("Mô hình")[["Macro-F1", "Myringosclerosis F1", "Normal F1"]].plot(
+        kind="bar", figsize=(8, 4.5), colormap="Set2"
+    )
+    plt.title("So sánh Hiệu năng: Baseline A vs Cải tiến Model D (SGA-Fusion)", fontsize=12, fontweight="bold")
     plt.ylabel("Điểm số F1")
-    plt.ylim(0.7, 1.0)
+    plt.ylim(0.7, 1.02)
     plt.xticks(rotation=0)
     plt.grid(axis="y", linestyle="--", alpha=0.7)
+
+    # Hiển thị số trên cột
+    for p in ax.patches:
+        ax.annotate(f"{p.get_height():.4f}", (p.get_x() + p.get_width() / 2., p.get_height() + 0.005),
+                    ha="center", va="bottom", fontsize=8)
+
     plt.tight_layout()
     plt.show()
 else:
@@ -203,3 +216,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
