@@ -8,7 +8,6 @@
 
  **Thực nghiệm cần có** **:** ConvNeXt gốc; hợp nhất đơn giản; hợp nhất có trọng số. Không khẳng định nhận diện tổn thương nhỏ nếu chưa có đánh giá tương ứng.
 
-
 Yêu cầu: Giải thích kiến trúc, thang đo đánh giá, so sánh với baseline
 
 Optional: Cộng điểm nếu chạy code và cải tiến cho code có sẵn

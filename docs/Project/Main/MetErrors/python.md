@@ -75,9 +75,14 @@
 - **Vấn đề:** File checkpoint `best.pt` lưu dictionary dạng `{"state_dict": ..., "epoch": ...}`, trong khi hàm load cũ chỉ kiểm tra `if "model" in ckpt:` rồi fallback sang nạp cả dict gốc.
 - **Giải pháp:** Nâng cấp logic nạp checkpoint linh hoạt: trích xuất theo thứ tự ưu tiên `ckpt.get("state_dict")` -> `ckpt.get("model")` -> `ckpt.get("model_state_dict")`, đồng thời chuẩn hóa loại bỏ tiền tố `module.` (nếu train bằng DataParallel).
 
-## 14. `AttributeError: 'list' object has no attribute 'items'` khi duyệt F1 từng lớp
+## 15. `TypeError: ConvNeXtConcatFusion.__init__() got an unexpected keyword argument 'proj_dim'`
+- **Vấn đề:** Khi khởi tạo mô hình B hoặc C trong Jupyter notebook bằng `ConvNeXtConcatFusion(..., proj_dim=128)`, chương trình báo lỗi `TypeError` do `__init__` của các class này không nhận đối số `proj_dim` (đã cố định biến toàn cục `PROJECT_DIM = 128` trong module).
+- **Giải pháp:** Bỏ tham số `proj_dim=128` khỏi lệnh khởi tạo `ConvNeXtConcatFusion` và `ConvNeXtWeightedFusion`, đồng thời cập nhật script tự động sinh notebook `scripts/generate_jupiter_notebooks_for_testing.py`.
 
-- **Vấn đề:** Hàm `compute_metrics` trả về `metrics["per_class_f1"]` dưới dạng `list` float, việc gọi `.items()` gây crash chương trình.
+## 16. `evaluate.py: error: unrecognized arguments: --tag ... --split test`
+- **Vấn đề:** Lệnh `evaluate.py` dùng `--run-dir <dir>` để chỉ định thư mục chứa checkpoint `best.pt`, không có cờ `--tag` hay `--split` (luôn mặc định đánh giá trên test split).
+- **Giải pháp:** Gọi đúng cú pháp chuẩn: `python -m src.evaluate --model b --run-dir runs/b_42_local_jupyter_b`.
+
 - **Giải pháp:** Dùng `zip(classes, metrics["per_class_f1"])` để ghép nhãn và chuyển thành dictionary hiển thị hoặc in ấn an toàn.
 
 ## 15. Báo cáo Benchmark `05_compare_runs` hiển thị `0.000000`

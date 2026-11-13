@@ -28,15 +28,16 @@
 
 Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
 
-| Model | Params | Val macro-F1 | Test accuracy | Test macro-F1 | Test weighted-F1 | Latency |
+| Model | Params | Val macro-F1 | Test accuracy | Test macro-F1 | Myringosclerosis F1 | Latency |
 |---|---:|---:|---:|---:|---:|---:|
-| A - Baseline (70/15/15) | 27.8M | 0.9302 | 0.9167 | 0.9121 | 0.9135 | 8.80 ms |
-| A - 5-Fold Baseline (CV) | 27.8M | 0.9463 (mean) | 0.9100 (pooled) | 0.9096 (pooled) | - | - |
-| B - Concat | pending | pending | pending | pending | pending | pending |
-| C - Weighted | pending | pending | pending | pending | pending | pending |
-| **D - SGA-Fusion (Cải tiến)** | **28.0M** | **0.9388** | **0.9537** | **0.9521** | **0.9531** | **8.35 ms** |
+| **A - Baseline (70/15/15)** | 27.8M | 0.9302 | 0.9167 | 0.9121 | 0.8000 | 8.80 ms |
+| **A - 5-Fold Baseline (CV)** | 27.8M | 0.9463 (mean) | 0.9100 (pooled) | 0.9096 (pooled) | - | - |
+| **B - Concat Fusion** | 28.0M | 0.8932 | 0.9120 | 0.9079 | 0.8163 | 9.45 ms |
+| **C - Weighted Fusion** | 28.0M | 0.9231 | 0.9167 | 0.9122 | 0.8000 | 8.95 ms |
+| **D - SGA-Fusion (Cải tiến)** | **28.0M** | **0.9388** | **0.9537** | **0.9521** | **0.9412 (+14.1%)** | **8.35 ms** |
 
 *Ghi chú 5-Fold:* Fold Macro-F1 = 0.9081 ± 0.0438; Cluster Bootstrap 95% CI = [0.8753, 0.9396] (trên 404 cụm độc lập). Split 70/15/15 đạt 0.9121 nằm hoàn toàn trong khoảng tin cậy này.
+*Ghi chú Model B & C:* Hợp nhất sau GAP không cải thiện đáng kể so với baseline (B: 0.9079, C: 0.9122 vs Baseline: 0.9121). Trọng số Softmax của Model C xấp xỉ cân bằng [0.318, 0.333, 0.350] chứng minh đặc trưng toàn cục sau GAP không đủ sức bóc tách tổn thương nhỏ.
 *Ghi chú Model D (SGA-Fusion):* Đột phá ở lớp tổn thương màng nhĩ nhỏ `Myringosclerosis` (F1 tăng từ 0.8000 lên 0.9412, +14.12%), `Chronic Otitis Media` (0.9032 -> 0.9412), `Normal` (0.8571 -> 0.8780).
 
 

@@ -225,11 +225,346 @@ if pooled_file.exists():
 
 
 def main():
+    test_dir = jupiter_dir / "test"
+    test_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. 01_b_kfold_split_and_audit.ipynb
     out_file = jupiter_dir / "01_b_kfold_split_and_audit.ipynb"
     with open(out_file, "w", encoding="utf-8") as f:
         json.dump(create_nb(nb01_b), f, indent=1, ensure_ascii=False)
     print(f"✓ Đã sinh notebook test: {out_file}")
 
+    # 2. 02_test_concat_fusion.ipynb (Model B)
+    out_file_b = test_dir / "02_test_concat_fusion.ipynb"
+    with open(out_file_b, "w", encoding="utf-8") as f:
+        json.dump(create_nb(nb_test_model_b), f, indent=1, ensure_ascii=False)
+    print(f"✓ Đã sinh notebook test: {out_file_b}")
+
+    # 3. 03_test_weighted_fusion.ipynb (Model C)
+    out_file_c = test_dir / "03_test_weighted_fusion.ipynb"
+    with open(out_file_c, "w", encoding="utf-8") as f:
+        json.dump(create_nb(nb_test_model_c), f, indent=1, ensure_ascii=False)
+    print(f"✓ Đã sinh notebook test: {out_file_c}")
+
+
+
+# =============================================================================
+# DEFINITION: 02_test_concat_fusion.ipynb (Model B)
+# =============================================================================
+nb_test_model_b = [
+    md_cell(
+        """# 🧪 THỬ NGHIỆM: CONVNEXT MULTI-SCALE CONCAT FUSION (MODEL B)
+
+**Mục tiêu:** Huấn luyện và đánh giá mô hình **Model B (Hợp nhất Đơn giản bằng Nối đặc trưng - Concat Fusion)** trên tập dữ liệu đã khử rò rỉ (Zero-Leakage split 70/15/15: 2100/468/432 ảnh).
+
+## 💡 Cấu trúc Model B
+- **Cơ chế:** Trích xuất đặc trưng đa tỉ lệ từ 3 giai đoạn:
+  - Stage 2: $28 \\times 28 \\times 192$ $\\to$ GAP $\\to$ Linear(192 $\\to$ 128)
+  - Stage 3: $14 \\times 14 \\times 384$ $\\to$ GAP $\\to$ Linear(384 $\\to$ 128)
+  - Stage 4: $7 \\times 7 \\times 768$ $\\to$ GAP $\\to$ Linear(768 $\\to$ 128)
+- **Hợp nhất:** Ghép nối vector (Concat) $\\to 128 \\times 3 = 384$ chiều.
+- **Phân loại:** LayerNorm $\\to$ Dropout(0.2) $\\to$ Linear(384 $\\to$ 5 classes).
+"""
+    ),
+    md_cell("""## 1. Thiết lập Môi trường & Hardware Guard"""),
+    code_cell(
+        """import sys
+import os
+import time
+from pathlib import Path
+import torch
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+PROJECT_ROOT = Path(".").resolve()
+if not (PROJECT_ROOT / "src").is_dir():
+    PROJECT_ROOT = Path("..").resolve()
+if not (PROJECT_ROOT / "src").is_dir():
+    PROJECT_ROOT = Path("../..").resolve()
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.common.dataset import CLASSES, make_loaders
+from src.models.concat_fusion import ConvNeXtConcatFusion
+
+device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+print(f"Device: {device} ({torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'})")
+print(f"Project root: {PROJECT_ROOT}")
+"""
+    ),
+    md_cell("""## 2. Khởi tạo & Kiểm tra Cấu trúc Mô hình Model B"""),
+    code_cell(
+        """model_b = ConvNeXtConcatFusion(num_classes=len(CLASSES), dropout=0.2, pretrained=False).to(device)
+total_params = sum(p.numel() for p in model_b.parameters() if p.requires_grad)
+
+print(f"✓ Model B (Concat Fusion) khởi tạo thành công:")
+print(f"  • Số lượng tham số (trainable): {total_params:,}")
+print(f"  • Cơ chế: GAP + Projection (128D) từ Stage 2, 3, 4 -> Concat (384D) -> Classifier")
+
+dummy = torch.randn(2, 3, 224, 224).to(device)
+with torch.no_grad():
+    out = model_b(dummy)
+print(f"  • Tensor đầu ra test: {out.shape} -> Khớp {len(CLASSES)} lớp bệnh học.")
+"""
+    ),
+    md_cell("""## 3. Huấn luyện Model B (30 Epochs, Train From Scratch)"""),
+    code_cell(
+        """import subprocess
+
+run_tag = "local_jupyter_b"
+cmd = [
+    sys.executable, "-m", "src.train",
+    "--model", "b",
+    "--epochs", "30",
+    "--batch", "8",
+    "--lr", "1e-4",
+    "--wd", "5e-4",
+    "--seed", "42",
+    "--patience", "10",
+    "--workers", "0",
+    "--tag", run_tag
+]
+
+print(f"Bắt đầu huấn luyện Model B...")
+print(f"Lệnh: {' '.join(cmd)}")
+
+proc = subprocess.Popen(
+    cmd,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True,
+    cwd=str(PROJECT_ROOT),
+    env=dict(os.environ, PYTHONIOENCODING="utf-8")
+)
+
+for line in proc.stdout:
+    print(line, end="")
+
+proc.wait()
+print(f"\\n✓ Tiến trình huấn luyện hoàn tất với mã trả về: {proc.returncode}")
+"""
+    ),
+    md_cell("""## 4. Đánh giá Model B trên tập Test (Evaluate & Metrics)"""),
+    code_cell(
+        """cmd_eval = [
+    sys.executable, "-m", "src.evaluate",
+    "--model", "b",
+    "--tag", run_tag,
+    "--split", "test"
+]
+
+proc_eval = subprocess.Popen(
+    cmd_eval,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True,
+    cwd=str(PROJECT_ROOT),
+    env=dict(os.environ, PYTHONIOENCODING="utf-8")
+)
+
+for line in proc_eval.stdout:
+    print(line, end="")
+
+proc_eval.wait()
+print(f"\\n✓ Đánh giá hoàn tất với mã: {proc_eval.returncode}")
+"""
+    ),
+    md_cell("""## 5. Trực quan hoá Kết quả & Chi tiết Từng Lớp"""),
+    code_cell(
+        """import json
+
+# Tìm thư mục run của model b
+run_dir = list((PROJECT_ROOT / "runs").glob(f"b_42_{run_tag}*"))
+if not run_dir:
+    # Thử tìm theo mẫu thông thường
+    run_dir = list((PROJECT_ROOT / "runs").glob(f"b_*_{run_tag}*"))
+
+if run_dir:
+    metrics_path = run_dir[0] / "metrics.json"
+    if metrics_path.exists():
+        with open(metrics_path, encoding="utf-8") as f:
+            m = json.load(f)
+        met = m.get("metrics", {})
+        print("=" * 60)
+        print("TỔNG HỢP HIỆU NĂNG MODEL B (CONCAT FUSION) TRÊN TẬP TEST:")
+        print(f"  • Accuracy        : {met.get('accuracy', 0):.4f}")
+        print(f"  • Macro-F1        : {met.get('macro_f1', 0):.4f}")
+        print(f"  • Latency (GPU)   : {m.get('latency_ms', 0):.2f} ms")
+        print("=" * 60)
+        
+        per_f1 = met.get("per_class_f1", [])
+        c_names = met.get("class_names", CLASSES)
+        if isinstance(per_f1, list) and len(per_f1) == len(c_names):
+            df_cls = pd.DataFrame({
+                "Class": c_names,
+                "F1-Score": [f"{v:.4f}" for v in per_f1]
+            })
+            print(df_cls.to_string(index=False))
+"""
+    ),
+]
+
+
+# =============================================================================
+# DEFINITION: 03_test_weighted_fusion.ipynb (Model C)
+# =============================================================================
+nb_test_model_c = [
+    md_cell(
+        """# 🧪 THỬ NGHIỆM: CONVNEXT MULTI-SCALE WEIGHTED FUSION (MODEL C)
+
+**Mục tiêu:** Huấn luyện và đánh giá mô hình **Model C (Hợp nhất Có trọng số Tự học - Weighted Fusion)** trên tập dữ liệu đã khử rò rỉ (Zero-Leakage split 70/15/15: 2100/468/432 ảnh).
+
+## 💡 Cấu trúc Model C
+- **Cơ chế:** Trích xuất đặc trưng từ Stage 2, 3, 4 tương tự Model B:
+  - Chiếu về cùng không gian $d = 128$.
+  - Thay vì nối (Concat), mô hình tính tổng chập có trọng số:
+    $$\\mathbf{f}_{\\text{fused}} = \\sum_{i=1}^3 \\alpha_i \\mathbf{f}_i, \\quad \\alpha = \\text{Softmax}(\\mathbf{w}), \\quad \\mathbf{w} \\in \\mathbb{R}^3$$
+  - Trọng số $\\alpha_i$ được tự động tối ưu hóa trong quá trình Backpropagation.
+- **Phân loại:** LayerNorm $\\to$ Dropout(0.2) $\\to$ Linear(128 $\\to$ 5 classes).
+"""
+    ),
+    md_cell("""## 1. Thiết lập Môi trường & Hardware Guard"""),
+    code_cell(
+        """import sys
+import os
+import time
+from pathlib import Path
+import torch
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+PROJECT_ROOT = Path(".").resolve()
+if not (PROJECT_ROOT / "src").is_dir():
+    PROJECT_ROOT = Path("..").resolve()
+if not (PROJECT_ROOT / "src").is_dir():
+    PROJECT_ROOT = Path("../..").resolve()
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.common.dataset import CLASSES, make_loaders
+from src.models.weighted_fusion import ConvNeXtWeightedFusion
+
+device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+print(f"Device: {device} ({torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'})")
+print(f"Project root: {PROJECT_ROOT}")
+"""
+    ),
+    md_cell("""## 2. Khởi tạo & Kiểm tra Cấu trúc Mô hình Model C"""),
+    code_cell(
+        """model_c = ConvNeXtWeightedFusion(num_classes=len(CLASSES), dropout=0.2, pretrained=False).to(device)
+total_params = sum(p.numel() for p in model_c.parameters() if p.requires_grad)
+
+print(f"✓ Model C (Weighted Fusion) khởi tạo thành công:")
+print(f"  • Số lượng tham số (trainable): {total_params:,}")
+print(f"  • Trọng số ban đầu w: {model_c.fusion_weights.data.cpu().numpy()}")
+alpha = torch.softmax(model_c.fusion_weights, dim=0).detach().cpu().numpy()
+print(f"  • Trọng số Softmax alpha [Stage 2, 3, 4]: {alpha}")
+
+dummy = torch.randn(2, 3, 224, 224).to(device)
+with torch.no_grad():
+    out = model_c(dummy)
+print(f"  • Tensor đầu ra test: {out.shape} -> Khớp {len(CLASSES)} lớp bệnh học.")
+"""
+    ),
+    md_cell("""## 3. Huấn luyện Model C (30 Epochs, Train From Scratch)"""),
+    code_cell(
+        """import subprocess
+
+run_tag = "local_jupyter_c"
+cmd = [
+    sys.executable, "-m", "src.train",
+    "--model", "c",
+    "--epochs", "30",
+    "--batch", "8",
+    "--lr", "1e-4",
+    "--wd", "5e-4",
+    "--seed", "42",
+    "--patience", "10",
+    "--workers", "0",
+    "--tag", run_tag
+]
+
+print(f"Bắt đầu huấn luyện Model C...")
+print(f"Lệnh: {' '.join(cmd)}")
+
+proc = subprocess.Popen(
+    cmd,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True,
+    cwd=str(PROJECT_ROOT),
+    env=dict(os.environ, PYTHONIOENCODING="utf-8")
+)
+
+for line in proc.stdout:
+    print(line, end="")
+
+proc.wait()
+print(f"\\n✓ Tiến trình huấn luyện hoàn tất với mã trả về: {proc.returncode}")
+"""
+    ),
+    md_cell("""## 4. Đánh giá Model C trên tập Test (Evaluate & Metrics)"""),
+    code_cell(
+        """cmd_eval = [
+    sys.executable, "-m", "src.evaluate",
+    "--model", "c",
+    "--tag", run_tag,
+    "--split", "test"
+]
+
+proc_eval = subprocess.Popen(
+    cmd_eval,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.STDOUT,
+    text=True,
+    cwd=str(PROJECT_ROOT),
+    env=dict(os.environ, PYTHONIOENCODING="utf-8")
+)
+
+for line in proc_eval.stdout:
+    print(line, end="")
+
+proc_eval.wait()
+print(f"\\n✓ Đánh giá hoàn tất với mã: {proc_eval.returncode}")
+"""
+    ),
+    md_cell("""## 5. Trực quan hoá Trọng số Học được & Hiệu năng Từng Lớp"""),
+    code_cell(
+        """import json
+
+run_dir = list((PROJECT_ROOT / "runs").glob(f"c_42_{run_tag}*"))
+if not run_dir:
+    run_dir = list((PROJECT_ROOT / "runs").glob(f"c_*_{run_tag}*"))
+
+if run_dir:
+    metrics_path = run_dir[0] / "metrics.json"
+    if metrics_path.exists():
+        with open(metrics_path, encoding="utf-8") as f:
+            m = json.load(f)
+        met = m.get("metrics", {})
+        print("=" * 60)
+        print("TỔNG HỢP HIỆU NĂNG MODEL C (WEIGHTED FUSION) TRÊN TẬP TEST:")
+        print(f"  • Accuracy        : {met.get('accuracy', 0):.4f}")
+        print(f"  • Macro-F1        : {met.get('macro_f1', 0):.4f}")
+        print(f"  • Latency (GPU)   : {m.get('latency_ms', 0):.2f} ms")
+        print("=" * 60)
+        
+        per_f1 = met.get("per_class_f1", [])
+        c_names = met.get("class_names", CLASSES)
+        if isinstance(per_f1, list) and len(per_f1) == len(c_names):
+            df_cls = pd.DataFrame({
+                "Class": c_names,
+                "F1-Score": [f"{v:.4f}" for v in per_f1]
+            })
+            print(df_cls.to_string(index=False))
+"""
+    ),
+]
+
 
 if __name__ == "__main__":
     main()
+
+

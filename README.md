@@ -101,15 +101,19 @@ flowchart LR
 
 ## 📊 Kết quả Thực nghiệm Nổi bật (Clean Split 70/15/15)
 
-Dữ liệu được lọc chống rò rỉ triệt để bằng kiểm tra tương đồng thị giác 6 biến đổi dihedral (Zero-Leakage):
+Dữ liệu được lọc chống rò rỉ triệt để bằng kiểm tra tương đồng thị giác 6 biến đổi dihedral (Zero-Leakage: 2,100 Train / 468 Val / 432 Test):
 
-| Mô hình                           |  Số tham số  |   Val Macro-F1   |     Test Acc     |  Test Macro-F1  |    Myringosclerosis F1    |    Normal F1    |   Latency (GPU)   |
-| ----------------------------------- | :-------------: | :--------------: | :--------------: | :--------------: | :-----------------------: | :--------------: | :---------------: |
-| **ConvNeXt Baseline (A)**     |      27.8M      |      0.9302      |      0.9167      |      0.9121      |          0.8000          |      0.8571      |      8.80 ms      |
-| **5-Fold Baseline (CV)**      |      27.8M      |  0.9463 (mean)  | 0.9100 (pooled) | 0.9096 (pooled) |             -             |        -        |         -         |
-| **SGA-Fusion Cải tiến (D)** | **28.0M** | **0.9388** | **0.9537** | **0.9521** | **0.9412 (+14.1%)** | **0.8780** | **8.35 ms** |
+| Mô hình | Cơ chế đặc trưng | Tham số | Test Acc | Test Macro-F1 | Myringosclerosis F1 (Tổn thương nhỏ) | Latency (GPU) |
+|---|---|:---:|:---:|:---:|:---:|:---:|
+| **ConvNeXt Baseline (A)** | GAP Stage 4 $\to$ Head (Mốc so sánh) | 27.8M | 0.9167 | 0.9121 | 0.8000 | 8.80 ms |
+| **5-Fold Baseline (CV)** | Đánh giá gộp 5 folds theo cụm | 27.8M | 0.9100 | 0.9096 | - | - |
+| **Concat Fusion (B)** | GAP Stage 2,3,4 $\to$ Chiếu 128 $\to$ Nối (384D) | 28.0M | 0.9120 | 0.9079 | 0.8163 | 9.45 ms |
+| **Weighted Fusion (C)** | GAP Stage 2,3,4 $\to$ Trọng số Softmax $\alpha$ tự học | 28.0M | 0.9167 | 0.9122 | 0.8000 | 8.95 ms |
+| **SGA-Fusion Cải tiến (D)** | Spatial Cross-Attention (Stage 4 Query $\times$ 196 vị trí Stage 3) | **28.0M** | **0.9537** | **0.9521** | **0.9412 (+14.1%)** | **8.35 ms** |
 
 > *Ghi chú 5-Fold:* Đánh giá gộp trên 404 cụm độc lập cho Macro-F1 trung bình `0.9081 ± 0.0438` với 95% Cluster Bootstrap CI là `[0.8753, 0.9396]`. Kết quả split 70/15/15 nằm trọn vẹn trong khoảng tin cậy này, chứng minh tính vững chắc của thực nghiệm.
+> *Ý nghĩa học thuật:* Mô hình B (0.9079) và C (0.9122) không vượt được baseline do GAP sớm cào bằng vị trí tổn thương vi mô. Mô hình D giữ lại bản đồ không gian $14 \times 14$ giúp tăng vọt khả năng nhận diện các tổn thương nhỏ (Myringosclerosis đạt 0.9412).
+
 
 ---
 
@@ -157,7 +161,9 @@ notebooks/jupiter/                       # Bộ Notebooks chính huấn luyện 
   ├── 04_evaluate.ipynb                  # Đánh giá checkpoint, xuất ma trận nhầm lẫn & classification report
   ├── 05_compare_runs.ipynb              # Tổng hợp bảng so sánh benchmark giữa các run
   └── test/
-      └── 01_test_spatial_attention_fusion.ipynb # Thử nghiệm & so sánh mô hình cải tiến Model D (SGA-Fusion)
+      ├── 01_test_spatial_attention_fusion.ipynb # Thử nghiệm & so sánh mô hình cải tiến Model D (SGA-Fusion)
+      ├── 02_test_concat_fusion.ipynb            # Huấn luyện và đánh giá Model B (Concat Fusion)
+      └── 03_test_weighted_fusion.ipynb          # Huấn luyện và đánh giá Model C (Weighted Fusion)
 src/
   ├── common/                            # dataset.py, transforms.py, metrics.py
   ├── models/                            # baseline.py (A), concat_fusion.py (B), weighted_fusion.py (C), attention_fusion.py (D)

@@ -56,3 +56,4 @@ Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ
 
 - Mô hình mới chỉ được xác thực chéo (5-fold Cross-Validation) nội bộ trên dữ liệu Kaggle đã được khử rò rỉ.
 - Chưa có thử nghiệm ngoại kiểm tiền cứu (Prospective External Clinical Validation) trực tiếp tại bệnh viện với luồng video nội soi thực tế theo thời gian thực từ các dòng máy soi khác nhau (Karl Storz, Olympus, máy soi cầm tay di động).
+
