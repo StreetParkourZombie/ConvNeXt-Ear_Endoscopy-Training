@@ -6,6 +6,7 @@ Thuộc học phần **IT252DLNA — Học sâu và ứng dụng** (Chương tr�
 ---
 
 ## 🎯 Mục tiêu & Câu hỏi nghiên cứu (RQ)
+
 - **Câu hỏi:** Hợp nhất đặc trưng nông (shallow details) và sâu (deep semantics) có giúp mô hình phân biệt tốt hơn các tổn thương nhỏ trên màng nhĩ hay không?
 - **Đóng góp kiến trúc:**
   - **Model A (Baseline):** ConvNeXt-Tiny tiêu chuẩn (GAP $\to$ Classifier).
@@ -20,6 +21,7 @@ Thuộc học phần **IT252DLNA — Học sâu và ứng dụng** (Chương tr�
 Dưới đây là sơ đồ chi tiết từ cấu trúc **ConvNeXt Block** nội tại đến 4 chiến lược phân loại và hợp nhất đặc trưng (**A, B, C, D**):
 
 ### 1. Kiến trúc Vi mô: ConvNeXt Block & Stem Cell
+
 Mỗi block trong backbone ConvNeXt-Tiny được chuẩn hóa theo phong cách kiến trúc hiện đại (7×7 Depthwise Conv, inverted bottleneck tỉ lệ 4, GELU và LayerNorm):
 
 ```mermaid
@@ -43,7 +45,7 @@ flowchart TD
 ```mermaid
 flowchart LR
     Img["Ảnh nội soi tai (224×224×3)"] --> Stem["Stem (Conv 4×4, stride 4)\n56×56 × 96"]
-    
+  
     subgraph Backbone["ConvNeXt-Tiny Backbone"]
         Stem --> S1["Stage 1 (3 blocks)\n56×56 × 96"]
         S1 --> S2["Stage 2 (3 blocks)\n28×28 × 192"]
@@ -80,10 +82,10 @@ flowchart LR
     subgraph ModelD["Model D: SGA-Fusion (Cải tiến Độc lập)"]
         S4 ==>|"GAP + LN + Linear"| Q["Query Ngữ nghĩa Toàn cục (Deep)\nQ: 1 × 128"]
         S3 ==>|"Conv 1×1 + BN (Giữ 14×14)"| KV["Bản đồ Không gian Nông (Shallow)\nKeys / Values: 196 × 128"]
-        
+      
         Q & KV --> CrossAttn["Spatial Cross-Attention\nSoftmax(Q · K^T / √d) · V\n(Tập trung vùng tổn thương màng nhĩ vi mô)"]
         CrossAttn --> AttnOut["Attended Vector (128D)"]
-        
+      
         Q --> GateAdd((+))
         AttnOut -->|"Nhân Gate σ(α)"| GateAdd
         GateAdd --> HeadD["LayerNorm + Dropout(0.2) + Linear(128 → 5)"]
@@ -101,10 +103,10 @@ flowchart LR
 
 Dữ liệu được lọc chống rò rỉ triệt để bằng kiểm tra tương đồng thị giác 6 biến đổi dihedral (Zero-Leakage):
 
-| Mô hình | Số tham số | Val Macro-F1 | Test Acc | Test Macro-F1 | Myringosclerosis F1 | Normal F1 | Latency (GPU) |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **ConvNeXt Baseline (A)** | 27.8M | 0.9302 | 0.9167 | 0.9121 | 0.8000 | 0.8571 | 8.80 ms |
-| **5-Fold Baseline (CV)** | 27.8M | 0.9463 (mean) | 0.9100 (pooled)| 0.9096 (pooled)| - | - | - |
+| Mô hình                           |  Số tham số  |   Val Macro-F1   |     Test Acc     |  Test Macro-F1  |    Myringosclerosis F1    |    Normal F1    |   Latency (GPU)   |
+| ----------------------------------- | :-------------: | :--------------: | :--------------: | :--------------: | :-----------------------: | :--------------: | :---------------: |
+| **ConvNeXt Baseline (A)**     |      27.8M      |      0.9302      |      0.9167      |      0.9121      |          0.8000          |      0.8571      |      8.80 ms      |
+| **5-Fold Baseline (CV)**      |      27.8M      |  0.9463 (mean)  | 0.9100 (pooled) | 0.9096 (pooled) |             -             |        -        |         -         |
 | **SGA-Fusion Cải tiến (D)** | **28.0M** | **0.9388** | **0.9537** | **0.9521** | **0.9412 (+14.1%)** | **0.8780** | **8.35 ms** |
 
 > *Ghi chú 5-Fold:* Đánh giá gộp trên 404 cụm độc lập cho Macro-F1 trung bình `0.9081 ± 0.0438` với 95% Cluster Bootstrap CI là `[0.8753, 0.9396]`. Kết quả split 70/15/15 nằm trọn vẹn trong khoảng tin cậy này, chứng minh tính vững chắc của thực nghiệm.
