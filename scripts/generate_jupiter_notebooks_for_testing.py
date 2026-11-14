@@ -2,6 +2,7 @@
 
 Bao gồm:
   - 01_b_kfold_split_and_audit.ipynb: Tạo và kiểm định 5-fold cross-validation chống rò rỉ (dihedral group k-fold).
+  - notebooks/jupiter/test/04_demo_inference_visualization.ipynb: Kiểm tra notebook inference upload ảnh và attention visualization.
 
 Flow chính (00 -> 05) được sinh bởi scripts/generate_jupiter_notebooks.py.
 
@@ -245,6 +246,18 @@ def main():
     with open(out_file_c, "w", encoding="utf-8") as f:
         json.dump(create_nb(nb_test_model_c), f, indent=1, ensure_ascii=False)
     print(f"✓ Đã sinh notebook test: {out_file_c}")
+
+    # 4. Validate and include the user-upload inference demo in test notebooks.
+    demo_file = test_dir / "04_demo_inference_visualization.ipynb"
+    if not demo_file.exists():
+        raise FileNotFoundError(f"Inference demo notebook not found: {demo_file}")
+    with open(demo_file, "r", encoding="utf-8") as f:
+        demo_notebook = json.load(f)
+    if demo_notebook.get("nbformat") != 4 or not demo_notebook.get("cells"):
+        raise ValueError(f"Invalid notebook structure: {demo_file}")
+    with open(demo_file, "w", encoding="utf-8") as f:
+        json.dump(demo_notebook, f, indent=1, ensure_ascii=False)
+    print(f"✓ Đã kiểm tra notebook test: {demo_file}")
 
 
 
