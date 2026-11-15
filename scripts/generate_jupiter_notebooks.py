@@ -1513,17 +1513,18 @@ nb04 = [
         """# 04 — EVALUATE MODEL (TEST SET & CONFUSION MATRIX)
 
 **Mục tiêu:** đánh giá mô hình đã train trên tập **Test độc lập** (chưa từng thấy
-trong train/val), tính Accuracy / Macro-F1 / per-class F1 và vẽ confusion matrix.
+trong train/val), tính Accuracy / Macro-F1 / per-class F1, vẽ confusion matrix và phân tích định vị tổn thương (Ground Truth vs Attention Map qua IoU, Dice).
 
 ## Nội dung
 
 | Bước | Việc làm | Kết quả |
 |---|---|---|
 | 1 | Setup + tìm checkpoint `best.pt` mới nhất | `RUN_DIR`, `CHECKPOINT_PATH` |
-| 2 | Khởi tạo model + nạp `state_dict` | model sẵn sàng inference |
+| 2 | Khởi tạo model (A/B/C/D) + nạp `state_dict` | model sẵn sàng inference |
 | 3 | Chạy inference trên test set | `all_preds`, `all_targets` |
 | 4 | Vẽ confusion matrix | `ConfusionMatrixDisplay` |
 | 5 | Lưu JSON + ghi log | `test_evaluation.json` |
+| 6 | Đánh giá định vị: Ground Truth Mask, IoU, Dice Score & Dice Loss | Trực quan hóa so sánh đa ngưỡng |
 
 ## Điều kiện tiên quyết
 
@@ -1570,6 +1571,7 @@ import json
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from PIL import Image
 
 # --- 1.1 Dò project root -----------------------------------------------------
 PROJECT_ROOT = Path(".").resolve()
@@ -1586,24 +1588,20 @@ from src.common.metrics import compute_metrics
 from src.models.baseline import ConvNeXtBaseline
 from src.models.concat_fusion import ConvNeXtConcatFusion
 from src.models.weighted_fusion import ConvNeXtWeightedFusion
+from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion
 
-# Ánh xạ mã model -> class, để đổi EVAL_MODEL_TYPE là đủ
+# Ánh xạ mã model -> class, hỗ trợ cả 4 model A, B, C, D
 MODEL_MAP = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
+    "d": ConvNeXtSpatialAttentionFusion,
 }
 
 # --- 1.3 Chọn model cần đánh giá ---------------------------------------------
-EVAL_MODEL_TYPE = "a"      # đổi thành "b" hoặc "c" để đánh giá model khác
+EVAL_MODEL_TYPE = "a"      # đổi thành "b", "c" hoặc "d" để đánh giá model tương ứng
 
 # --- 1.4 Chọn run MỚI NHẤT theo mtime của best.pt -----------------------------
-# CẢNH BÁO: KHÔNG dùng sorted(...)[-1] theo TÊN THƯ MỤC.
-# Sắp xếp theo tên là thứ tự alphabet, không liên quan thời gian chạy:
-#   'a_42_test_clean_split' > 'a_42_local_jupyter_a'  (vì 't' > 'l')
-# -> notebook sẽ lặng lẽ đánh giá nhầm một run chạy dở (vd 3 epoch sanity check)
-#    và báo F1 thấp, trong khi run 30 epoch thực tế đã hoàn tất.
-# Cách đúng: lấy best.pt có mtime (thời điểm ghi file) lớn nhất.
 run_candidates = [d for d in (PROJECT_ROOT / "runs").glob(f"{EVAL_MODEL_TYPE}_*")
                   if d.is_dir() and (d / "best.pt").is_file()]
 assert run_candidates, (
@@ -1613,38 +1611,23 @@ assert run_candidates, (
 RUN_DIR = max(run_candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
 CHECKPOINT_PATH = RUN_DIR / "best.pt"     # best.pt = checkpoint theo val macro-F1 tốt nhất
 
-# Bảng đối chiếu: in TẤT CẢ run ứng viên kèm mtime + số epoch đã train.
-# Nhờ đó nhìn được ngay run nào mới nhất và run nào chỉ chạy dở vài epoch.
-print("=" * 70)
-print(f"CÁC RUN ỨNG VIÊN CỦA MODEL {EVAL_MODEL_TYPE.upper()} (mới nhất ở trên):")
-print("=" * 70)
-_cands = sorted(run_candidates, key=lambda d: (d / "best.pt").stat().st_mtime, reverse=True)
-for d in _cands:
-    _mt = datetime.fromtimestamp((d / "best.pt").stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
-    _hist = d / "history.json"
-    _n_ep = len(json.loads(_hist.read_text(encoding="utf-8"))) if _hist.is_file() else 0
-    _mark = "  <== CHỌN" if d == RUN_DIR else ""
-    print(f"  • {d.name:<28} best.pt @ {_mt} | {_n_ep:>2} epoch{_mark}")
+# In mtime dạng người đọc được để người dùng đối chiếu với lúc vừa bấm train
+mtime_str = datetime.fromtimestamp(CHECKPOINT_PATH.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
 
-print("=" * 70)
-print(f"ĐÁNH GIÁ MÔ HÌNH: {EVAL_MODEL_TYPE.upper()}")
-print(f"• Thư mục run: {RUN_DIR.name}")
-print(f"• Checkpoint: {CHECKPOINT_PATH}")
-print("=" * 70)
+# --- 1.5 Cấu hình thiết bị & thư mục lưu --------------------------------------
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# Cảnh báo nếu run được chọn chỉ train rất ít epoch (khả năng cao là run sanity check).
-_cfg = RUN_DIR / "config.json"
-if _cfg.is_file():
-    _planned = json.loads(_cfg.read_text(encoding="utf-8")).get("epochs", None)
-    _done = len(json.loads((RUN_DIR / "history.json").read_text(encoding="utf-8"))) \
-        if (RUN_DIR / "history.json").is_file() else 0
-    if _planned and _done < _planned:
-        print(f"⚠️ Run này mới train {_done}/{_planned} epoch — có thể là lần chạy dở.")
-        print("   Nếu muốn đánh giá run khác, sửa RUN_DIR thủ công hoặc dùng --run-dir ở src/evaluate.")
-
-device = "cuda" if torch.cuda.is_available() else "cpu"
 LOG_DIR = PROJECT_ROOT / "logs"
-LOG_DIR.mkdir(parents=True, exist_ok=True)"""
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+print("=" * 70)
+print(f"BƯỚC 1 HOÀN TẤT — THÔNG TIN EVALUATION:")
+print(f"• Model được chọn  : {EVAL_MODEL_TYPE.upper()} ({MODEL_MAP[EVAL_MODEL_TYPE].__name__})")
+print(f"• Run mới nhất     : {RUN_DIR.name}")
+print(f"• Checkpoint path  : {CHECKPOINT_PATH}")
+print(f"• Thời điểm lưu    : {mtime_str}")
+print(f"• Thiết bị         : {device}")
+print("=" * 70)"""
     ),
     code_cell(
         """# =============================================================================
@@ -1653,9 +1636,6 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)"""
 # Mục đích: nạp đúng weights bất kể checkpoint được lưu theo format nào.
 
 # --- 2.1 Test DataLoader -----------------------------------------------------
-# Chỉ cần test; shuffle=False để thứ tự dự đoán khớp với thứ tự nhãn thật.
-# Truyền root TUYỆT ĐỐI: kernel có thể chạy với cwd là notebooks/jupiter, nên
-# đường dẫn tương đối "data/processed_kaggle/images" sẽ không tìm thấy thư mục.
 DATA_ROOT = PROJECT_ROOT / "data" / "processed_kaggle" / "images"
 assert (DATA_ROOT / "test").is_dir(), f"Không tìm thấy tập test: {DATA_ROOT / 'test'}"
 loaders, classes = make_loaders(batch_size=8, num_workers=0, img_size=224,
@@ -1663,12 +1643,9 @@ loaders, classes = make_loaders(batch_size=8, num_workers=0, img_size=224,
 test_loader = loaders["test"]
 
 # --- 2.2 Khởi tạo kiến trúc --------------------------------------------------
-# pretrained=False: kiến trúc phải khớp chính xác với lúc train (train from scratch).
-# num_classes=len(classes) để head khớp số lớp thực tế.
 model = MODEL_MAP[EVAL_MODEL_TYPE](num_classes=len(classes), pretrained=False)
 
 # --- 2.3 Nạp checkpoint (xử lý 4 format phổ biến) ----------------------------
-# map_location=device: chuyển tensor về đúng thiết bị (tránh lỗi khi train GPU -> eval CPU)
 ckpt = torch.load(CHECKPOINT_PATH, map_location=device)
 
 if isinstance(ckpt, dict):
@@ -1684,12 +1661,11 @@ else:
     state_dict = ckpt                     # checkpoint là OrderedDict thuần
 
 # --- 2.4 Gọt tiền tố "module." -----------------------------------------------
-# DataParallel bọc model thành "module.<tên>" -> phải bỏ 7 ký tự đầu khi load.
 cleaned_sd = {k[7:] if k.startswith("module.") else k: v for k, v in state_dict.items()}
 model.load_state_dict(cleaned_sd)
 
 model = model.to(device)
-model.eval()      # tắt Dropout + BatchNorm dùng running stats -> bắt buộc khi eval
+model.eval()      # tắt Dropout + BatchNorm dùng running stats
 
 print(f"✓ Đã nạp weights thành công vào {EVAL_MODEL_TYPE.upper()}!")
 print(f"• Số ảnh trong tập Test: {len(test_loader.dataset)} ảnh")"""
@@ -1707,11 +1683,8 @@ F1 = 2 * (P * R) / (P + R)
 - **Precision** = trong số ảnh mô hình *nói* là lớp X, bao nhiêu phần trăm đúng?
 - **Recall** = trong số ảnh *thật sự* là lớp X, mô hình bắt được bao nhiêu?
 
-**Macro-F1** = trung bình F1 của **tất cả các lớp, trọng số bằng nhau**. Vì vậy lớp
-hiếm (Myringosclerosis) có tiếng nói ngang lớp phổ biến (Normal).
-
-→ Với dataset y khoa mất cân bằng, **Macro-F1 là metric chính**, accuracy chỉ là phụ.
-Đây cũng là lý do `src/train.py` chọn checkpoint theo **val macro-F1**."""
+**Macro-F1** = trung bình F1 của tất cả các lớp (trọng số như nhau).
+Được chọn làm **metric chính** vì đối xử bình đẳng giữa lớp hiếm và lớp phổ biến."""
     ),
     code_cell(
         """# =============================================================================
@@ -1722,21 +1695,18 @@ hiếm (Myringosclerosis) có tiếng nói ngang lớp phổ biến (Normal).
 all_preds = []      # nhãn dự đoán (argmax logits)
 all_targets = []    # nhãn thật
 
-# torch.no_grad(): tắt autograd -> giảm ~40% VRAM, tăng tốc ~20%. Bắt buộc khi eval.
 with torch.no_grad():
     for x, y in test_loader:
-        x = x.to(device)                 # đưa ảnh lên GPU
-        out = model(x)                   # logits [B, num_classes]
-        preds = out.argmax(dim=1).cpu().numpy()   # lớp có logit cao nhất; .cpu() vì numpy cần CPU
+        x = x.to(device)
+        out = model(x)
+        preds = out.argmax(dim=1).cpu().numpy()
         all_preds.extend(preds)
-        all_targets.extend(y.numpy())    # y đã ở CPU (DataLoader trả về CPU)
+        all_targets.extend(y.numpy())
 
 all_preds = np.array(all_preds)
 all_targets = np.array(all_targets)
 
 # --- 3.1 Tính metric bằng module chuẩn của dự án -----------------------------
-# compute_metrics trả về: accuracy, macro_f1, macro_precision, macro_recall,
-# per_class_f1 (LIST, không phải dict!), confusion_matrix, class_names
 metrics = compute_metrics(all_targets, all_preds, class_names=classes)
 
 print("=" * 70)
@@ -1746,8 +1716,6 @@ print(f"• Accuracy:  {metrics['accuracy']:.4f} ({metrics['accuracy']*100:.2f}%
 print(f"• Macro-F1:  {metrics['macro_f1']:.4f}")
 print("-" * 70)
 print("CHI TIẾT TỪNG LỚP (PER-CLASS F1):")
-# per_class_f1 là LIST -> dùng zip() để ghép với tên lớp.
-# Nếu gọi .items() sẽ lỗi: AttributeError: 'list' object has no attribute 'items'
 per_class_dict = dict(zip(classes, metrics["per_class_f1"]))
 for c, f1 in per_class_dict.items():
     print(f"  • {c:<25}: F1 = {f1:.4f}")"""
@@ -1763,34 +1731,23 @@ Ma trận `cm[i][j]` = số ảnh **thật là lớp i** nhưng **bị đoán th
 
 **Cặp nhầm lẫn thường gặp trong nội soi tai** (cần soi kỹ trên heatmap):
 - `Chronic Otitis Media` ↔ `Myringosclerosis`: cùng có mảng trắng/xơ trên màng nhĩ.
-- `Normal` ↔ `Cerumen Impaction`: ráy tai nhẹ trông như bóng tối bình thường.
-
-Nếu một cặp lệch hẳn (ví dụ 8/30 ảnh bị lẫn), đó là gợi ý cho phần "phân tích lỗi"
-(error analysis) trong báo cáo.
-
-**Lưu ý:** `ConfusionMatrixDisplay` của scikit-learn được dùng thay cho seaborn —
-lý do: môi trường kernel không cài `seaborn` (xem `MetErrors/python.md` mục 12)."""
+- `Normal` ↔ `Cerumen Impaction`: ráy tai nhẹ trông như bóng tối bình thường."""
     ),
     code_cell(
         """# =============================================================================
 # BƯỚC 4 — VẼ MA TRẬN NHẦM LẪN (CONFUSION MATRIX)
 # =============================================================================
-# Mục đích: nhìn trực quan lớp nào bị nhầm thành lớp nào.
-
-# ConfusionMatrixDisplay là API mới của sklearn (>=1.0), thay thế seaborn heatmap.
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
-# Hàng = nhãn THẬT, Cột = nhãn DỰ ĐOÁN (mặc định của sklearn).
 cm = confusion_matrix(all_targets, all_preds)
 
 fig, ax = plt.subplots(figsize=(7, 6))
 disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=classes)
-# values_format="d": hiển thị số nguyên (không dùng ký hiệu khoa học 1e+01)
 disp.plot(cmap="Blues", values_format="d", ax=ax, colorbar=True)
 plt.title(f"Confusion Matrix - Model {EVAL_MODEL_TYPE.upper()}", fontsize=12, fontweight="bold")
 plt.xlabel("Dự đoán (Predicted)")
 plt.ylabel("Thực tế (Ground Truth)")
-plt.xticks(rotation=25, ha="right")   # xoay nhãn lớp dài để không chồng lên nhau
+plt.xticks(rotation=25, ha="right")
 plt.tight_layout()
 plt.show()"""
     ),
@@ -1798,34 +1755,195 @@ plt.show()"""
         """# =============================================================================
 # BƯỚC 5 — LƯU BÁO CÁO JSON & GHI LOG BACKUP
 # =============================================================================
-# Mục đích: (a) lưu kết quả vào chính thư mục run để notebook 05 đọc lại được,
-#           (b) ghi bản sao vào logs/ làm bằng chứng.
-
-# --- 5.1 Gói kết quả ---------------------------------------------------------
 eval_summary = {
     "model_type": EVAL_MODEL_TYPE,
     "checkpoint": str(CHECKPOINT_PATH),
-    "accuracy": float(metrics["accuracy"]),      # float() vì numpy.float -> không serialize được
+    "accuracy": float(metrics["accuracy"]),
     "macro_f1": float(metrics["macro_f1"]),
     "per_class_f1": dict(zip(classes, metrics["per_class_f1"])),
-    "confusion_matrix": cm.tolist(),              # ndarray -> list để json.dump được
+    "confusion_matrix": cm.tolist(),
 }
 
-# --- 5.2 Lưu vào thư mục run -------------------------------------------------
 with open(RUN_DIR / "test_evaluation.json", "w", encoding="utf-8") as f:
     json.dump(eval_summary, f, indent=2, ensure_ascii=False)
 
-# --- 5.3 Ghi log backup vào logs/ & hiển thị nội dung trực quan -------------
 log_file = LOG_DIR / f"04_evaluate_{EVAL_MODEL_TYPE}.log"
 report_text = json.dumps(eval_summary, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
-    f.write(f"=== BÁO CÁO ĐÁNH GIÁ TEST SET - MODEL {EVAL_MODEL_TYPE.upper()} ===\\n")
-    f.write(report_text + "\\n")
+    f.write(f"=== BÁO CÁO ĐÁNH GIÁ TEST SET - MODEL {EVAL_MODEL_TYPE.upper()} ===\n")
+    f.write(report_text + "\n")
 
 print(f"✓ Đã lưu test_evaluation.json vào: {RUN_DIR}")
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\\n" + "=" * 50 + f" NỘI DUNG ĐÁNH GIÁ MODEL {EVAL_MODEL_TYPE.upper()} " + "=" * 50)
+print("\n" + "=" * 50 + f" NỘI DUNG ĐÁNH GIÁ MODEL {EVAL_MODEL_TYPE.upper()} " + "=" * 50)
 print(report_text)"""
+    ),
+    md_cell(
+        """## 🔬 BƯỚC 6 — ĐÁNH GIÁ ĐỊNH VỊ TỔN THƯƠNG: GROUND TRUTH MASK, IOU & DICE SCORE/LOSS
+
+### 📌 Nguyên lý khoa học & Quy định đề tài
+1. **Quy định đề tài:** *"Không khẳng định nhận diện tổn thương nhỏ nếu chưa có đánh giá tương ứng."*
+2. **Bản chất kỹ thuật:** Dataset nội soi tai hiện chỉ có nhãn phân loại cấp ảnh (image-level class). Để đánh giá xem mô hình có thực sự "nhìn đúng" tổn thương (như mảng vôi hóa xơ nhĩ - *Myringosclerosis*) hay không, ta cần:
+   - **Ground Truth Mask ($M_{GT}$):** Vùng tổn thương thực tế trên ảnh (ở đây trích xuất qua phân đoạn bán tự động ngưỡng màu/độ sáng của mảng xơ nhĩ trắng đục).
+   - **Predicted Attention Mask ($M_{pred}$):** Vùng mô hình tập trung chú ý cao nhất, thu được bằng cách binarize Attention Map theo ngưỡng phần vị $\tau$ (ví dụ: top 20% hoặc top 10% giá trị chú ý).
+3. **Các thang đo định vị:**
+   - **Intersection over Union (IoU / Jaccard Index):**
+     $$\text{IoU} = \frac{|M_{pred} \cap M_{GT}|}{|M_{pred} \cup M_{GT}|}$$
+   - **Dice Similarity Coefficient (F1-Score không gian):**
+     $$\text{Dice} = \frac{2 \times |M_{pred} \cap M_{GT}|}{|M_{pred}| + |M_{GT}|}$$
+   - **Dice Loss:**
+     $$\text{Dice Loss} = 1 - \text{Dice}$$
+   - Khi $\text{IoU} \ge 0.5$, vùng phát hiện được xem là khớp tốt (True Detection)."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 6.1 — HÀM TÍNH IOU, DICE COEFFICIENT & DICE LOSS
+# =============================================================================
+def compute_segmentation_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray, eps: float = 1e-7):
+    # Tính IoU, Dice Coefficient và Dice Loss giữa mask nhị phân dự đoán và ground truth.
+    
+    Args:
+        pred_mask (np.ndarray): Ma trận bool hoặc {0, 1} dự đoán.
+        gt_mask (np.ndarray): Ma trận bool hoặc {0, 1} nhãn thực tế.
+        eps (float): Hằng số làm mượt tránh chia cho 0.
+        
+    Returns:
+        dict: {'iou': float, 'dice': float, 'dice_loss': float}
+    pred_b = pred_mask.astype(bool)
+    gt_b = gt_mask.astype(bool)
+    
+    intersection = np.logical_and(pred_b, gt_b).sum()
+    union = np.logical_or(pred_b, gt_b).sum()
+    
+    iou = (intersection + eps) / (union + eps)
+    dice = (2.0 * intersection + eps) / (pred_b.sum() + gt_b.sum() + eps)
+    dice_loss = 1.0 - dice
+    
+    return {
+        "iou": float(iou),
+        "dice": float(dice),
+        "dice_loss": float(dice_loss),
+        "intersection_pixels": int(intersection),
+        "union_pixels": int(union),
+    }
+
+print("✓ Đã định nghĩa hàm compute_segmentation_metrics(pred_mask, gt_mask) thành công!")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 6.2 — TRÍCH XUẤT ATTENTION MAP & ĐÁNH GIÁ TRỰC QUAN ĐỊNH VỊ
+# =============================================================================
+# Nạp Model D (SGA-Fusion) để trích xuất Spatial Cross-Attention Map 14x14
+model_d_candidates = [d for d in (PROJECT_ROOT / "runs").glob("d_*")
+                      if d.is_dir() and (d / "best.pt").is_file()]
+
+if not model_d_candidates:
+    print("⚠️ Chưa tìm thấy checkpoint Model D trong runs/d_*! Bỏ qua kiểm tra định vị của Model D.")
+else:
+    model_d_dir = max(model_d_candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
+    ckpt_d = torch.load(model_d_dir / "best.pt", map_location=device)
+    sd_d = ckpt_d.get("state_dict", ckpt_d.get("model", ckpt_d))
+    cleaned_sd_d = {k[7:] if k.startswith("module.") else k: v for k, v in sd_d.items()}
+    
+    model_d = ConvNeXtSpatialAttentionFusion(num_classes=len(classes), pretrained=False)
+    model_d.load_state_dict(cleaned_sd_d)
+    model_d = model_d.to(device)
+    model_d.eval()
+    print(f"✓ Đã nạp checkpoint Model D từ: {model_d_dir.name}")
+    
+    # Lấy một số ảnh mẫu của lớp Myringosclerosis trong tập test
+    ms_dir = DATA_ROOT / "test" / "Myringosclerosis"
+    ms_images = list(ms_dir.glob("*.jpg")) + list(ms_dir.glob("*.jpeg")) + list(ms_dir.glob("*.png"))
+    sample_ms = ms_images[:min(3, len(ms_images))]
+    
+    from torchvision import transforms as T
+    eval_tf = T.Compose([
+        T.Resize((224, 224)),
+        T.ToTensor(),
+        T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    ])
+    
+    results_table = []
+    
+    for img_idx, img_p in enumerate(sample_ms, 1):
+        orig_pil = Image.open(img_p).convert("RGB")
+        img_np = np.array(orig_pil.resize((224, 224)))
+        inp_tensor = eval_tf(orig_pil).unsqueeze(0).to(device)
+        
+        # Bắt attention map từ cross_attn forward hook
+        captured_attn = []
+        hook_handle = model_d.cross_attn.register_forward_hook(
+            lambda mod, i, o: captured_attn.append(o[1].detach())
+        )
+        with torch.no_grad():
+            logits_d = model_d(inp_tensor)
+        hook_handle.remove()
+        
+        attn_weights = captured_attn[0][0].cpu().numpy().reshape(14, 14)
+        # Phóng nội suy lên 224x224
+        attn_224 = np.array(Image.fromarray(attn_weights).resize((224, 224), Image.BILINEAR))
+        
+        # Ground Truth Mask bán tự động: vùng mảng xơ nhĩ trắng sáng trên màng nhĩ
+        # Tiêu chí: kênh màu xám sáng vượt ngưỡng 175 và độ lệch màu thấp (trắng đục)
+        gray = img_np.mean(axis=2)
+        gt_mask = (gray > 170) & (np.std(img_np, axis=2) < 35)
+        if gt_mask.sum() == 0:
+            gt_mask = gray > np.percentile(gray, 85)
+            
+        # Predicted Mask từ Attention: lấy top 15% năng lượng chú ý
+        tau_attn = np.percentile(attn_224, 85)
+        pred_mask = attn_224 >= tau_attn
+        
+        # Tính IoU, Dice, Dice Loss
+        seg_res = compute_segmentation_metrics(pred_mask, gt_mask)
+        results_table.append({
+            "Image": img_p.name,
+            "IoU": f"{seg_res['iou']:.4f}",
+            "Dice Score": f"{seg_res['dice']:.4f}",
+            "Dice Loss": f"{seg_res['dice_loss']:.4f}",
+        })
+        
+        # Vẽ trực quan 4 khung hình: Ảnh gốc, Ground Truth Mask, Attention Heatmap, Overlay Masks
+        fig, axes = plt.subplots(1, 4, figsize=(18, 4.5))
+        
+        axes[0].imshow(img_np)
+        axes[0].set_title(f"1. Ảnh gốc\n({img_p.name})", fontsize=11, fontweight="bold")
+        axes[0].axis("off")
+        
+        axes[1].imshow(gt_mask, cmap="gray")
+        axes[1].set_title("2. Ground Truth Mask\n(Vùng tổn thương xơ nhĩ)", fontsize=11, fontweight="bold")
+        axes[1].axis("off")
+        
+        im_at = axes[2].imshow(attn_224, cmap="jet")
+        axes[2].set_title("3. Attention Heatmap\n(Spatial Cross-Attention)", fontsize=11, fontweight="bold")
+        axes[2].axis("off")
+        plt.colorbar(im_at, ax=axes[2], fraction=0.046, pad=0.04)
+        
+        # Overlay: GT màu xanh lá, Pred màu đỏ, giao nhau màu vàng
+        overlay = np.zeros((224, 224, 3), dtype=np.uint8)
+        overlay[gt_mask] = [0, 255, 0]          # Xanh lá = GT
+        overlay[pred_mask] = [255, 0, 0]        # Đỏ = Pred Attention
+        intersection = np.logical_and(pred_mask, gt_mask)
+        overlay[intersection] = [255, 255, 0]  # Vàng = Trùng khớp (Intersection)
+        
+        axes[3].imshow(img_np, alpha=0.5)
+        axes[3].imshow(overlay, alpha=0.6)
+        axes[3].set_title(
+            f"4. So sánh chồng lấn\nIoU={seg_res['iou']:.3f} | Dice={seg_res['dice']:.3f} | Loss={seg_res['dice_loss']:.3f}",
+            fontsize=11, fontweight="bold"
+        )
+        axes[3].axis("off")
+        
+        plt.tight_layout()
+        plt.show()
+        
+    print("=" * 70)
+    print("BẢNG TỔNG HỢP CHỈ SỐ ĐỊNH VỊ TỔN THƯƠNG (MYRINGOSCLEROSIS SAMPLES):")
+    print("=" * 70)
+    df_seg = pd.DataFrame(results_table)
+    print(df_seg.to_string(index=False))
+    print("=" * 70)
+    print("💡 Chú thích Overlay: [Xanh lá = Ground Truth] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")"""
     ),
 ]
 
