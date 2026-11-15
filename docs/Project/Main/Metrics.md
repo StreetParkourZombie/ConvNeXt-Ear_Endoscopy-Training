@@ -1,5 +1,8 @@
 # METRICS - KET QUA THUC NGHIEM A/B/C
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cap nhat:** 2026-11-12
 **Trang thai:** Chua co ket qua train/evaluate hop le. Moi ket qua sinh tu split CU (con leak) da bi vo hieu.
 
@@ -72,3 +75,17 @@ python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggl
 python -m src.train --data-root data/processed_kaggle_v2/images --model baseline --seed 42
 python -m src.evaluate --data-root data/processed_kaggle_v2/images --model baseline --run-dir runs/a_42
 ```
+
+
+## Cập nhật kết quả chạy (2026-11-14)
+
+Các artifacts hiện tại xác nhận split `data/processed_kaggle/images`: 2.100 train / 468 validation / 432 test. Điều này thay thế split v2 288/62/62 nêu ở phần lịch sử phía trên. Nguồn: `logs/01_preprocessing_and_split.log`, `runs/{a,b,c,d}_*/config.json` và `metrics.json`.
+
+| Model | Params | Test accuracy | Test macro-F1 | Myringosclerosis F1 | Latency artifact |
+|---|---:|---:|---:|---:|---:|
+| A | 27,823,973 | 0.9167 | 0.9121 | 0.8000 | 7.79 ms |
+| B | 28,008,229 | 0.9120 | 0.9079 | 0.8163 | 33.73 ms |
+| C | 28,006,952 | 0.9167 | 0.9122 | 0.8000 | 37.59 ms |
+| D (spatial cross-attention) | 28,035,046 | 0.9537 | 0.9521 | 0.9412 | 10.03 ms |
+
+Latency phụ thuộc thiết bị và protocol; không so trực tiếp nếu môi trường đo khác. Kết quả là phân loại ảnh mức lớp, không phải bằng chứng định vị tổn thương. Dataset không có bbox/mask; attention map trong `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` chỉ trực quan hóa trọng số chú ý, chưa được xác thực localization. Bootstrap CI, multi-seed, external validation và localization evaluation vẫn cần làm.

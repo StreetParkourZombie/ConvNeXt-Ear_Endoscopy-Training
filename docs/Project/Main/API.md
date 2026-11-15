@@ -1,5 +1,8 @@
 # 📚 API REFERENCE — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12 00:10 GMT+7
 
 Không có HTTP API. "API" ở đây là **giao diện dòng lệnh** + module public của pipeline.
@@ -30,7 +33,7 @@ python scripts/prepare_data_kaggle.py [--threshold 6.0] [--data-root <RAW>] [--o
 | `<out>/splits.csv` | `split,class,file,orig_file,group,group_size` |
 | `<out>/prepare_report.md` | báo cáo số liệu |
 
-Kết quả chuẩn hiện tại (`data/processed_kaggle_v2`): **288 train / 62 val / 62 test**, 412 ảnh.
+Snapshot lịch sử: `data/processed_kaggle_v2` từng ghi 288/62/62. Run đã xác minh hiện dùng `data/processed_kaggle/images` với 2.100/468/432; xem cập nhật cuối tài liệu.
 
 > `splits.csv` cột `group` là root Union-Find; **còn nợ** thêm cột `dihedral_cluster` để truy vết cụm 6 biến đổi.
 
@@ -65,7 +68,7 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 | `--tag` | "" | tag run |
 | `--resume` | — | tiếp tục từ `last.pt` thay vì train mới |
 | `--pretrained` | **tắt** | bật ImageNet weights; mặc định **train from scratch** — không dùng cho kết quả chính |
-| `--data-root` | `data/processed_kaggle_v2/images` | phải trỏ bản v2 (sạch); bản `processed_kaggle` còn leak |
+| `--data-root` | `data/processed_kaggle/images` | mặc định loader; xác nhận config run trước chạy |
 
 ### Output (runs/<model>_<seed>[/_<tag>]/)
 
@@ -125,3 +128,9 @@ Tối ưu cho tài nguyên máy trạm (RTX 4050 6GB VRAM, `num_workers=0`, kern
 - `notebooks/colab/train_colab.ipynb`: Pipeline train trọn gói trên cloud.
 
 > Lưu ý: Khi nạp `state_dict` cho model trong evaluation hoặc inference, sử dụng helper trích xuất tự động `ckpt.get("state_dict", ckpt.get("model", ckpt))` và gọt tiền tố `module.` để tương thích mọi checkpoint.
+
+## Inference demo và data root (2026-11-14)
+
+Notebook `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` trình diễn dự đoán ảnh đơn, xác suất theo lớp và attention map cho Model D. Chạy từ project root, dùng checkpoint đã train và transform khớp với pipeline. Map chỉ thể hiện vùng model chú ý; không được diễn giải là vị trí tổn thương đã xác nhận.
+
+Data loader mặc định dùng `data/processed_kaggle/images`; split đã chạy là 2.100 train / 468 validation / 432 test. Model D lưu backbone theo `stem` và `stage_blocks`, attention tại `cross_attn`; không truy cập `model.backbone`.

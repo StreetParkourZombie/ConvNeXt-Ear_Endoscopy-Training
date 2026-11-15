@@ -1,0 +1,35 @@
+{
+  "dataset_id": 6933021,
+  "ref": "ucimachinelearning/otoscopic-image-dataset",
+  "url": "https://www.kaggle.com/datasets/ucimachinelearning/otoscopic-image-dataset",
+  "api_record": "https://www.kaggle.com/api/v1/datasets/view/ucimachinelearning/otoscopic-image-dataset",
+  "title": "Otoscopic Image Dataset",
+  "owner": "UCI Machine Learning",
+  "version": 1,
+  "last_updated": "2025-03-21T15:37:16.823Z",
+  "license": "CC0: Public Domain",
+  "description_claims": {
+    "images": 3000,
+    "format": "JPEG",
+    "classes": {
+      "Acute Otitis Media": 600,
+      "Cerumen Impaction": 600,
+      "Chronic Otitis Media": 600,
+      "Myringosclerosis": 600,
+      "Normal": 600
+    }
+  },
+  "local_audit": {
+    "date": "2026-11-11",
+    "files": 3000,
+    "md5_unique_contents": 2922,
+    "exact_duplicate_files": 78,
+    "independent_patient_count": "unknown"
+  },
+  "notes": [
+    "Kaggle listing and license verified; original image source/paper and patient IDs not established.",
+    "Local directory shape and class counts match Kaggle listing.",
+    "Exact duplicate copies are not evidence of patient count or source independence.",
+    "Augmented files are derived examples and are not independent observations."
+  ]
+}

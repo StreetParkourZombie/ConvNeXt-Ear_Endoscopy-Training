@@ -1,5 +1,8 @@
 # ENVIRONMENT - MOI TRUONG CHAY
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cap nhat:** 2026-11-12
 **Trang thai:** Moi truong local va Colab san sang. Dataset sach (412 anh) da co; train lai tren split sach chua chay.
 
@@ -58,3 +61,8 @@
 ```powershell
 .venv\Scripts\python.exe -m ipykernel install --user --name venv-dl --display-name "Python 3.11 (venv DL)"
 ```
+
+
+## Dataset snapshot của các run hiện tại
+
+Artifacts ghi nhận data root `data/processed_kaggle/images`, split 2.100/468/432. Các đường dẫn v2 và split 288/62/62 trong ghi chú cũ không đại diện cho run hiện tại.

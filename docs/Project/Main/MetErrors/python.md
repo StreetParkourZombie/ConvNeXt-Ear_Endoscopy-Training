@@ -174,3 +174,10 @@
 - **Giải pháp:** Lấy chỉ số `index` từ `class_names` rồi truy xuất theo vị trí: `per_class_f1[class_names.index(target_class)]`.
 - **Kết quả:** Đã patch vào `scripts/generate_test_attention_notebook.py` và `notebooks/jupiter/test/01_test_spatial_attention_fusion.ipynb`.
 
+
+
+## 22. `AttributeError: ConvNeXtSpatialAttentionFusion has no attribute backbone` trong inference demo
+
+- **Nguyên nhân:** notebook dựa vào `model.backbone.stages[2]`, nhưng Model D không định nghĩa `backbone`; model giữ stage trong `stage_blocks` và attention tại `cross_attn`.
+- **Cách sửa:** lấy attention weights bằng forward hook trên `model.cross_attn`; bỏ hook ngay sau forward. Reshape 196 weights thành bản đồ 14×14 chỉ khi shape tương ứng.
+- **Giới hạn:** attention map là visualization, không xác nhận localization tổn thương nếu chưa có ground truth bbox/mask và metric phù hợp.

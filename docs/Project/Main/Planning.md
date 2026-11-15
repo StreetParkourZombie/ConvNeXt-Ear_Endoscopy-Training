@@ -1,5 +1,8 @@
 # 📅 PLANNING — KẾ HOẠCH & TIMELINE
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
@@ -52,7 +55,7 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 - [ ] Train A (baseline) trên split sạch
 - [ ] Train B (concat)
 - [ ] Train C (weighted)
-- [ ] Evaluate 3 models tren test + bootstrap 95% CI + dien Metrics.md
+- [x] Train/evaluate A/B/C/D đã có artifacts; bootstrap CI trên run hiện hành vẫn cần hoàn thành
 - [ ] Ablation ngưỡng MAD: 4.0 / 6.0 / 8.0 — chứng minh kết luận không phụ thuộc ngưỡng
 - [ ] (Nếu còn thời gian) 3 seed × 3 model → mean ± std
 
@@ -80,3 +83,12 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 | Fusion không ăn | TB | Phân tích vì sao; không khẳng định trước |
 | Kết quả cũ bị leak nhiễm | **Cao** | Archive + không trích dẫn; kiểm leak độc lập trước mỗi lần train |
 | Tốn thời gian train | TB | Tự động hóa (autorun), log đầy đủ |
+
+## Trạng thái cập nhật 2026-11-14
+
+- [x] Huấn luyện và lưu artifacts cho Model A/B/C/D.
+- [x] Tạo inference visualization demo cho Model D.
+- [ ] Multi-seed, bootstrap CI trên test hiện hành, external validation.
+- [ ] Localization: thu thập bbox/mask, đánh giá định lượng; không tuyên bố định vị từ attention map hiện tại.
+
+Split trong run hiện hành là 2.100/468/432 tại `data/processed_kaggle/images`; các mốc 288/62/62 là snapshot cũ.

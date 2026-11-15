@@ -1,7 +1,10 @@
 # 🏗️ ARCHITECTURE — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12
-**Trạng thái:** Pipeline A/B/C sẵn sàng. Kết quả chính **chưa có** — mọi run cũ sinh từ split còn leak dihedral đã bị vô hiệu. Split hợp lệ hiện tại: `data/processed_kaggle_v2` (288/62/62).
+**Trạng thái tại 2026-11-14:** Model A/B/C/D đã có run artifacts. Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
 
 ---
 
@@ -150,3 +153,10 @@ Params: 28,035,046 (chỉ tăng ~0.7% tham số so với Baseline, Latency ~8.35
 | Test chỉ 62 ảnh | 1 dự đoán sai = 1.6% macro-F1; **bắt buộc** bootstrap 95% CI, không báo điểm rời |
 | Kết quả cũ bị leak nhiễm | Không trích dẫn run sinh từ split cũ; archive sang `runs/_archive_leaky_split/` |
 
+
+
+## Cập nhật triển khai và kết quả (2026-11-14)
+
+Bốn mô hình A/B/C/D đã có run artifacts. Split được dùng: `data/processed_kaggle/images` — 2.100/468/432 (train/validation/test). Tham số trainable: A 27,823,973; B 28,008,229; C 28,006,952; D 28,035,046. Model D dùng `stem`, `stage_blocks`, `cross_attn`; không có thuộc tính `backbone`.
+
+Notebook demo trích attention từ `model.cross_attn`; bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box.

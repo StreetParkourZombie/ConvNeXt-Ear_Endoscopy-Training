@@ -1,5 +1,8 @@
 # 🏥 SYSTEM CONTEXT — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Môn:** IT252DLNA — Học sâu và ứng dụng (Thạc sĩ CNTT HUFLIT)
 **Học viên:** Trần Khôi Nguyên (MIT26004)
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -13,7 +16,7 @@
 - **Cải tiến:** Lấy đặc trưng từ stage 2, 3, 4 → GAP → LayerNorm → chiếu → fusion → classifier 5 lớp.
 - **Câu hỏi nghiên cứu:** Fusion đa tỉ lệ có cải thiện so với đặc trưng tầng cuối không?
 - **Dataset chính:** Kaggle Otoscopic Image Dataset; Figshare chỉ giữ làm lịch sử/phụ lục.
-- **Quy mô thật:** 3000 file = **484 ảnh gốc × 6 biến đổi dihedral** → sau cluster còn **412 ảnh** (288 train / 62 val / 62 test). Không phải 2244 như tài liệu cũ.
+- **Snapshot lịch sử:** mô tả 3.000 file / 484 ảnh gốc / 412 ảnh sau cluster và split 288/62/62. Run hiện tại đã xác minh dùng 2.100/468/432 tại `data/processed_kaggle/images`; không suy diễn snapshot khác nhau là cùng dataset.
 
 ## 2. Workflow
 
@@ -58,13 +61,13 @@ docs/Project/Main/Report/  (báo cáo)
 | 9 | **Train from scratch, `pretrained=False` mặc định** | `--pretrained` là opt-in; không dùng ImageNet weights cho kết quả chính |
 | 10 | **Không bật vertical flip** khi augment | Lật dọc đảo cấu trúc giải phẫu (cán búa, tam giác sáng) → model học sai tri thức y khoa |
 
-| Dataset audit/prep | ✅ `prepare_data_kaggle.py` cluster 6 dihedral → 412 nhóm |
+| Dataset audit/prep | Có pipeline lịch sử 412 ảnh; run hiện tại sử dụng artifact split 3.000 ảnh, cần giữ provenance riêng |
 | Environment | ✅ venv 3.11 + torch cu128 + timm |
 | Code pipeline | ✅ 3 models + train/evaluate (from scratch) |
 | Colab workflow | ✅ notebook clone branch `feature/colab-reproducible` |
 | Run reproducibility | ✅ log/config/checkpoint/metrics theo từng run |
-| Split sạch | ✅ `data/processed_kaggle_v2` 288/62/62, leak MAD<6.0 xuyên split = 0 |
-| Train/evaluate split sạch | ⏳ Chưa chạy — mọi run cũ sinh từ split leak đã bị vô hiệu |
+| Split run hiện tại | ✅ `data/processed_kaggle/images` 2.100/468/432 theo log/config; không áp kết luận audit snapshot khác nếu chưa đối chiếu manifest |
+| Train/evaluate | ✅ Có artifacts A/B/C/D; xem `Metrics.md` và từng `runs/*/config.json` |
 | Report | ⏳ Viết sau khi có test metrics + bootstrap CI |
 
 ## 6. Rules & conventions
@@ -81,3 +84,8 @@ docs/Project/Main/Report/  (báo cáo)
 - `docs/Project/Plan/PLAN.md` — plan chi tiết
 - `docs/Project/Audit/dataset_audit.md` — audit dataset
 - `datasets/References.md` — danh sách dataset tham khảo
+
+
+## Cập nhật trạng thái
+
+Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A-D có kết quả lưu trong `runs/`. Inference demo trả dự đoán cấp ảnh; attention map không xác nhận localization tổn thương.

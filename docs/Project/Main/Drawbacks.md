@@ -1,5 +1,8 @@
 # Hạn Chế Và Thách Thức Dự Án (Project Drawbacks & Limitations)
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ liệu và kiến trúc trong hệ thống phân loại bệnh học màng nhĩ qua ảnh nội soi tai (Otoscopic Image Classification).
 
 ---
@@ -57,3 +60,8 @@ Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ
 - Mô hình mới chỉ được xác thực chéo (5-fold Cross-Validation) nội bộ trên dữ liệu Kaggle đã được khử rò rỉ.
 - Chưa có thử nghiệm ngoại kiểm tiền cứu (Prospective External Clinical Validation) trực tiếp tại bệnh viện với luồng video nội soi thực tế theo thời gian thực từ các dòng máy soi khác nhau (Karl Storz, Olympus, máy soi cầm tay di động).
 
+
+
+## Hạn chế đã xác nhận sau demo inference
+
+Inference demo trả nhãn lớp và xác suất; attention map chỉ cho biết trọng số chú ý của mô hình. Chưa có ground truth bbox/mask hoặc đánh giá IoU/pointing-game, nên không được kết luận mô hình xác định được vị trí, kích thước hay hình thái tổn thương nhỏ. Cần localization dataset và đánh giá độc lập trước khi đưa ra output vị trí tổn thương. Kết quả cũng chưa có multi-seed, bootstrap CI hiện hành hoặc external validation.

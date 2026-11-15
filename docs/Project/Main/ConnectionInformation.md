@@ -1,5 +1,8 @@
 # 📁 CONNECTION INFORMATION — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12 00:10 GMT+7
 
 > ⚠️ File này KHÔNG chứa secret. Nếu có token (HF Hub) → đặt ngoài repo, ví dụ `C:\Users\PC\.openclaw\workspace\secrets\` và gitignore.
@@ -12,8 +15,8 @@
 |---|---|
 | Root đồ án | `D:\Master Exers\Deep Learning\` |
 | Dataset thô Kaggle (Local) | `datasets\Kaggle\Otoscopic Image Dataset\` hoặc `data\raw_kaggle\Otoscopic Image Dataset\` |
-| **Dataset chuẩn hóa — DÙNG CÁI NÀY** | `data\processed_kaggle_v2\images\{train,val,test}\<class>\` (288/62/62) |
-| ⚠️ Dataset split CŨ (còn leak) | `data\processed_kaggle\images\...` — **không dùng để train** |
+| Dataset trong run đã xác minh | `data\processed_kaggle\images\{train,val,test}\<class>\` (2.100/468/432) |
+| Snapshot v2 lịch sử | `data\processed_kaggle_v2\...` — không đại diện run hiện tại; kiểm tra config trước dùng |
 | Split metadata | `data\processed_kaggle_v2\splits.csv` |
 | Báo cáo chuẩn bị dữ liệu | `data\processed_kaggle_v2\prepare_report.md` |
 | Run archive (split leak) | `runs\_archive_leaky_split\` — chỉ đối chiếu, không trích dẫn |
@@ -87,3 +90,8 @@ python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggl
 
 - Colab notebook clone branch reproducible, không phụ thuộc code copy thủ công.
 - `drive.mount` lỗi `MessageError`/`FAILED_PRECONDITION` trên extension vì thiếu credential propagation; dùng path đã mount sẵn.
+
+
+## Trạng thái data/run hiện tại
+
+Run artifacts xác nhận dataset root `data/processed_kaggle/images`, split 2.100/468/432. Các hướng dẫn cũ trỏ `data/processed_kaggle_v2` với 288/62/62 là thông tin lịch sử, không khớp các run hiện tại. Kiểm tra `config.json` của từng run trước khi tái lập.

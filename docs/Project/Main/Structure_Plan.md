@@ -1,5 +1,8 @@
 # 🏗️ STRUCTURE PLAN — CẤU TRÚC THƯ MỤC & CONVENTIONS
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
@@ -71,7 +74,7 @@ D:\Master Exers\Deep Learning\
 | Encoding | file .py/.md lưu UTF-8; chạy Powershell set `$env:PYTHONIOENCODING="utf-8"` nếu in tiếng Việt |
 | Log tiếng Việt | script nền tránh in ký tự Unicode (cp1252 stdout) → dùng ASCII |
 | Dataset gốc | không sửa; mọi biến đổi qua `data/processed_kaggle_v2/` |
-| Dataset dùng để train | **luôn** `data/processed_kaggle_v2/images` — bản cũ `processed_kaggle` còn leak |
+| Dataset run đã xác minh | `data/processed_kaggle/images`; đối chiếu `config.json` và split metadata trước tái lập |
 | Kiểm leak | so từng ảnh val/test với **toàn bộ 6 biến đổi** của toàn bộ train; không dựa vào `near_dup_pairs` |
 
 ## 3. Naming & Tag
@@ -85,9 +88,9 @@ D:\Master Exers\Deep Learning\
 - [x] Chạy `prepare_data_kaggle.py` trên raw dataset
 - [x] Fix leak dihedral (commit `4b91c93`)
 - [ ] Tái sinh `notebooks/jupiter/01_preprocessing_and_split.ipynb` từ `generate_jupiter_notebooks.py` (bản trên đĩa còn logic pixel thô)
-- [ ] Xóa/đổi tên `data/processed_kaggle` cũ, đưa `processed_kaggle_v2` thành chuẩn
+- [ ] Chuẩn hóa manifest/provenance giữa snapshot dữ liệu và các run trước khi đổi tên hoặc xóa dữ liệu
 - [ ] Archive run split cũ → `runs/_archive_leaky_split/`
-- [ ] Train + evaluate A/B/C trên split sạch (288/62/62)
+- [x] Train/evaluate A/B/C/D artifacts đã tồn tại; đối chiếu `Metrics.md`
 - [ ] Bootstrap 95% CI cho test macro-F1
 - [ ] Ablation ngưỡng MAD 4.0 / 8.0
 - [ ] Sửa `logs/05_compare_runs.log` (đang trộn run leak với run sạch)
@@ -97,3 +100,7 @@ D:\Master Exers\Deep Learning\
 - [x] Push branch `feature/colab-reproducible` và notebook Colab
 - [ ] Hoàn thiện Explaination 00–0B
 - [ ] Viết báo cáo cuối kỳ
+
+## Demo inference
+
+Notebook `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` minh họa inference và attention của Model D. Đây là demo phân loại ảnh và trực quan hóa, không phải API dịch vụ hay công cụ localization đã kiểm chứng.

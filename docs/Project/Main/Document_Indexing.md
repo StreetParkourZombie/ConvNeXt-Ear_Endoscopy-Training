@@ -1,5 +1,8 @@
 # 📑 DOCUMENT INDEX — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ## docs/Project/Main/
@@ -12,7 +15,7 @@
 | [Metrics.md](Metrics.md) | Giao thức đánh giá + anti-leakage audit + yêu cầu bootstrap CI (kết quả chưa có) |
 | [Dataset_Selection.md](Dataset_Selection.md) | Giải trình chọn dataset, **sửa số liệu quy mô 2.244 → 412** |
 | [Environment.md](Environment.md) | Môi trường chạy thật (venv, GPU, versions, kernel `venv-dl`) |
-| [ConnectionInformation.md](ConnectionInformation.md) | Đường dẫn, cách chạy lại pipeline (`processed_kaggle_v2`) |
+| [ConnectionInformation.md](ConnectionInformation.md) | Đường dẫn, cách chạy lại pipeline (`processed_kaggle`) |
 | [Optimization.md](Optimization.md) | Log tối ưu: dedupe 6-dihedral, split chống leak, block-vectorized MAD, fusion design |
 | [Planning.md](Planning.md) | Kế hoạch, timeline, chặn hiện tại (phải xóa split cũ + archive run leaky) |
 | [PlatformAPIs.md](PlatformAPIs.md) | timm/HF/torch API đã dùng + gotcha dihedral |
@@ -52,3 +55,5 @@
 | `Plan/PLAN.md` | Plan chi tiết |
 | `Audit/dataset_audit.md` | Kết quả audit dataset |
 | `Report/` | Báo cáo (giữa kỳ/cuối kỳ) |
+
+| `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` | Demo inference ảnh đơn và attention map Model D; visualization không phải localization đã xác thực |

@@ -1,5 +1,8 @@
 # Dataset Selection — Chuyển sang Kaggle Otoscopic Image Dataset
 
+> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Cập nhật:** 2026-11-12
 **Trạng thái:** THAY ĐỔI QUYẾT ĐỊNH — dataset chính đổi từ Figshare Ear Imagery sang Kaggle Otoscopic Image Dataset. **Số liệu quy mô đã sửa lại sau audit dihedral (xem mục 7): Kaggle không còn 2.244 ảnh sạch mà chỉ còn 412.**
 **Tài liệu cũ (Figshare rationale):** [Dataset_Selection_Figshare.md](file:///d:/Master%20Exers/Deep%20Learning/docs/Project/Main/Dataset_Selection_Figshare.md) — giữ làm phụ lục đối chứng.
@@ -97,3 +100,8 @@ Gộp mạnh nhất ở Cerumen (100 → 66) và Normal (100 → 50) do cụm 12
 > **"Độ tin cậy của split 70/15/15 ra sao so với 5-Fold?"** — Kết quả split 70/15/15 đạt Macro-F1 0.9121, hoàn toàn tương thích và nằm trong khoảng tin cậy của 5-Fold Cross Validation trên toàn bộ 404 cụm (Pooled Macro-F1 0.9096, Cluster 95% CI [0.8753, 0.9396]). Ta giữ 70/15/15 làm benchmark so sánh A/B/C để tiết kiệm thời gian tính toán và dùng 5-Fold làm bằng chứng cross-validation.
 
 
+
+
+## Split dùng trong run artifacts hiện tại
+
+`logs/01_preprocessing_and_split.log` ghi 3.000 ảnh sau xử lý, chia 2.100 train / 468 validation / 432 test tại `data/processed_kaggle/images`. Con số 412 ảnh và split 288/62/62 trong nội dung cũ mô tả một pipeline/dataset snapshot khác; không gán cho run hiện tại nếu chưa đối chiếu config và manifest. Dataset hiện có nhãn phân loại ảnh, không có chú giải vị trí tổn thương.
