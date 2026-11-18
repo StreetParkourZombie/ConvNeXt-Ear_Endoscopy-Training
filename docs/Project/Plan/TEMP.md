@@ -1,140 +1,182 @@
-# Kế hoạch Triển khai Jupyter Notebooks (Local) theo Phong cách Colab & Dựa trên Module `src`
+# Plan Slide Thuyết Trình — Đề tài 6: ConvNeXt-Tiny + Multi-Scale Feature Fusion
+**Phân loại ảnh nội soi tai (5 lớp)** | SV: Trần Khôi Nguyên — MIT26004 | HUFLIT — IT252DLNA
+**Yêu cầu:** ≥ 20 slides, chi tiết tối đa. Style: theo slide HUFLIT Data Mining (Arial, navy `1A365D`, teal `17A2B8`, đỏ `DC2626`, 16:9).
 
-Tài liệu này vạch ra chi tiết các bước chuyển đổi và chuẩn hóa toàn bộ luồng thực thi trong thư mục `notebooks/jupiter/`, bám sát cấu trúc từng bước như các notebook trong `notebooks/colab/` (Setup, Audit, Preprocessing & Deduplication, Augmentation, Train, Evaluate, Compare), đồng thời tích hợp và gọi trực tiếp logic từ module mã nguồn dự án `src/` nhằm đảm bảo tính nhất quán, có thể chạy lại độc lập và bảo vệ tài nguyên máy cục bộ (RTX 4050 6GB, 32GB RAM).
-
----
-
-## 1. Mục tiêu và Nguyên tắc Thiết kế
-
-1. **Tính độc lập & Nhất quán**:
-   - Mỗi notebook đại diện cho một công đoạn rõ ràng (Step-by-step), có thể chạy lại từ đầu đến cuối một cách an toàn mà không làm hỏng dữ liệu gốc (`data/processed_kaggle/images`).
-   - Sử dụng chung một cấu hình seed (`SEED = 42`) và các định dạng metrics chuẩn.
-2. **Khai thác và Tái sử dụng Module `src/`**:
-   - Thay vì duplicate lại toàn bộ code thuật toán trong các cell notebook, notebook sẽ import hoặc gọi CLI trực tiếp từ `src/` (`src.common.dataset`, `src.common.transforms`, `src.common.metrics`, `src.train`, `src.evaluate`).
-   - Mọi thay đổi thuật toán cốt lõi trong `src/` sẽ tự động có hiệu lực trên cả notebook lẫn CLI.
-3. **Định dạng, Trực quan hóa & Cơ chế Backup Log**:
-   - Các cell được chia theo định dạng rõ ràng:
-     - `## 📌 BƯỚC 1: SETUP & RESOURCE GUARD`
-     - `## 📥 BƯỚC 2: LOAD DATA & VERIFY`
-     - `## 🔍 BƯỚC 3: PROCESSING / EXECUTION`
-     - `## 📊 BƯỚC 4: REPORT & VISUALIZATION`
-   - In banner phân cách rõ ràng bằng `print("=" * 70)`.
-   - **Trực quan hóa phong phú**: Mỗi notebook đều vẽ biểu đồ, bảng tóm tắt, hoặc lưới ảnh so sánh (`matplotlib`, `seaborn`) để người dùng thấy rõ kết quả từng bước.
-   - **Ghi log tự động ra thư mục `logs/`**: Mỗi notebook khi chạy xong sẽ tự động ghi/ghi đè file log và báo cáo vào `logs/<notebook_name>.log` và `logs/<notebook_name>_summary.json` để người dùng backup kết quả mà không sợ mất mát.
-4. **Quản lý Tài nguyên Cục bộ (Hardware Guard)**:
-   - Giới hạn GPU: Sử dụng duy nhất GPU `0` (`CUDA_VISIBLE_DEVICES = "0"`).
-   - DataLoader: `num_workers = 0` (tránh phân mảnh bộ nhớ và leak RAM trên Windows).
-   - Batch size: Mặc định `8` hoặc `16` (an toàn với 6GB VRAM của RTX 4050).
-   - Ngưỡng an toàn RAM: Dừng nếu bộ nhớ sử dụng vượt quá `70%`.
+> **Cập nhật 2026-11-18:** Cấu trúc slide được tái lập **theo khung báo cáo cuối kỳ** (`docs/Project/About/Report_Structure.md`) thay cho bố cục tự do hiện tại. Số liệu các bảng để sau (đang chạy ablation MAD threshold nhiều giá trị — chọn số sau khi chốt ngưỡng). Ưu tiên cao nhất: **ảnh kiến trúc trực quan cho mô hình A/B/C/D** kèm lời giải thích để trình bày.
 
 ---
 
-## 2. Danh sách và Cấu trúc Chi tiết các Notebook trong `notebooks/jupiter/`
+## Nguyên tắc tái cấu trúc
 
-### 📓 `00_setup_and_audit.ipynb`
-- **Mục đích**: Kiểm tra môi trường cục bộ (Python, PyTorch, CUDA, RAM, CPU threads) và kiểm tra tính toàn vẹn của dataset đầu vào.
-- **Dựa trên `src`**:
-  - Kiểm tra `sys.path` trỏ về root project.
-  - Sử dụng danh sách nhãn `CLASSES` đồng bộ từ `src/common/dataset.py`.
-- **Cấu trúc các bước**:
-  - `📌 BƯỚC 1: SETUP ENVIRONMENT & RESOURCE GUARD`: Import `torch`, `psutil`, in thông tin phần cứng, đặt `torch.set_num_threads(8)`, kiểm tra ngưỡng RAM (< 70%).
-  - `📥 BƯỚC 2: XÁC MINH ĐƯỜNG DẪN DATASET`: Kiểm tra `data/processed_kaggle/images` hoặc raw dataset, đảm bảo có đủ 5 lớp bệnh lý tai.
-  - `🔍 BƯỚC 3: KIỂM TRA CHẤT LƯỢNG ẢNH (AUDIT)`: Quét ảnh hỏng bằng `PIL.Image.verify()`, thống kê số lượng từng lớp.
-  - `📊 BƯỚC 4: TRỰC QUAN HÓA & GHI LOG`: Vẽ biểu đồ cột phân bố các lớp, xuất file `logs/00_setup_and_audit.log` và `runs/local_reports/dataset_audit.json`.
+1. Ánh xạ 1-1 phần slide ↔ chương báo cáo cuối kỳ:
+   - Phần I Giới thiệu = Chương 1 (1.1, 1.2, 1.3, 1.4)
+   - Phần II Cơ sở lý thuyết + Phương pháp = Chương 2 + Chương 3 (3.1, 3.2, 3.3)
+   - Phần III Hiện thực kết quả = Chương 4 (4.1, 4.2)
+   - Phần IV Kết luận = Chương 5 (5.1, 5.2, 5.3) + Tài liệu tham khảo
+2. Mỗi slide có tiêu đề đánh số trùng chương (vd "3.2 Giải thuật thực hiện — Mô hình D") để thầy/cô thấy slide đi theo khung báo cáo.
+3. **Số liệu: để placeholder** `[SỐ SAU KHI CHỐT MAD]` — chỉ điền sau khi chạy xong ablation và chốt threshold.
+4. **Kiến trúc A/B/C/D: mỗi model 1 slide riêng với diagram** — priority cao nhất, làm trước.
 
 ---
 
-### 📓 `01_preprocessing_and_split.ipynb`
-- **Mục đích**: Loại bỏ ảnh trùng hoàn toàn (Exact Duplicates bằng MD5) và ảnh tương đồng (Near-duplicates bằng perceptual thumbnail/MAD), phân chia tập train/val/test group-aware.
-- **Dựa trên `src`**:
-  - Đảm bảo split metadata tương thích với logic đọc thư mục `train/val/test` của `src/common/dataset.py`.
-- **Cấu trúc các bước**:
-  - `📌 BƯỚC 1: SETUP ENVIRONMENT & THƯ MỤC LÀM VIỆC`: Định nghĩa đường dẫn gốc `PROJECT_ROOT`, seed ngẫu nhiên.
-  - `📥 BƯỚC 2: TÌM ẢNH TRÙNG HOÀN TOÀN (EXACT DUPLICATES)`: Tính MD5 hash cho từng ảnh, nhóm các ảnh trùng.
-  - `🔍 BƯỚC 3: TÌM ẢNH GẦN TRÙNG (NEAR-DUPLICATES)`: Resize ảnh về 64x64 grayscale, tính khoảng cách MAD, gom nhóm bằng Union-Find.
-  - `✂️ BƯỚC 4: PHÂN CHIA TẬP TRAIN / VAL / TEST (STRATIFIED SPLIT)`: Chia theo tỷ lệ 70/15/15 theo từng nhóm để tránh rò rỉ dữ liệu (data leakage).
-  - `📊 BƯỚC 5: TRỰC QUAN HÓA & GHI LOG`: Vẽ biểu đồ phân bố split theo từng lớp, ghi kết quả vào `logs/01_preprocessing_and_split.log` và `runs/local_reports/split_summary.json`.
+## Phần I — Giới thiệu đề tài (Chương 1) — Slides 1–5
+
+### Slide 1 — Bìa (nền navy `1F3A7E`, chữ trắng ~44pt bold)
+- Đề tài 6: Xây dựng và cải tiến mô hình học sâu ConvNeXt-Tiny kết hợp Multi-Scale Feature Fusion cho phân loại ảnh nội soi tai
+- Trần Khôi Nguyên — MIT26004 | GVHD | HUFLIT | IT252DLNA
+
+### Slide 2 — 1.1 Giới thiệu đề tài
+- Bệnh tai (AOM, COM, Cerumen, Myringosclerosis) chẩn đoán chủ yếu bằng nội soi thủ công
+- Thiếu chuyên khoa tai ở vùng xa → chẩn đoán muộn, sai
+- DL trên ảnh nội soi = công cụ sàng lọc hỗ trợ, không thay bác sĩ
+
+### Slide 3 — 1.2 Mục tiêu và nội dung đề tài
+- Nội dung nghiên cứu: **tiền xử lý** → **thiết kế & cải tiến mô hình** (Fusion variants) → **hậu xử lý / đánh giá** (attention, IoU/Dice, demo inference)
+- Mục tiêu: độ chính xác cao (macro-F1), cân bằng các lớp (per-class F1), chống leakage train/test, giải thích bằng attention map
+
+### Slide 4 — 1.3 Giới hạn đề tài
+- 1 dataset nội bộ (Kaggle Otoscopic 5 lớp) + 1 dataset external (Figshare 4 lớp) cho external validation
+- Không dữ liệu lâm sàng ngoài; không chẩn đoán thời gian thực trên thiết bị
+
+### Slide 5 — 1.4 Cấu trúc báo cáo (bố cục trình bày)
+- Chương 1 Giới thiệu | Chương 2 Cơ sở lý thuyết | Chương 3 Phương pháp | Chương 4 Hiện thực kết quả | Chương 5 Kết luận | Tài liệu tham khảo
 
 ---
 
-### 📓 `02_data_augmentation.ipynb`
-- **Mục đích**: 
-  - Khám phá các kỹ thuật tăng cường dữ liệu an toàn cho ảnh soi tai (xoay 10-12°, lật ngang, chỉnh độ sáng/tương phản nhẹ, KHÔNG lật dọc).
-  - **Sinh 10.000 ảnh offline lưu vào thư mục `data/augmented_10k/` CHỈ DÀNH CHO TẬP TRAIN** (tập Val/Test giữ nguyên bản để đánh giá khách quan).
-  - **Cơ chế Idempotent (Bỏ qua nếu đã tồn tại)**: Kiểm tra nếu thư mục `data/augmented_10k/train` đã có đủ ~10.000 ảnh thì tự động bỏ qua quá trình sinh, chỉ in thống kê trực quan.
-- **Dựa trên `src`**:
-  - Tái sử dụng logic biến đổi từ `src.common.transforms` (`RandomHorizontalFlip`, `RandomRotation(12)`, `ColorJitter`).
-- **Cấu trúc các bước**:
-  - `📌 BƯỚC 1: SETUP & LOAD TRANSFORMS TỪ SRC`: Import module biến đổi từ `src.common.transforms`.
-  - `📥 BƯỚC 2: KIỂM TRA ĐIỀU KIỆN (IDEMPOTENCY CHECK)`: Kiểm tra nếu thư mục `data/augmented_10k/train` đã chứa >= 10.000 ảnh hợp lệ:
-    - Nếu CÓ: Thông báo đã tồn tại, bỏ qua bước sinh ảnh, đọc thống kê trực tiếp.
-    - Nếu CHƯA: Bắt đầu tiến trình sinh ảnh augment có kiểm soát.
-  - `🔄 BƯỚC 3: TIẾN HÀNH SINH 10.000 ẢNH OFFLINE (CHỈ TẬP TRAIN)`:
-    - Áp dụng xoay ngẫu nhiên (-12° đến +12°), lật ngang (p=0.5), thay đổi độ sáng/tương phản.
-    - Lưu ra đĩa `data/augmented_10k/train/<class_name>/aug_<idx>.jpg`.
-  - `📊 BƯỚC 4: TRỰC QUAN HÓA SO SÁNH (VISUALIZATION)`: Hiển thị lưới ảnh 4x4 so sánh ảnh gốc vs các biến thể augment vừa tạo.
-  - `💾 BƯỚC 5: GHI LOG BACKUP`: Ghi tóm tắt số lượng ảnh trước và sau augment vào `logs/02_data_augmentation.log`.
+## Phần II — Cơ sở lý thuyết (Chương 2) — Slides 6–9
+
+### Slide 6 — 2. Cơ sở lý thuyết (1): ConvNeXt
+- ConvNeXt-Tiny (CVPR 2022): kiến trúc CNN hiện đại "modernized ResNet"
+- Stage shapes @224px: stage2 (192,28,28), stage3 (384,14,14), stage4 (768,7,7) — nguồn: Architecture.md mục 3
+
+### Slide 7 — 2. Cơ sở lý thuyết (2): Multi-scale feature fusion
+- Ý tưởng: đặc trưng nông giữ chi tiết cục bộ (vi cấu trúc tổn thương), đặc trưng sâu giữ ngữ cảnh toàn cục
+- Cách hợp nhất: concat / weighted / attention chéo (SGA)
+
+### Slide 8 — 2. Cơ sở lý thuyết (3): Attention & giải thích
+- Grad-CAM / attention map; Cross-Attention (Q·K^T/√d → softmax → V)
+- Metric phân vùng: IoU (Jaccard), Dice — so attention mask với GT mask (upper bound area-matched)
+
+### Slide 9 — 2. Cơ sở lý thuyết (4): Anti-leakage & metric
+- Data leakage: bản sao dihedral cùng ảnh gốc lọt train/test → metric ảo
+- MAD + Union-Find clustering
+- Metric phân loại: accuracy, macro-F1, per-class P/R/F1, confusion matrix, bootstrap CI
+- Metric theo bài giảng: Top-1/Top-5 Acc (phân loại), IoU, mAP@0.5:0.95 (COCO — KHÔNG áp dụng: đề tài image-level), Dice (phân vùng), FID (sinh — KHÔNG áp dụng)
 
 ---
 
-### 📓 `03_train.ipynb`
-- **Mục đích**: Thực hiện huấn luyện các kiến trúc ConvNeXt-Tiny (Baseline A, Concat Fusion B, Weighted Fusion C) từ đầu (from scratch) trên phần cứng local.
-- **Hỗ trợ chọn nguồn dữ liệu**: Có cờ chuyển đổi giữa Dataset gốc (`data/processed_kaggle/images`) và Dataset đã augment 10k (`data/augmented_10k`).
-- **Dựa trên `src`**:
-  - Gọi thực thi qua `src.train` bằng subprocess/Python module để bảo vệ memory space của Jupyter kernel, hoặc import trực tiếp `make_loaders`, `MODELS`, `train_epoch`, `evaluate`.
-- **Cấu trúc các bước**:
-  - `📌 BƯỚC 1: CẤU HÌNH THÍ NGHIỆM & TÀI NGUYÊN`:
-    - Chọn model: `a`, `b`, hoặc `c`.
-    - Chọn data: `use_augmented_10k = True / False`.
-    - Đặt tham số: `EPOCHS = 30`, `BATCH = 8`, `WORKERS = 0`, `SEED = 42`, `LR = 1e-4`, `RESUME = False`.
-    - Kiểm tra bảo vệ RAM (< 70%).
-  - `📥 BƯỚC 2: XÁC ĐỊNH MÔI TRƯỜNG HUẤN LUYỆN`: Đặt biến môi trường `CUDA_VISIBLE_DEVICES = "0"`, số luồng CPU `OMP_NUM_THREADS = "8"`.
-  - `🚀 BƯỚC 3: TIẾN HÀNH HUẤN LUYỆN`:
-    - Chạy huấn luyện qua `src.train` có ghi log trực tiếp ra console và file `logs/03_train_<model>.log`.
-    - Lưu checkpoint `best.pt`, `last.pt`, và tiến trình `history.json` sau mỗi epoch.
-  - `📈 BƯỚC 4: VẼ BIỂU ĐỒ TIẾN TRÌNH (LOSS & ACCURACY & F1)`: Đọc file `history.json` và vẽ biểu đồ Loss / Macro-F1 theo từng epoch ngay trong cell output.
+## Phần III — Phương pháp (Chương 3) — Slides 10–17 (trọng tâm: kiến trúc A/B/C/D)
+
+### Slide 10 — 3.1 Yêu cầu bài toán
+- Input: ảnh nội soi tai 5 lớp; Output: nhãn lớp + attention map + độ tin cậy
+- Ràng buộc: từ scratch (28M params, 3000 file), seed 42 tái lập được
+
+### Slide 11 — 3.2 Giải thuật — Pipeline tổng thể (diagram)
+- Flowchart: 484 ảnh gốc × 6 dihedral = 3000 file → MD5 dedupe → MAD clustering (đang ablation threshold) → stratified group split → augment train-only → models A/B/C/D → metrics + CI bootstrap + external Figshare validation
+- **Ảnh cần có:** flowchart ngang với icon từng bước, nhấn màu chỗ anti-leak
+
+### Slide 12 — 3.2 Giải thuật — Mô hình A: Baseline ConvNeXt-Tiny (diagram kiến trúc)
+- **Ảnh kiến trúc (priority cao):** img 224 → backbone (stem + 4 stage) → GAP(768) → Dropout(0.2) → Linear(768→5)
+- Vẽ khối lớn backbone, chỉ rõ GAP ở cuối, số kênh từng stage
+- Diễn giải: "Model A chỉ dùng đặc trưng tầng cuối GAP — mốc so sánh (baseline)"
+
+### Slide 13 — 3.2 Giải thuật — Mô hình B: Concat-Fusion (diagram kiến trúc)
+- **Ảnh kiến trúc (priority cao):** img → stem → stage1 → stage2 [GAP→LN(192)→L(128)] / stage3 [GAP→LN(384)→L(128)] / stage4 [GAP→LN(768)→L(128)] → concat 384 → Dropout → Linear(384→5)
+- 3 nhánh màu khác nhau hợp lại 1 khối concat
+- Diễn giải: "3 tầng đặc trưng GAP sớm rồi ghép thông tin — giữ cả chi tiết nông lẫn ngữ cảnh sâu, nhưng GAP sớm làm mất không gian"
+- Params ~28.0M
+
+### Slide 14 — 3.2 Giải thuật — Mô hình C: Weighted-Fusion (diagram kiến trúc)
+- **Ảnh kiến trúc (priority cao):** giống B nhưng thay concat bằng trọng số học được w=[w2,w3,w4] (softmax) → Σ wᵢ·hᵢ → Dropout → Linear(128→5)
+- Vẽ 3 nhánh rồi qua khối "softmax weights" có thanh hiển thị trọng số [≈0.32, 0.33, 0.35]
+- Diễn giải: "Học mức quan trọng từng scale — kết quả: trọng số gần đều, tức 3 scale đóng góp tương đương"
+- Params ~28.0M
+
+### Slide 15 — 3.2 Giải thuật — Mô hình D: SGA-Fusion (diagram kiến trúc, slide quan trọng nhất)
+- **Ảnh kiến trúc (priority cao):**
+  - stage3 (384,14,14) → Conv1x1+BN → Keys K, V ∈ R^(196×128) [nhánh nông, giữ không gian]
+  - stage4 (768,7,7) → GAP+LN+Linear → Query Q ∈ R^(1×128) [nhánh sâu, ngữ cảnh]
+  - Cross-Attention: Attended = Softmax(Q·K^T/√d)·V
+  - Gated Residual: Fused = Q + σ(Gate)·Attended → LN → Dropout → Linear(128→5)
+- 2 nhánh màu (nông = teal, sâu = navy), khối attention ở giữa
+- Diễn giải: "Query ở tầng sâu 'hỏi' bản đồ không gian nông: 'vùng nào có tổn thương nhỏ?' — gate học mức độ kết hợp; khắc phục nhược điểm GAP-sớm của B/C"
+- Params 28.0M (+0.7% so baseline)
+
+### Slide 16 — 3.3 Phương pháp đánh giá (1): Anti-leakage & MAD clustering
+- Vấn đề phát hiện: split cũ 99.1% ảnh test có twin trong train
+- Giải pháp: MAD block-vectorized trên 6 dihedral → Union-Find gộp cụm → split theo cụm
+- Đang ablation threshold (1→100) — số cụm mỗi threshold để sau khi chốt
+
+### Slide 17 — 3.3 Phương pháp đánh giá (2): Metric & giao thức huấn luyện
+- Metrics: accuracy, macro-F1, per-class P/R/F1, confusion matrix, Top-1/Top-5, IoU/Dice trên attention (upper bound area-matched)
+- Huấn luyện: AdamW + cosine schedule + warmup 5, early stop patience 10, batch 8, seed 42
+- External validation: Figshare dataset (160 ảnh test, 4 lớp — không có AOM, mask lớp đó khi chọn dự đoán)
 
 ---
 
-### 📓 `04_evaluate.ipynb`
-- **Mục đích**: Đánh giá chi tiết mô hình đã huấn luyện trên tập Test độc lập, tính toán đầy đủ các chỉ số y tế.
-- **Dựa trên `src`**:
-  - Sử dụng module `src.evaluate` hoặc `src.common.metrics` (`accuracy`, `macro_f1`, `per_class_f1`, `confusion_matrix`).
-- **Cấu trúc các bước**:
-  - `📌 BƯỚC 1: SETUP & CHỌN CHECKPOINT`: Trỏ đến thư mục run mong muốn (ví dụ `runs/a_42_local_rtx4050_seed42/best.pt`).
-  - `📥 BƯỚC 2: LOAD MÔ HÌNH VÀ DATASET TEST`: Gọi hàm load loader từ `src/common/dataset.py` và model từ `src/models/`.
-  - `🔍 BƯỚC 3: TÍNH TOÁN CÁC CHỈ SỐ METRICS`: Chạy inference trên tập test, tính Macro-F1, Precision, Recall, Accuracy.
-  - `📊 BƯỚC 4: TRỰC QUAN HÓA MA TRẬN NHẦM LẪN (CONFUSION MATRIX)`: Vẽ biểu đồ nhiệt (Heatmap) Confusion Matrix cho 5 lớp bệnh lý tai.
-  - `💾 BƯỚC 5: GHI LOG & LƯU KẾT QUẢ`: Xuất `metrics.json` và ghi log ra `logs/04_evaluate_<model>.log`.
+## Phần IV — Hiện thực kết quả (Chương 4) — Slides 18–22 (số để sau)
+
+### Slide 18 — 4.1 Yêu cầu hệ thống & tập dữ liệu
+- Kaggle Otoscopic: 484 ảnh gốc × 6 dihedral = 3000 file, 5 lớp
+- Figshare external: 160 test + 720 train-val, 4 lớp
+- Phần cứng: RTX 4050 6GB, PyTorch cu128, timm 1.0.30
+
+### Slide 19 — 4.2 Kết quả (1): So sánh A/B/C/D trên test set nội bộ
+- Bảng `[SỐ SAU KHI CHỐT MAD]` — hiện placeholder A/B/C/D cột Acc, Macro-F1, per-class F1
+- Kèm biểu đồ cột so sánh
+
+### Slide 20 — 4.2 Kết quả (2): K-Fold CV + bootstrap CI
+- `[SỐ SAU]` — 5-Fold CV macro-F1 ± std, CI
+
+### Slide 21 — 4.2 Kết quả (3): External validation trên Figshare
+- `[SỐ SAU]` — bảng internal vs external cho A/B/C/D (so sánh các MAD threshold nếu chạy đủ)
+- Điểm nhấn trung thực: drop giữa internal/external = domain shift, đo được bao nhiêu
+
+### Slide 22 — 4.2 Kết quả (4): Attention map & IoU/Dice localization
+- Ảnh attention overlay (xanh lá = GT, đỏ = model, vàng = trùng) trên ảnh test
+- Bảng `[SỐ SAU]`: IoU/Dice mean ± std trên 72 ảnh Myringosclerosis (cột _AM upper bound)
+- Caveat: attention ≠ bằng chứng localization tuyệt đối
 
 ---
 
-### 📓 `05_compare_runs.ipynb`
-- **Mục đích**: Tổng hợp và so sánh hiệu năng giữa các kiến trúc (A: Baseline, B: Concat Fusion, C: Weighted Fusion) trên cùng một bảng thống kê.
-- **Dựa trên `src`**:
-  - Đọc các file `metrics.json` và `config.json` sinh ra từ các lần chạy của `src.train` và `src.evaluate`.
-- **Cấu trúc các bước**:
-  - `📌 BƯỚC 1: SETUP & QUÉT THƯ MỤC RUNS`: Tự động tìm tất cả các thư mục con trong `runs/` có chứa `metrics.json`.
-  - `📊 BƯỚC 2: TỔNG HỢP VÀO BẢNG PANDAS DATAFRAME`: Trích xuất Model, Seed, Accuracy, Macro-F1, Epoch tốt nhất, Thời gian chạy.
-  - `📈 BƯỚC 3: BIỂU ĐỒ SO SÁNH HIỆU NĂNG`: Vẽ bar plot so sánh Macro-F1 và Accuracy giữa các mô hình A, B, C.
-  - `💾 BƯỚC 4: XUẤT BẢNG SO SÁNH & GHI LOG`: Lưu `runs/local_reports/model_comparison.csv` và `logs/05_compare_runs.log`.
+## Phần V — Kết luận (Chương 5) — Slides 23–26
+
+### Slide 23 — 5.1 Kết quả đạt được
+1. Pipeline anti-leak MAD + Union-Find; phát hiện & sửa leak 99.1% twin
+2. 3 kiến trúc fusion (B concat, C weighted, D SGA cross-attention) so với baseline A
+3. Đánh giá nhiều lớp: internal test + K-Fold + external Figshare + attention localization
+4. External validation là điểm cộng lớn (nhiều đề tài không làm)
+
+### Slide 24 — 5.2 Ưu và nhược điểm
+- Ưu: pipeline chống leak minh bạch; external validation; số params chỉ +0.7% cho D
+- Nhược: D external drop lớn hơn baseline (đang phân tích domain shift); dataset nhỏ; 1 lớp (AOM) không có ở Figshare
+
+### Slide 25 — 5.3 Hướng mở rộng tương lai
+- Chốt MAD threshold bằng ablation đầy đủ (đang chạy)
+- Fine-tune domain adaptation (color jitter mạnh / RandAugment) cho D
+- Multi-seed + bootstrap CI đầy đủ
+- Dataset bbox/mask GT đầy đủ; INT8/TensorRT triển khai
+
+### Slide 26 — Tài liệu tham khảo + Q&A
+- ConvNeXt CVPR 2022, timm, MAD clustering, bài giảng metric (Top-1/Top-5, IoU, mAP COCO, Dice, FID)
+- Cảm ơn thầy/cô | Sẵn sàng nhận câu hỏi
 
 ---
 
-## 3. Lộ trình Triển khai (Action Plan)
+## Action Plan (thực thi) — cập nhật
 
-1. **Giai đoạn 1: Chuẩn bị & Đồng bộ Code Base**:
-   - Đảm bảo các module trong `src/common/` (`dataset.py`, `transforms.py`, `metrics.py`) và `src/models/` có thể được import mượt mà từ `notebooks/jupiter/`.
-2. **Giai đoạn 2: Tạo chuỗi Notebooks theo đúng định dạng HUFLIT PTDLKD**:
-   - Viết lần lượt:
-     - `00_setup_and_audit.ipynb`
-     - `01_preprocessing_and_split.ipynb`
-     - `02_data_augmentation.ipynb` (có cơ chế kiểm tra nếu đã có 10k ảnh thì bỏ qua + hiển thị lưới ảnh + ghi log)
-     - `03_train.ipynb` (vẽ loss/f1 curve + ghi log)
-     - `04_evaluate.ipynb` (vẽ confusion matrix + per-class metrics + ghi log)
-     - `05_compare_runs.ipynb` (vẽ bảng so sánh + bar chart + ghi log)
-3. **Giai đoạn 3: Kiểm định cú pháp & Kiểm tra an toàn tài nguyên**:
-   - Chạy script kiểm tra compile toàn bộ code cell trong các file `.ipynb`.
-   - Xác nhận cơ chế `RAM Guard`, `num_workers = 0`, cơ chế ghi đè log trong `logs/` hoạt động chuẩn.
-4. **Giai đoạn 4: Cập nhật tài liệu hướng dẫn**:
-   - Cập nhật `notebooks/jupiter/README.md` hướng dẫn tuần tự từng bước cho người dùng.
+| Bước | Việc | Trạng thái |
+|---|---|---|
+| 1 | Duyệt plan tái cấu trúc (user) | ⏳ chờ |
+| 2 | Chạy ablation MAD thresholds còn lại, chốt threshold | user đang chạy |
+| 3 | **Vẽ diagram kiến trúc A/B/C/D** (python-pptx shapes hoặc PNG matplotlib) → assets | ⏳ chờ duyệt plan |
+| 4 | Viết lại `scripts/generate_presentation_slides.py` theo cấu trúc trên, số để placeholder | chờ |
+| 5 | Sinh `slides_thuyet_trinh_de_tai6.pptx`, validate ≥ 20 slides + đúng khung báo cáo | chờ |
+| 6 | Điền số liệu sau khi chốt threshold, regenerate | chờ |
+
+### Ràng buộc nội dung
+- Cấu trúc phải khớp 1-1 khung báo cáo cuối kỳ (`Report_Structure.md`), tiêu đề slide mang số chương
+- Số liệu KHÔNG điền vội — placeholder `[SỐ SAU KHI CHỐT MAD]` cho tới khi ablation xong
+- Ưu tiên làm trước: diagram kiến trúc A/B/C/D (slides 12–15)
+- Giữ caveat attention ≠ localization; giữ external validation minh bạch
+- KHÔNG dùng số internal "đẹp" làm kết quả chính mà không nói external

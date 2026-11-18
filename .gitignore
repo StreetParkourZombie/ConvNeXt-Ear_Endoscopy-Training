@@ -1,5 +1,6 @@
 # Tài liệu tham khảo riêng
 /docs/References/
+/docs/Notes
 
 # Python
 __pycache__/
@@ -32,3 +33,13 @@ scratch_*.txt
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local analysis artifacts (không đẩy lên remote)
+/logs/
+/research/
+/scratch/
+
+# Local analysis artifacts (không đẩy lên remote)
+/logs/
+/research/
+/scratch/

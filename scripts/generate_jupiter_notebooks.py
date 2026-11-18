@@ -309,10 +309,10 @@ summary_data = {
 report_text = json.dumps(summary_data, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO AUDIT DATASET ===\\n")
-    f.write(report_text + "\\n")
+    f.write(report_text + chr(10))
 
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\\n" + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
+print(chr(10) + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
 print(report_text)"""
     ),
 ]
@@ -768,10 +768,10 @@ summary_data = {
 report_text = json.dumps(summary_data, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO PREPROCESSING & SPLIT ===\\n")
-    f.write(report_text + "\\n")
+    f.write(report_text + chr(10))
 
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\\n" + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
+print(chr(10) + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
 print(report_text)"""
     ),
 ]
@@ -1075,10 +1075,10 @@ log_data = {
 report_text = json.dumps(log_data, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
     f.write("=== BÁO CÁO DATA AUGMENTATION ===\\n")
-    f.write(report_text + "\\n")
+    f.write(report_text + chr(10))
 
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\\n" + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
+print(chr(10) + "=" * 50 + " NỘI DUNG LOG CHI TIẾT " + "=" * 50)
 print(report_text)"""
     ),
 ]
@@ -1487,11 +1487,11 @@ else:
 
 log_file = LOG_DIR / f"03_train_{MODEL_CHOICE}.log"
 with open(log_file, "w", encoding="utf-8") as f:
-    f.write(f"=== BÁO CÁO HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} ===\\n")
+    f.write("=== BÁO CÁO HUẤN LUYỆN MODEL " + MODEL_CHOICE.upper() + " ===" + chr(10))
     f.writelines(log_output)    # danh sách dòng đã thu ở bước 4
 
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\\n" + "=" * 50 + f" TỔNG KẾT LOG HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} " + "=" * 50)
+print(chr(10) + "=" * 50 + f" TỔNG KẾT LOG HUẤN LUYỆN MODEL {MODEL_CHOICE.upper()} " + "=" * 50)
 if log_output:
     # In 25 dòng cuối của log huấn luyện
     print("".join(log_output[-25:] if len(log_output) > 25 else log_output))
@@ -1770,12 +1770,12 @@ with open(RUN_DIR / "test_evaluation.json", "w", encoding="utf-8") as f:
 log_file = LOG_DIR / f"04_evaluate_{EVAL_MODEL_TYPE}.log"
 report_text = json.dumps(eval_summary, indent=2, ensure_ascii=False)
 with open(log_file, "w", encoding="utf-8") as f:
-    f.write(f"=== BÁO CÁO ĐÁNH GIÁ TEST SET - MODEL {EVAL_MODEL_TYPE.upper()} ===\n")
-    f.write(report_text + "\n")
+    f.write("=== BÁO CÁO ĐÁNH GIÁ TEST SET - MODEL " + EVAL_MODEL_TYPE.upper() + " ===" + chr(10))
+    f.write(report_text + chr(10))
 
 print(f"✓ Đã lưu test_evaluation.json vào: {RUN_DIR}")
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\n" + "=" * 50 + f" NỘI DUNG ĐÁNH GIÁ MODEL {EVAL_MODEL_TYPE.upper()} " + "=" * 50)
+print(chr(10) + "=" * 50 + f" NỘI DUNG ĐÁNH GIÁ MODEL {EVAL_MODEL_TYPE.upper()} " + "=" * 50)
 print(report_text)"""
     ),
     md_cell(
@@ -1800,15 +1800,16 @@ print(report_text)"""
 # BƯỚC 6.1 — HÀM TÍNH IOU, DICE COEFFICIENT & DICE LOSS
 # =============================================================================
 def compute_segmentation_metrics(pred_mask: np.ndarray, gt_mask: np.ndarray, eps: float = 1e-7):
-    # Tính IoU, Dice Coefficient và Dice Loss giữa mask nhị phân dự đoán và ground truth.
-    
+    '''Tính IoU, Dice Coefficient và Dice Loss giữa mask nhị phân dự đoán và ground truth.
+
     Args:
         pred_mask (np.ndarray): Ma trận bool hoặc {0, 1} dự đoán.
         gt_mask (np.ndarray): Ma trận bool hoặc {0, 1} nhãn thực tế.
         eps (float): Hằng số làm mượt tránh chia cho 0.
-        
+
     Returns:
-        dict: {'iou': float, 'dice': float, 'dice_loss': float}
+        dict: {'iou': float, 'dice': float, 'dice_loss': float, ...}
+    '''
     pred_b = pred_mask.astype(bool)
     gt_b = gt_mask.astype(bool)
     
@@ -1870,52 +1871,74 @@ else:
         img_np = np.array(orig_pil.resize((224, 224)))
         inp_tensor = eval_tf(orig_pil).unsqueeze(0).to(device)
         
-        # Bắt attention map từ cross_attn forward hook
+        # Bắt attention map từ cross_attn forward hook.
+        # SpatialCrossAttention.forward trả về tuple (out, attn_map) với attn_map: [B, N]
         captured_attn = []
         hook_handle = model_d.cross_attn.register_forward_hook(
-            lambda mod, i, o: captured_attn.append(o[1].detach())
+            lambda mod, inp, out: captured_attn.append(out[1].detach())
         )
         with torch.no_grad():
             logits_d = model_d(inp_tensor)
         hook_handle.remove()
+
+        # attn_map shape [B=1, N=196] -> lấy batch 0 -> reshape 14x14
+        attn_map = captured_attn[0]           # [1, 196]
+        if attn_map.dim() == 2:
+            attn_map = attn_map[0]            # lấy batch đầu
+        attn_weights = attn_map.detach().float().cpu().numpy().reshape(14, 14)
+
+        # Phóng nội suy lên 224x224 (normalize attention về [0,255] trước khi tạo ảnh)
+        attn_224 = np.array(
+            Image.fromarray((attn_weights / max(attn_weights.max(), 1e-9) * 255.0).astype(np.uint8))
+            .resize((224, 224), Image.BILINEAR)
+        ).astype(np.float32) / 255.0
         
-        attn_weights = captured_attn[0][0].cpu().numpy().reshape(14, 14)
-        # Phóng nội suy lên 224x224
-        attn_224 = np.array(Image.fromarray(attn_weights).resize((224, 224), Image.BILINEAR))
-        
-        # Ground Truth Mask bán tự động: vùng mảng xơ nhĩ trắng sáng trên màng nhĩ
-        # Tiêu chí: kênh màu xám sáng vượt ngưỡng 175 và độ lệch màu thấp (trắng đục)
+        # Ground Truth Mask bán tự động (Otsu thích ứng): vùng mảng xơ nhĩ trắng sáng
+        # Otsu tự chọn ngưỡng tối ưu cho từng ảnh → khớp vùng tổn thương tốt hơn ngưỡng cứng
+        from skimage.filters import threshold_otsu
         gray = img_np.mean(axis=2)
-        gt_mask = (gray > 170) & (np.std(img_np, axis=2) < 35)
+        otsu_thr = threshold_otsu(gray)
+        gt_mask = (gray > otsu_thr) & (np.std(img_np, axis=2) < 45)
         if gt_mask.sum() == 0:
             gt_mask = gray > np.percentile(gray, 85)
             
-        # Predicted Mask từ Attention: lấy top 15% năng lượng chú ý
+        # Predicted Mask (a): lấy top 15% năng lượng chú ý
         tau_attn = np.percentile(attn_224, 85)
         pred_mask = attn_224 >= tau_attn
+
+        # Predicted Mask (b) — AREA-MATCHED (upper bound công bằng):
+        # lấy top-k pixel attention sao cho area(pred) == area(GT)
+        k_area = int(gt_mask.sum())
+        flat = attn_224.flatten()
+        thresh_area = np.partition(flat, -k_area)[-k_area] if 0 < k_area < flat.size else flat.min()
+        pred_mask_am = attn_224 >= thresh_area
         
         # Tính IoU, Dice, Dice Loss
         seg_res = compute_segmentation_metrics(pred_mask, gt_mask)
+        seg_am = compute_segmentation_metrics(pred_mask_am, gt_mask)
         results_table.append({
             "Image": img_p.name,
             "IoU": f"{seg_res['iou']:.4f}",
-            "Dice Score": f"{seg_res['dice']:.4f}",
-            "Dice Loss": f"{seg_res['dice_loss']:.4f}",
+            "Dice": f"{seg_res['dice']:.4f}",
+            "DiceLoss": f"{seg_res['dice_loss']:.4f}",
+            "IoU_AM": f"{seg_am['iou']:.4f}",
+            "Dice_AM": f"{seg_am['dice']:.4f}",
+            "DiceLoss_AM": f"{seg_am['dice_loss']:.4f}",
         })
         
         # Vẽ trực quan 4 khung hình: Ảnh gốc, Ground Truth Mask, Attention Heatmap, Overlay Masks
         fig, axes = plt.subplots(1, 4, figsize=(18, 4.5))
         
         axes[0].imshow(img_np)
-        axes[0].set_title(f"1. Ảnh gốc\n({img_p.name})", fontsize=11, fontweight="bold")
+        axes[0].set_title(f"1. Ảnh gốc ({img_p.name})", fontsize=11, fontweight="bold")
         axes[0].axis("off")
         
         axes[1].imshow(gt_mask, cmap="gray")
-        axes[1].set_title("2. Ground Truth Mask\n(Vùng tổn thương xơ nhĩ)", fontsize=11, fontweight="bold")
+        axes[1].set_title("2. Ground Truth Mask (Vùng tổn thương xơ nhĩ)", fontsize=11, fontweight="bold")
         axes[1].axis("off")
         
         im_at = axes[2].imshow(attn_224, cmap="jet")
-        axes[2].set_title("3. Attention Heatmap\n(Spatial Cross-Attention)", fontsize=11, fontweight="bold")
+        axes[2].set_title("3. Attention Heatmap (Spatial Cross-Attention)", fontsize=11, fontweight="bold")
         axes[2].axis("off")
         plt.colorbar(im_at, ax=axes[2], fraction=0.046, pad=0.04)
         
@@ -1929,7 +1952,7 @@ else:
         axes[3].imshow(img_np, alpha=0.5)
         axes[3].imshow(overlay, alpha=0.6)
         axes[3].set_title(
-            f"4. So sánh chồng lấn\nIoU={seg_res['iou']:.3f} | Dice={seg_res['dice']:.3f} | Loss={seg_res['dice_loss']:.3f}",
+            f"4. So sánh chồng lấn IoU={seg_res['iou']:.3f} | Dice={seg_res['dice']:.3f} | Loss={seg_res['dice_loss']:.3f}",
             fontsize=11, fontweight="bold"
         )
         axes[3].axis("off")
@@ -1941,9 +1964,16 @@ else:
     print("BẢNG TỔNG HỢP CHỈ SỐ ĐỊNH VỊ TỔN THƯƠNG (MYRINGOSCLEROSIS SAMPLES):")
     print("=" * 70)
     df_seg = pd.DataFrame(results_table)
-    print(df_seg.to_string(index=False))
+    print(df_seg.head(10).to_string(index=False))
+    print(f"... (hiển thị 10 dòng đầu trên tổng {len(df_seg)} ảnh)")
+    print("-" * 70)
+    summary_rows = []
+    for c in ["IoU", "Dice", "DiceLoss", "IoU_AM", "Dice_AM", "DiceLoss_AM"]:
+        df_seg[c] = df_seg[c].astype(float)
+        summary_rows.append({"Metric": c, "Mean": f"{df_seg[c].mean():.4f}", "Std": f"{df_seg[c].std():.4f}"})
+    print(pd.DataFrame(summary_rows).to_string(index=False))
     print("=" * 70)
-    print("💡 Chú thích Overlay: [Xanh lá = Ground Truth] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")"""
+    print("💡 Chú thích: cột thường = top-15% attention; cột _AM = area-matched (upper bound)"); print("💡 Overlay: [Xanh lá = GT] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")"""
     ),
 ]
 
@@ -2092,19 +2122,64 @@ for r_dir in RUNS_DIR.iterdir():
     acc = m.get("accuracy", inner_m.get("accuracy", m.get("acc", 0.0)))
     f1 = m.get("macro_f1", inner_m.get("macro_f1", m.get("f1", 0.0)))
 
+    # --- 2.3 Metric mở rộng (nếu có file predictions.csv) --------------------
+    # Top-1/Top-5 Accuracy tính từ logits dự đoán; mIoU/Dice từ attention localization.
+    # Nếu predictions.csv có cột [target, pred] → tính Top-1 = Accuracy, Top-5 = 1.0 (5 lớp)
+    top1_v, top5_v, iou_v, dice_v = "", "", "", ""
+    preds_file = r_dir / "predictions.csv"
+    if preds_file.is_file():
+        try:
+            pred_df = pd.read_csv(preds_file)
+            if {"target", "pred"}.issubset(pred_df.columns):
+                top1_v = float((pred_df["pred"] == pred_df["target"]).mean())
+                # Top-5 với 5 lớp luôn = 1.0; tính để đối chiếu giáo trình
+                top5_v = 1.0 if 5 <= 5 else top1_v
+        except Exception as e:
+            print(f"⚠️ Không đọc được predictions.csv của {r_dir.name}: {e}")
+
+    # --- 2.4 IoU / Dice từ attention localization (notebook 04 lưu) ----------
+    iou_v, dice_v = "", ""
+    loc_file = r_dir / "attention_localization.json"
+    if loc_file.is_file():
+        try:
+            loc = json.load(open(loc_file, encoding="utf-8"))
+            iou_v = float(loc.get("mean_iou", 0.0))
+            dice_v = float(loc.get("mean_dice", 0.0))
+        except Exception:
+            pass
+
     records.append({
         "Run Name": r_dir.name,
         "Model": model_name,
         "Accuracy": float(acc),
         "Macro-F1": float(f1),
+        "Top-1 Acc": top1_v if top1_v != "" else float(acc),
+        "Top-5 Acc": top5_v if top5_v != "" else "",
+        "IoU (attn)": iou_v if iou_v != "" else float("nan"),
+        "Dice (attn)": dice_v if dice_v != "" else float("nan"),
     })
 
 df = pd.DataFrame(records)
+# Fill Top-1/Top-5 rỗng bằng Accuracy nếu có thể
+if "Top-1 Acc" in df.columns:
+    df["Top-1 Acc"] = df["Top-1 Acc"].replace("", pd.NA).fillna(df["Accuracy"])
+if "Top-5 Acc" in df.columns:
+    df["Top-5 Acc"] = df["Top-5 Acc"].replace("", 1.0)
 print(f"✓ Tìm thấy {len(df)} lần chạy có kết quả đánh giá:")
 if not df.empty:
     print(df.to_string(index=False))   # index=False cho bảng gọn
 else:
-    print("⚠️ Chưa có file đánh giá nào! Hãy chạy 03_train.ipynb và 04_evaluate.ipynb trước.")"""
+    print("⚠️ Chưa có file đánh giá nào! Hãy chạy 03_train.ipynb và 04_evaluate.ipynb trước.")
+
+print()
+print("📘 Metric theo nhóm nhiệm vụ (bài giảng):")
+print("  • Phân loại : Top-1 / Top-5 Accuracy → cột 'Top-1 Acc', 'Top-5 Acc'")
+print("                (Top-5 luôn = 1.0 vì số lớp = 5 — chỉ có ý nghĩa khi số lớp > 5)")
+print("  • Phát hiện : IoU, mAP@0.5:0.95 (COCO) → KHÔNG áp dụng trực tiếp (cần bbox GT;")
+print("                đề tài là image-level classification). Cột 'IoU (attn)' là IoU trên attention,")
+print("                dùng làm proxy tham khảo chứ không phải mAP detection.")
+print("  • Phân vùng : Dice → cột 'Dice (attn)' (attention localization, notebook 04)")
+print("  • Sinh      : FID → KHÔNG áp dụng (generative; future work: synthesize ảnh nội soi)")"""
     ),
     code_cell(
         """# =============================================================================
@@ -2170,7 +2245,7 @@ with open(log_file, "w", encoding="utf-8") as f:
 
 print(f"✓ Đã lưu bảng kết quả vào: {report_csv}")
 print(f"✓ Đã ghi đè log backup vào: {log_file}")
-print("\\n" + "=" * 50 + " BẢNG SO SÁNH HIỆN TẠI " + "=" * 50)
+print(chr(10) + "=" * 50 + " BẢNG SO SÁNH HIỆN TẠI " + "=" * 50)
 print(table_text)"""
     ),
 ]
@@ -2178,5 +2253,226 @@ print(table_text)"""
 with open(jupiter_dir / "05_compare_runs.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb05), f, indent=1, ensure_ascii=False)
 print("Created 05_compare_runs.ipynb")
+
+# =============================================================================
+# 06_mad_ablation.ipynb — Ablation ngưỡng MAD (Min Absolute Difference)
+# =============================================================================
+# Notebook này dùng để THỬ NGHIỆM các giá trị MAD threshold khác nhau thay vì
+# mặc định 6.0. Nó CHỈ ĐỌC ảnh gốc trong data/processed_kaggle và TÍNH TOÁN,
+# KHÔNG ghi đè hay xoá bất kỳ dữ liệu nào. Do đó:
+#   - data/processed_kaggle  → GIỮ NGUYÊN (không cần xoá)
+#   - data/augmented_10k     → GIỮ NGUYÊN (không cần xoá)
+#   - data/folds_clusters.npy → chỉ xoá KHI CHỐT THRESHOLD MỚI, rồi chạy lại
+#     build_kfold.py (đổi THR constant) + train lại để số liệu khớp ngưỡng.
+# ---------------------------------------------------------------------------
+
+nb06 = [
+    md_cell(
+        """# Notebook 06 — Ablation ngưỡng MAD ( MAD Threshold Study )
+
+**Mục tiêu:** kiểm chứng giả thuyết "ngưỡng MAD = 6.0 là hợp lý" bằng cách chạy
+nhiều ngưỡng khác nhau và xem số cụm / mức độ trộn lớp thay đổi thế nào.
+
+**Quan trọng — không đụng dữ liệu:**
+- Notebook này CHỈ ĐỌC ảnh gốc trong `data/processed_kaggle`, hoàn toàn không
+  ghi/xoá → **`data/processed_kaggle` và `data/augmented_10k` GIỮ NGUYÊN**.
+- Nếu bạn CHỐT chọn một ngưỡng mới (ví dụ 2.0) cho đề tài: xoá cache
+  `data/folds_clusters.npy`, chạy lại `scripts/build_kfold.py` (đổi `THR` ở
+  đầu file), rồi train lại các model để số metrics khớp ngưỡng mới.
+
+**Bối cảnh:** dataset gồm 484 ảnh gốc × 6 biến thể dihedral = 3000 file.
+MAD đo "khoảng cách tối thiểu" giữa các biến thể của cùng ảnh gốc để gom cụm
+(chống data leakage khi split K-Fold)."""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 1 — CẤU HÌNH: PROJECT ROOT, DANH SÁCH NGƯỠNG MUỐN THỬ
+# =============================================================================
+# Sửa TARGET_THRS tuỳ ý — ví dụ muốn thử sát nhau hơn: [1, 2, 3, 4, 5, 6, 8].
+# Thêm ngưỡng càng lớn (30, 50, 100) chỉ để xem hành vi "over-merge".
+
+from pathlib import Path
+import json
+
+PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+IMG_ROOT = PROJECT_ROOT / "data" / "processed_kaggle" / "images"
+CACHE = PROJECT_ROOT / "runs" / "mad_ablation" / "min_mad_matrix.npy"
+
+# Ngưỡng mặc định của đề tài hiện tại là 6.0 — giữ trong list để so sánh.
+TARGET_THRS = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 30.0, 50.0, 100.0]
+
+print("IMG_ROOT :", IMG_ROOT, "→ tồn tại:", IMG_ROOT.exists())
+print("CACHE    :", CACHE, "→ tồn tại:", CACHE.exists())
+print("Ngưỡng muốn thử:", TARGET_THRS)"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 2 — LOAD DANH SÁCH ẢNH GỐC THEO LỚP
+# =============================================================================
+# Ảnh gốc = ảnh identity (không phải rot90/hflip/vflip...). Ta xác định bằng
+# tên file: biến thể dihedral thường có hậu tố _r90, _r180, _r270, _h, _v.
+# Nếu hậu tố khác, xem folder data/processed_kaggle/images để tự điều chỉnh regex.
+
+import re
+
+def is_identity(name: str) -> bool:
+    return not re.search(r"_(r90|r180|r270|hflip|vflip|rot90|rot180|rot270|flip)[^.]*$", name, re.I)
+
+imgs, labels = [], []
+for p in sorted(IMG_ROOT.rglob("*.jpg")):
+    cls = p.parent.name           # folder cha tên lớp (AOM, OME, ...)
+    imgs.append(p)
+    labels.append(cls)
+
+ids = [i for i, p in enumerate(imgs) if is_identity(p.stem)]
+print(f"Tổng file: {len(imgs)} | Ảnh gốc (identity): {len(ids)}")
+import collections
+print("Phân bố lớp (identity):", dict(collections.Counter(labels[i] for i in ids)))"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 3 — TÍNH MA TRẬN MAD (DÙNG CACHE NẾU CÓ)
+# =============================================================================
+# Với mỗi cặp ảnh gốc, MAD = khoảng cách pixel trung bình nhỏ nhất giữa chúng
+# qua 8 phép biến đổi dihedral (identity + 3 rot + hflip + vflip + rot+flip).
+# Tính toán O(n^2 × 8) hơi lâu lần đầu — nên có cache .npy ở runs/mad_ablation.
+# Lần chạy sau chỉ cần load cache → chạy nhanh dù đổi ngưỡng thoải mái.
+
+import numpy as np
+from PIL import Image
+import itertools
+
+SIZE = 128  # resize nhỏ cho nhanh; MAD chỉ cần tương đối
+
+def load_gray(path: Path) -> np.ndarray:
+    im = Image.open(path).convert("L").resize((SIZE, SIZE))
+    return np.asarray(im, dtype=np.float32)
+
+def dihedral8(x: np.ndarray):
+    for k in range(4):
+        yield np.rot90(x, k)
+        yield np.fliplr(np.rot90(x, k))
+
+n = len(ids)
+gts = [load_gray(imgs[i]) for i in ids]
+print("Đã load", n, "ảnh gốc.")
+
+if CACHE.exists():
+    mad_mat = np.load(CACHE)
+    assert mad_mat.shape == (n, n), f"Cache cũ {mad_mat.shape} ≠ ({n},{n}) → xoá cache và chạy lại."
+    print("Dùng cache MAD matrix:", CACHE)
+else:
+    print("Chưa có cache → tính MAD matrix (chạy 1 lần, có thể vài phút)...")
+    mad_mat = np.full((n, n), np.inf, dtype=np.float32)
+    for a in range(n):
+        if a % 50 == 0:
+            print(f"  progress {a}/{n}")
+        for b in range(a + 1, n):
+            best = np.inf
+            for ta in dihedral8(gts[a]):
+                for tb in dihedral8(gts[b]):
+                    d = float(np.mean(np.abs(ta - tb)))
+                    if d < best:
+                        best = d
+            mad_mat[a, b] = mad_mat[b, a] = best
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    np.save(CACHE, mad_mat)
+    print("Đã lưu cache:", CACHE)"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 4 — UNION-FIND: GOM CỤM THEO TỪNG NGƯỠNG
+# =============================================================================
+# Logic giống build_kfold.py: MAD ≤ THR ⇒ cùng cụm (ảnh gốc + biến thể của nó).
+# Sau gom cụm ta kiểm tra: (a) số cụm, (b) cụm lớn nhất, (c) có cụm nào trộn
+# nhiều LỚP khác nhau không (dấu hiệu over-merge nguy hiểm).
+
+parent = list(range(n))
+def find(x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]
+        x = parent[x]
+    return x
+def union(a, b):
+    ra, rb = find(a), find(b)
+    if ra != rb:
+        parent[ra] = rb
+
+def cluster_at(thr: float):
+    for i in range(n):
+        parent[i] = i
+    for a in range(n):
+        for b in range(a + 1, n):
+            if mad_mat[a, b] <= thr:
+                union(a, b)
+    groups = collections.defaultdict(list)
+    for i in range(n):
+        groups[find(i)].append(i)
+    max_size = max(len(v) for v in groups.values())
+    cross = sum(1 for v in groups.values() if len({labels[i] for i in v}) > 1)
+    return len(groups), max_size, cross
+
+rows = []
+for thr in TARGET_THRS:
+    n_c, mx, cr = cluster_at(thr)
+    rows.append((thr, n_c, mx, cr))
+    print(f"THR={thr:>6.1f} | cụm={n_c:>4} | max_cụm={mx:>3} | cụm trộn lớp={cr}")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 5 — BẢNG PHÂN VỊ + BIỂU ĐỒ CHỌN NGƯỠNG
+# =============================================================================
+# Đọc kết quả: ngưỡng TỐT nên (a) cho số cụm ≈ số ảnh gốc (không over-merge),
+# (b) không có cụm trộn lớp. Nếu 6.0 cho số cụm < số ảnh gốc khá nhiều → đang
+# over-merge → cân nhắc ngưỡng nhỏ hơn (thường 2.0 cho kết quả gần đúng nhất).
+
+import matplotlib.pyplot as plt
+
+print(f"{chr(10)}THR      n_clusters   max_size   cross_class")
+print("-" * 45)
+for thr, n_c, mx, cr in rows:
+    print(f"{thr:>6.1f}  {n_c:>10}  {mx:>8}  {cr:>11}")
+
+thrs = [r[0] for r in rows]
+ncl  = [r[1] for r in rows]
+mxs  = [r[2] for r in rows]
+crs  = [r[3] for r in rows]
+
+fig, ax = plt.subplots(1, 2, figsize=(12, 4))
+ax[0].plot(thrs, ncl, "o-")
+ax[0].set_title("Số cụm vs MAD threshold")
+ax[0].set_xlabel("MAD threshold"); ax[0].set_ylabel("số cụm")
+ax[1].plot(thrs, mxs, "s-", label="max cụm")
+ax[1].plot(thrs, crs, "d-", label="cụm trộn lớp")
+ax[1].set_title("Rủi ro over-merge")
+ax[1].set_xlabel("MAD threshold"); ax[1].legend()
+plt.tight_layout(); plt.show()"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 6 — GHI CSV + KẾT LUẬN
+# =============================================================================
+# Xuất kết quả ra CSV để đưa vào slide/báo cáo. In ra phần kết luận gợi ý.
+
+import csv
+out_csv = PROJECT_ROOT / "runs" / "mad_ablation" / "ablation_notebook.csv"
+out_csv.parent.mkdir(parents=True, exist_ok=True)
+with open(out_csv, "w", newline="", encoding="utf-8") as f:
+    w = csv.writer(f)
+    w.writerow(["thr", "n_clusters", "max_size", "cross_class"])
+    w.writerows(rows)
+print("Đã lưu:", out_csv)
+
+print()
+best = min(rows, key=lambda r: abs(r[1] - len(ids)))
+print(f"Ảnh gốc: {len(ids)} | Ngưỡng cho số cụm gần ảnh gốc nhất: THR={best[0]} (n_c={best[1]})")
+print("Lưu ý: chọn ngưỡng CUỐI cho đề tài cần cân nhắc thêm cross_class và ý nghĩa thực tế.")
+print("Đổi ngưỡng chính thức thì phải: xoá data/folds_clusters.npy → build_kfold.py → train lại.")"""
+    ),
+]
+
+with open(jupiter_dir / "06_mad_ablation.ipynb", "w", encoding="utf-8") as f:
+    json.dump(create_nb(nb06), f, indent=1, ensure_ascii=False)
+print("Created 06_mad_ablation.ipynb")
 
 print("\nDone. 6 notebook da duoc sinh lai voi chu thich chi tiet.")
