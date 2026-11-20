@@ -5,18 +5,22 @@ Chuong 1 Gioi thieu | Chuong 2 Co so ly thuyet | Chuong 3 Phuong phap |
 Chuong 4 Hien thuc ket qua | Chuong 5 Ket luan | Tai lieu tham khao.
 
 So lieu = PLACEHOLDER — chi dien sau khi chay xong ablation MAD va chot nguong.
-Kien truc A/B/C/D ve bang pptx shapes (S14-S17) — priority cao nhat.
+Kien truc A/B/C/D ve bang pptx shapes (S19-S22) — priority cao nhat.
 
 Run:  python scripts/generate_presentation_slides.py
 Out:  docs/Project/Main/Presentation/slides_thuyet_trinh_de_tai6.pptx
 """
 from pathlib import Path
+import csv
+from decimal import Decimal, ROUND_HALF_UP
 
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
+from pptx.oxml.xmlchemy import OxmlElement
+from pptx.enum.dml import MSO_LINE_DASH_STYLE
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "docs" / "Project" / "Main" / "Presentation"
@@ -51,6 +55,29 @@ TITLES = []
 page_no = 0
 
 ATTN_DIR = ROOT / "runs" / "localization_eval" / "attention_maps"
+FIGSHARE_METRICS_CSV = ROOT / "logs" / "backup" / "figshare_bestpt_metrics_mad_1_to_6.csv"
+
+
+def load_figshare_metrics():
+    """Đọc kết quả external thật từ CSV đo bằng best.pt (Figshare, 4 lớp)."""
+    if not FIGSHARE_METRICS_CSV.is_file():
+        return {}
+    with FIGSHARE_METRICS_CSV.open(encoding="utf-8-sig", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    return {(int(r["threshold"]), r["model"]): r for r in rows}
+
+
+FIGSHARE_METRICS = load_figshare_metrics()
+
+
+def fmt_pct(x):
+    pct = Decimal(str(float(x) * 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return f"{pct}%"
+
+
+def fmt_f1(x):
+    val = Decimal(str(float(x))).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    return f"{val}"
 
 
 # ---------------- Helpers ----------------
@@ -248,6 +275,36 @@ def legend_row(slide, y, items, x0=0.6, step=4.2):
         note(slide, x + 0.32, y - 0.05, step - 0.5, txt, size=12)
 
 
+def connect(slide, x1, y1, x2, y2, color=RED, width=2.0, dashed=False):
+    """Straight connector with arrow head at (x2,y2) — points INTO target box."""
+    c = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,
+                                   Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+    c.line.color.rgb = color
+    c.line.width = Pt(width)
+    if dashed:
+        c.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    ln = c._element.spPr.ln
+    tail = OxmlElement("a:tailEnd")
+    tail.set("type", "triangle")
+    tail.set("w", "med")
+    tail.set("len", "med")
+    ln.append(tail)
+    return c
+
+
+def elabel(slide, x, y, text, color=GRAY_BODY, w=1.3):
+    """Small label placed next to a connector."""
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(0.22))
+    tf = tb.text_frame
+    tf.word_wrap = False
+    tf.margin_left = tf.margin_right = 0
+    tf.margin_top = tf.margin_bottom = 0
+    p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
+    r = p.add_run(); r.text = text
+    r.font.name = FONT; r.font.size = Pt(9); r.font.bold = True; r.font.color.rgb = color
+    return tb
+
+
 # =============================================================================
 # CHƯƠNG 1 — GIỚI THIỆU (S1–S5)
 # =============================================================================
@@ -311,7 +368,7 @@ add_page_number(s)
 s = add_slide(); add_header(s, "1.3 Giới hạn đề tài")
 add_bullets(s, [
     (0, "Phạm vi dữ liệu"),
-    (1, "1 dataset nội bộ: Kaggle Otoscopic (5 lớp, 484 ảnh gốc × 6 dihedral = 3.000 file)"),
+    (1, "1 dataset nội bộ: Kaggle Otoscopic (5 lớp, 3000 file từ ~484 ảnh gốc, mỗi ảnh có 6 bản xoay/lật)"),
     (1, "1 dataset external: Figshare (4 lớp — không có AOM, 160 ảnh test)"),
     (0, "Phạm vi kỹ thuật"),
     (1, "So sánh 4 mô hình nội bộ A/B/C/D; đối chiếu phương pháp đã công bố"),
@@ -327,113 +384,172 @@ s = add_slide(); add_header(s, "1.4 Cấu trúc bài trình bày (theo khung bá
 add_table(s, [
     ["Chương", "Nội dung", "Slides"],
     ["1. Giới thiệu", "Động cơ, mục tiêu, giới hạn, cấu trúc", "S1–S5"],
-    ["2. Cơ sở lý thuyết", "ConvNeXt, Multi-Scale Fusion, Attention & metric, chống leakage", "S6–S10"],
-    ["3. Phương pháp", "Yêu cầu bài toán, kiến trúc A/B/C/D, MAD clustering, giao thức", "S11–S19"],
-    ["4. Hiện thực kết quả", "Hệ thống & dữ liệu, kết quả nội bộ / CV / external / localization", "S20–S25"],
-    ["5. Kết luận", "Kết quả đạt được, ưu nhược, hướng mở rộng", "S26–S29"],
-    ["Tài liệu tham khảo + Q&A", "", "S30–S31"],
+    ["2. Cơ sở lý thuyết", "ConvNeXt, depthwise/pointwise, khối ConvNeXt, nhiều tỉ lệ, metric, leakage", "S6–S12"],
+    ["3. Phương pháp", "Yêu cầu, pipeline, tiền xử lý/augmentation, MAD, giao thức, A/B/C/D", "S13–S22"],
+    ["4. Hiện thực kết quả", "Hệ thống & dữ liệu, kết quả nội bộ / CV / external / localization", "S23–S28"],
+    ["5. Kết luận", "Kết quả đạt được, ưu nhược, hướng mở rộng", "S29–S32"],
+    ["Tài liệu tham khảo + Q&A", "", "S33–S34"],
 ], y=1.5, fs=14, col_w=[3, 7.5, 1.7], hl_last=False)
 add_page_number(s)
 
 # =============================================================================
-# CHƯƠNG 2 — CƠ SỞ LÝ THUYẾT (S6–S10)
+# CHƯƠNG 2 — CƠ SỞ LÝ THUYẾT  (chỉ nền tảng, KHÔNG nói mô hình A/B/C/D)
 # =============================================================================
 section_divider("CHƯƠNG 2", "Cơ sở lý thuyết")
 
 # S7 — 2.1 ConvNeXt
-s = add_slide(); add_header(s, "2.1 ConvNeXt-Tiny (CVPR 2022)")
+s = add_slide(); add_header(s, "2.1 ConvNeXt — vì sao vẫn dùng mạng tích chập")
 add_bullets(s, [
-    (0, "\"A ConvNet for the 2020s\" — hiện đại hoá CNN theo tinh thần Vision Transformer"),
-    (0, "Thay đổi chính so với ResNet:"),
-    (1, "Stem patchify 4×4 stride 4 (thay conv 7×7)"),
-    (1, "Depthwise conv 7×7 (thay 3×3) — receptive field lớn"),
-    (1, "Inverted bottleneck: mở rộng kênh 4× rồi thu gọn"),
-    (1, "LayerNorm (thay GroupNorm/BatchNorm), ít activation hơn"),
-    (0, "Shapes ConvNeXt-Tiny @224px (timm 1.0.30, đã probe):"),
-], top=1.3, size=16)
+    (0, "Ý chính:"),
+    (1, "CNN cũ (ResNet) nhìn tốt chi tiết nhưng chỉ thấy vùng nhỏ quanh mỗi điểm"),
+    (1, "ViT nhìn được cả ảnh nhưng chia ảnh thành ô cố định → mất chi tiết nhỏ, tốn tính toán"),
+    (1, "ConvNeXt (2022) lấy ý tưởng hay của ViT để sửa CNN — vẫn là tích chập, nên vẫn nhanh"),
+    (0, "Cấu trúc tổng quan: ảnh → chia ô 4×4 → 4 stage → gom lại (GAP) → lớp phân loại"),
+    (0, "ConvNeXt-Tiny là bản gọn nhất; đề tài dùng nó làm xương sống cho các mô hình ở chương 3"),
+], top=1.3, size=16, height=3.3)
 add_table(s, [
-    ["Khối", "Output shape", "Vai trò trong fusion"],
-    ["stage2", "(B, 192, 28, 28)", "đặc trưng nông — chi tiết cục bộ"],
-    ["stage3", "(B, 384, 14, 14)", "trung gian — Keys/Values cho Model D"],
-    ["stage4", "(B, 768, 7, 7)", "đặc trưng sâu — ngữ cảnh toàn cục, Query cho D"],
-], x=0.55, y=4.6, w=12.2, fs=13, col_w=[2, 4, 6])
+    ["Stage", "Kích thước @224px", "Nghĩa dễ hiểu"],
+    ["stage 2", "192 kênh · 28×28", "còn nét cục bộ — vết nhỏ, đường viền"],
+    ["stage 3", "384 kênh · 14×14", "vừa có hình dạng, vừa còn vị trí"],
+    ["stage 4", "768 kênh · 7×7", "hiểu ngữ cảnh cả ảnh nhưng mất vị trí chi tiết"],
+], x=0.55, y=4.6, w=12.2, fs=13, col_w=[2.0, 3.5, 6.7])
 add_page_number(s)
 
-# S8 — 2.2 Multi-scale fusion
-s = add_slide(); add_header(s, "2.2 Multi-Scale Feature Fusion")
+# S8 — 2.2 Bên trong một khối ConvNeXt (diagram)
+s = add_slide(); add_header(s, "2.2 Bên trong một khối ConvNeXt")
+abox(s, 0.25, 2.05, 1.15, 0.95, [("Đầu vào", 10, True, WHITE), ("(C, H, W)", 9, False, WHITE)], NAVY_DARK)
+arrh(s, 1.42, 2.43, w=0.22)
+abox(s, 1.70, 1.95, 1.75, 1.15, [("Depthwise 7×7", 11, True, WHITE), ("nhìn rộng hơn", 9, False, WHITE)], TEAL)
+arrh(s, 3.47, 2.43, w=0.22)
+abox(s, 3.75, 2.05, 1.25, 0.95, [("LayerNorm", 10, True, WHITE), ("chuẩn hoá", 9, False, WHITE)], NAVY_DARK)
+arrh(s, 5.02, 2.43, w=0.22)
+abox(s, 5.30, 1.95, 1.95, 1.15, [("Pointwise 1×1", 11, True, WHITE), ("mở rộng 4×", 9, False, WHITE)], PURPLE)
+arrh(s, 7.27, 2.43, w=0.22)
+abox(s, 7.55, 2.05, 1.05, 0.95, [("GELU", 10, True, WHITE), ("kích hoạt", 9, False, WHITE)], NAVY_DARK)
+arrh(s, 8.62, 2.43, w=0.22)
+abox(s, 8.90, 1.95, 1.65, 1.15, [("Pointwise 1×1", 11, True, WHITE), ("nén lại", 9, False, WHITE)], GREEN)
+arrh(s, 10.57, 2.43, w=0.22)
+abox(s, 10.85, 2.05, 1.45, 0.95, [("Cộng nối", 10, True, WHITE), ("đường tắt", 9, False, WHITE)], NAVY_DARK)
+note(s, 0.45, 1.45, 12.4, "Luồng chính: từng bước một — nhìn rộng hơn, trộn kênh, rồi cộng lại với đầu vào (đường tắt).", size=14)
+note(s, 0.45, 3.35, 12.4, "Đường tắt (residual): cộng đầu vào vào đầu ra → lớp sau không bị mất thông tin, huấn luyện dễ hơn.", size=14)
+add_table(s, [
+    ["Thành phần", "Làm gì (nói đơn giản)"],
+    ["Stem — tích chập 4×4", "Chia ảnh thành ô rời nhau, giảm kích thước 4 lần ngay từ đầu"],
+    ["Depthwise — tích chập 7×7", "Mỗi kênh tự nhìn một vùng rộng hơn (7×7 thay vì 3×3) — mở rộng tầm mắt"],
+    ["Pointwise — tích chập 1×1", "Trộn thông tin giữa các kênh; mở rộng 4 lần rồi nén lại để học nhiều mà vẫn nhẹ"],
+    ["LayerNorm / GELU", "chuẩn hoá và kích hoạt mềm, giúp huấn luyện ổn định hơn"],
+    ["Layer Scale", "Nhân đầu ra khối với một hệ số nhỏ tự học — giúp khối mới không làm xáo trộn mạng lúc đầu"],
+    ["Drop Path", "Thỉnh thoảng bỏ qua cả một khối trong lúc huấn luyện — ép mạng không lạy quá vào một đường"],
+    ["Giữa các stage: giảm 2 lần", "Ảnh nhỏ dần, số kênh tăng dần — thông tin được cô đọng, không bị tràn"],
+    ["GAP ở cuối", "Gom mỗi kênh thành 1 số → thành một vector đưa vào lớp phân loại"],
+], x=0.45, y=3.85, w=12.4, h=3.05, fs=11, col_w=[3.9, 8.5])
+note(s, 0.45, 6.98, 11.65, "Nguồn: AI Việt Nam — ConvNeXt. Layer Scale/Drop Path không vẽ trong sơ đồ để tránh rối; xem ở bảng trên.", size=9)
+add_page_number(s)
+
+# S9 — 2.2 (tiếp) Depthwise vs Pointwise (theo AI Việt Nam, mục III.2.1)
+s = add_slide(); add_header(s, "2.2 (tiếp) — Depthwise & Pointwise khác Conv thường thế nào")
+note(s, 0.45, 1.2, 12.4, "Conv thường làm 2 việc cùng lúc: nhìn vùng (k×k) + trộn kênh. ConvNeXt tách thành 2 bước riêng — nhẹ hơn mà vẫn nhìn rộng.", size=14)
+abox(s, 0.35, 1.85, 3.85, 1.5, [("Conv thường", 14, True, WHITE),
+                                 ("kernel C×k×k", 11, False, WHITE),
+                                 ("nhìn vùng + trộn kênh cùng lúc", 10, False, WHITE)], NAVY_DARK)
+arrh(s, 4.28, 2.55)
+abox(s, 4.5, 1.85, 3.9, 1.5, [("Depthwise", 14, True, WHITE),
+                               ("mỗi kênh 1 kernel k×k", 11, False, WHITE),
+                               ("chỉ nhìn vùng, không trộn kênh", 10, False, WHITE)], TEAL)
+arrh(s, 8.48, 2.55)
+abox(s, 8.7, 1.85, 4.05, 1.5, [("Pointwise", 14, True, WHITE),
+                                ("kernel C×1×1", 11, False, WHITE),
+                                ("chỉ trộn kênh, không nhìn vùng", 10, False, WHITE)], PURPLE)
+add_table(s, [
+    ["Loại", "Kernel", "Làm gì", "Chi phí"],
+    ["Conv thường", "C×k×k", "nhìn vùng + trộn kênh cùng lúc", "C×H×W×k²×n"],
+    ["Depthwise", "k×k (mỗi kênh)", "chỉ lấy đặc trưng không gian", "C×H×W×k²  (rẻ hơn n lần)"],
+    ["Pointwise", "C×1×1", "trộn C kênh → n kênh", "n×C×H×W"],
+    ["Tách ra (tổng)", "—", "kết quả như conv thường", "C×H×W×(k²+n)"],
+], x=0.45, y=3.65, w=12.4, h=2.05, fs=11.5, col_w=[2.6, 2.6, 3.6, 3.6])
+note(s, 0.45, 5.85, 12.4, "Tỉ lệ chi phí = 1/n + 1/k² → tách ra rẻ hơn nhiều. Nhờ đó ConvNeXt dùng kernel 7×7: nhìn 49 điểm thay vì 9 điểm của 3×3.", size=12)
+note(s, 0.45, 6.35, 12.4, "Code: nn.Conv2d(dim, dim, kernel_size=7, padding=3, groups=dim). groups=dim → mỗi kênh tự tích chập; padding=3 giữ nguyên kích thước.", size=11)
+note(s, 0.45, 6.9, 11.6, "Nguồn: AI Việt Nam — ConvNeXt, mục III.2.1–III.2.2 (tr. 9–12).", size=9)
+add_page_number(s)
+
+# S10 — 2.3 Nhiều tỉ lệ & attention (ý tưởng chung, chưa gắn tên model)
+s = add_slide(); add_header(s, "2.3 Nhiều tỉ lệ và attention — ý tưởng chung")
 add_bullets(s, [
-    (0, "Vấn đề của baseline: chỉ dùng stage 4 sau GAP → mất thông tin không gian"),
-    (0, "Quan sát với ảnh nội soi tai:"),
-    (1, "Tổn thương nhỏ (xơnh myringo, vi cấu trúc) → nằm ở đặc trưng NÔNG (chi tiết)"),
-    (1, "Ngữ cảnh toàn cảnh (màng nhĩ, ống tai) → nằm ở đặc trưng SÂU"),
-    (0, "Ba cách hợp nhất đa tỉ lệ (thứ tự phức tạp tăng dần):"),
-    (1, "B — Concat: nối vector đặc trưng từng stage"),
-    (1, "C — Weighted: học trọng số softmax cho từng stage"),
-    (1, "D — Cross-Attention (SGA): để đặc trưng sâu \"hỏi\" đặc trưng nông theo không gian"),
-    (0, " Hypothesis: hợp nhất đúng cách sẽ cải thiện lớp hiếm & khó (Myringosclerosis, COM)"),
+    (0, "Hai loại thông tin cần lấy cùng lúc:"),
+    (1, "Tầng nông → còn chi tiết nhỏ (vết xơ, đường viền màng nhĩ) nhưng chưa hiểu bệnh"),
+    (1, "Tầng sâu → hiểu ngữ cảnh nhưng bị nén, mất chỗ của tổn thương"),
+    (0, "Ba cách ghép thông tin (nói chung — chưa gắn tên mô hình):"),
+    (1, "Nối lại thành một vector dài — đơn giản nhất"),
+    (1, "Học trọng số: tầng nào quan trọng hơn thì trọng số lớn hơn"),
+    (1, "Để tầng sâu \"hỏi\" tầng nông: câu hỏi (Q) so với bản đồ chi tiết (K, V) → ra vùng cần nhìn"),
+    (0, "Attention hiểu nhanh: Q là câu hỏi, K/V là bản đồ chi tiết; nhân chúng lại với nhau để biết \"nhìn chỗ nào\""),
+    (0, "→ Chương 3 sẽ chỉ cụ thể đề tài biến mỗi cách trên thành từng mô hình thế nào"),
 ], top=1.4, size=16)
 add_page_number(s)
 
-# S9 — 2.3 Attention & localization
-s = add_slide(); add_header(s, "2.3 Attention và đo lường localization")
+# S10 — 2.4 Metric
+s = add_slide(); add_header(s, "2.4 Đọc kết quả thế nào — hệ metric")
+add_table(s, [
+    ["Nhóm", "Metric theo bài giảng", "Đề tài dùng cái nào"],
+    ["Phân loại", "Top-1 / Top-5 Accuracy", "Top-1 = accuracy; Top-5 luôn = 1.0 vì chỉ có 5 lớp"],
+    ["Phát hiện", "IoU, mAP theo thang COCO", "Không dùng trực tiếp (thiếu bbox GT); IoU trên attention chỉ là ước lượng tham khảo"],
+    ["Phân vùng / Sinh", "Dice, FID", "Có Dice (so attention với mask GT); không dùng FID (không sinh ảnh)"],
+    ["Tổng hợp", "macro-F1, per-class P/R/F1, ma trận nhầm", "Thang đo chính — vì các lớp không đều nhau"],
+], x=0.45, y=1.35, w=12.4, fs=12, col_w=[2.2, 4.4, 5.8])
 add_bullets(s, [
-    (0, "Cross-Attention: Attended = Softmax(Q·Kᵀ / √d) · V"),
-    (1, "Q = truy vấn (ngữ cảnh sâu), K/V = bản đồ không gian (chi tiết nông)"),
-    (0, "Grad-CAM / attention map: vùng ảnh mô hình \"nhìn\" khi dự đoán"),
-    (0, "Định lượng localization — so mask attention với Ground-Truth mask:"),
-    (1, "IoU (Jaccard) = |A ∩ B| / |A ∪ B|"),
-    (1, "Dice = 2|A ∩ B| / (|A| + |B|)"),
-    (1, "Cột _AM (area-matched) = upper bound khi ép diện tích mask dự đoán bằng diện tích GT"),
-    (0, "⚠ Caveat trung thực: attention ≠ bằng chứng localization tuyệt đối"),
-    (1, "Chỉ kết luận mạnh khi có bộ bbox/mask GT đầy đủ trên toàn tập test"),
-], top=1.4, size=16)
+    (0, "Giải thích nhanh:"),
+    (1, "Top-1: lớp dự đoán cao nhất có đúng không | macro-F1: trung bình F1 từng lớp → không thiên lớp nhiều ảnh"),
+    (1, "IoU / Dice: độ trùng giữa hai vùng (càng gần 1 càng khớp) | ma trận nhầm: nhầm lớp nào sang lớp nào"),
+    (1, "Bootstrap CI: khoảng tin cậy — nói kết quả có ổn định hay không trên tập nhỏ"),
+], top=4.5, size=14, height=2.3)
 add_page_number(s)
 
-# S10 — 2.4 Chống leakage & hệ metric
-s = add_slide(); add_header(s, "2.4 Chống data leakage & hệ metric đánh giá")
+# S11 — 2.5 Data leakage (khái niệm, chưa nói thuật toán)
+s = add_slide(); add_header(s, "2.5 Cái bẫy cần tránh — dữ liệu bị lọt", accent=RED)
 add_bullets(s, [
-    (0, "Data leakage: bản sao dihedral của CÙNG ảnh gốc lọt cả train lẫn test → metric ảo cao"),
-    (0, "Công cụ chống leak: MAD (Mean Absolute Difference) + Union-Find clustering"),
-    (0, "Metric theo nhóm nhiệm vụ (bài giảng) và mức áp dụng trong đề tài:"),
-], top=1.25, size=15, height=1.9)
-add_table(s, [
-    ["Nhóm nhiệm vụ", "Metric (bài giảng)", "Áp dụng trong đề tài"],
-    ["Phân loại", "Top-1 / Top-5 Accuracy", "Top-1 = accuracy; Top-5 = 1.0 (num_classes = 5)"],
-    ["Phát hiện", "IoU, mAP@0.5:0.95 (COCO)", "KHÔNG trực tiếp (cần bbox GT); IoU trên attention = proxy tham khảo"],
-    ["Phân vùng / Sinh", "Dice, FID", "Dice có (attention vs GT mask); FID KHÔNG (không sinh ảnh)"],
-    ["Tổng hợp", "Macro-F1, per-class P/R/F1, CM, bootstrap CI", "Thang đo chính — lớp không cân bằng"],
-], x=0.55, y=3.3, w=12.2, fs=12, col_w=[2.4, 4.2, 5.6])
+    (0, "Dữ liệu lọt (leakage) là gì:"),
+    (1, "Cùng một ảnh gốc, nhưng bản lật/xoay của nó nằm ở train trong khi bản gốc nằm ở test"),
+    (1, "Mô hình không cần học bệnh — nó chỉ cần nhớ ảnh đó → số liệu tăng giả"),
+    (0, "Hậu quả trong đề tài này:"),
+    (1, "Dataset Kaggle có 3000 file nhưng chỉ ~484 ảnh gốc; mỗi ảnh được nhân thành 6 bản (xoay/lật)"),
+    (1, "Chia ngẫu nhiên theo file → 99,1% ảnh test có \"bản sinh đôi\" trong train"),
+    (1, "Kết quả F1 0,98–0,99 lúc đó KHÔNG tin được"),
+    (0, "Nguyên tắc chung: các bản cùng nguồn phải nằm chung một nhóm trước khi chia train/test"),
+], top=1.45, size=16)
+add_card(s, "Cách đề tài gom nhóm (MAD) và chọn ngưỡng → xem chi tiết ở CHƯƠNG 3",
+         0.7, 5.9, 11.9, 0.75, bg=LIGHT, fg=NAVY_DARK, size=16, bold=True)
 add_page_number(s)
 
 # =============================================================================
-# CHƯƠNG 3 — PHƯƠNG PHÁP (S11–S19)
+# CHƯƠNG 3 — PHƯƠNG PHÁP  (làm cụ thể: tiền xử lý, augmentation, split, A/B/C/D)
 # =============================================================================
 section_divider("CHƯƠNG 3", "Phương pháp")
 
-# S12 — 3.1 Yêu cầu bài toán
+# S13 — 3.1 Yêu cầu bài toán
 s = add_slide(); add_header(s, "3.1 Yêu cầu bài toán")
 add_two_col(s,
-    [(0, "Đầu vào / Đầu ra"),
-     (1, "Input: ảnh nội soi tai (5 lớp bệnh lý)"),
-     (1, "Output: nhãn lớp + attention map + độ tin cậy (probability)"),
-     (1, "Thời gian suy luận thực tế trên GPU consumer")],
-    [(0, "Ràng buộc kỹ thuật"),
-     (1, "Train from scratch (pretrained=False) — kiểm soát thí nghiệm"),
-     (1, "~28M params, chạy được trên RTX 4050 6GB"),
-     (1, "Seed 42 cố định — tái lập được hoàn toàn"),
-     (1, "Split phải chống leakage theo cụm ảnh gốc")],
+    [(0, "Đầu vào / đầu ra"),
+     (1, "Input: ảnh nội soi tai 5 lớp bệnh lý"),
+     (1, "Output: nhãn lớp + vùng attention + độ tin cậy"),
+     (1, "Chạy được thời gian thực trên GPU thường"),
+     (1, "Mỗi lần chạy phải ra cùng kết quả (seed cố định)")],
+    [(0, "Ràng buộc"),
+     (1, "Train từ đầu (không dùng trọng số có sẵn) để so sánh công bằng"),
+     (1, "Khoảng 28 triệu tham số — vừa với RTX 4050 6GB"),
+     (1, "Seed 42, cấu hình lưu thành JSON trong runs/"),
+     (1, "Chia dữ liệu phải chống lọt theo nhóm ảnh gốc")],
     left_title="Bài toán", right_title="Ràng buộc")
 add_page_number(s)
 
-# S13 — 3.2 Pipeline tổng thể
+# S14 — 3.2 Pipeline tổng thể
 s = add_slide(); add_header(s, "3.2 Pipeline tổng thể")
 steps = [
-    ("Dữ liệu\n484 ảnh × 6 dihedral\n= 3.000 file", NAVY_DARK),
-    ("Chống leak\nMD5 dedupe + MAD\n+ Union-Find", TEAL),
-    ("Split theo cụm\ntrain / val / test\nstratified", NAVY_DARK),
-    ("Augment\ntrain-only\n(không vflip)", NAVY_DARK),
-    ("Train\nA / B / C / D\nAdamW + cosine", NAVY_DARK),
-    ("Đánh giá\ninternal + CV\n+ Figshare external", GREEN),
+    ("Dữ liệu thô\nKaggle Otoscopic\n3.000 file", NAVY_DARK),
+    ("Tiền xử lý\nkiểm tra ảnh hư\nchuẩn hoá cơ bản", NAVY_DARK),
+    ("Chống lọt\nMD5 + MAD\nUnion-Find", TEAL),
+    ("Chia theo cụm\ntrain / val / test\nseed 42", NAVY_DARK),
+    ("Augmentation\nCHỈ train\nxoay / crop / màu", TEAL),
+    ("Train + đánh giá\nA / B / C / D\nin + external", GREEN),
 ]
 x0, y0, bw, bh, gap = 0.15, 2.2, 2.0, 1.5, 0.22
 for i, (txt, col) in enumerate(steps):
@@ -441,144 +557,186 @@ for i, (txt, col) in enumerate(steps):
     lines = [(t, 12, True, WHITE) for t in txt.split(chr(10))]
     abox(s, x, y0, bw, bh, lines, col)
     if i < len(steps) - 1:
-        arrh(s, x + bw + 0.0, y0 + bh / 2 - 0.09, w=gap, h=0.18)
+        arrh(s, x + bw, y0 + bh / 2 - 0.09, w=gap, h=0.18)
 add_bullets(s, [
-    (0, "Điểm nhấn (teal): bước chống leakage — MAD clustering + split theo CỤM, không theo file"),
-    (0, "Điểm nhấn (xanh lá): đánh giá 3 tầng — test nội bộ + K-Fold CV + external Figshare"),
-    (0, "Toàn bộ pipeline tái lập được: seed 42, cấu hình lưu JSON trong runs/"),
-], top=4.2, size=15)
+    (0, "Màu teal = chống lọt TRƯỚC split, augmentation SAU split và chỉ làm trên train"),
+    (0, "Màu xanh lá = đánh giá 3 tầng: test nội bộ + 5-fold CV + dataset ngoài Figshare"),
+    (0, "Mọi bước đều có script/notebook và log đi kèm → có thể làm lại từ đầu"),
+], top=4.15, size=14)
 add_page_number(s)
 
-# S14 — 3.2 Mô hình A (diagram)
+# S15 — 3.2 Tiền xử lý & Augmentation (chi tiết)
+s = add_slide(); add_header(s, "3.2 Tiền xử lý & Augmentation — sau khi split")
+add_two_col(s,
+    [(0, "Tiền xử lý"),
+     (1, "Đưa về 224×224, chia cho giá trị trung bình/độ lệch ImageNet"),
+     (1, "Đọc ảnh, bỏ file hư (kiểm tra: 0 ảnh hư), lấy thumbnail 64×64 để so MAD"),
+     (1, "Gán nhãn theo tên thư mục: AOM, Cerumen, COM, Myringo, Normal"),
+     (1, "Giữ nguyên định dạng ảnh → không đổi nội dung bệnh lý")],
+    [(0, "Augmentation — SAU split, CHỈ train"),
+     (1, "Cắt ngẫu nhiên (crop), xoay nhỏ ±12°, lật ngang"),
+     (1, "Đổi độ sáng / tương phản / màu ở mức nhẹ"),
+     (1, "Giúp mô hình không \"nhớ máy\" khi ảnh chụp sáng/tối khác đi"),
+     (1, "Không thêm vertical flip: bộ Kaggle đã có sẵn bản lật dọc trong 6 dihedral rồi"),
+     (1, "Thêm lần nữa = nhân bản + đổi hướng tai → dễ lọt sang test"),
+     (1, "Val/test giữ nguyên → số liệu phản ánh ảnh thật")],
+    left_title="Tiền xử lý", right_title="Augmentation", size=14)
+add_page_number(s)
+
+# S16 — 3.2 Chống lọt: MAD + Union-Find
+s = add_slide(); add_header(s, "3.2 Chống lọt — MAD + Union-Find", accent=GREEN)
+add_bullets(s, [
+    (0, "Thứ tự chạy: MD5 + MAD + Union-Find → chia theo cụm → augmentation"),
+    (0, "Cách làm:"),
+    (1, "So mỗi cặp ảnh qua cả 6 kiểu xoay/lật → lấy khoảng cách nhỏ nhất (MAD)"),
+    (1, "Nếu MAD ≤ ngưỡng → coi là cùng một ảnh gốc, gộp vào 1 cụm (Union-Find)"),
+    (1, "Chia train/val/test theo CỤM, không theo từng file"),
+    (0, "Vì sao phải chọn ngưỡng cẩn thận:"),
+    (1, "Ngưỡng quá nhỏ → bản cùng ảnh chưa gộp hết → \"bản sinh đôi\" vẫn lọt sang test"),
+    (1, "Ngưỡng quá lớn → gộp nhầm ảnh khác nhau → mất cụm, có thể dính cả 2 lớp bệnh"),
+    (1, "Đang thử nhiều ngưỡng (1 → 100) rồi mới chốt số cuối cùng"),
+    (0, "Kiểm tra sau chia: số cặp cross-split có MAD dưới ngưỡng phải bằng 0"),
+], top=1.35, size=15)
+add_card(s, f"Ngưỡng chốt + bảng ablation: {PLACEHOLDER}",
+         0.7, 5.9, 11.9, 0.75, bg=WARN, fg=RED, size=16)
+add_page_number(s)
+
+# S17 — 3.2 Huấn luyện & đánh giá
+s = add_slide(); add_header(s, "3.2 Huấn luyện & đánh giá")
+add_two_col(s,
+    [(0, "Huấn luyện"),
+     (1, "AdamW + giảm learning rate dần (cosine), khởi động 5 epoch"),
+     (1, "Dừng sớm nếu 10 epoch không cải thiện (patience 10)"),
+     (1, "Chọn checkpoint theo macro-F1 trên tập val"),
+     (1, "Batch 8, seed 42, train từ đầu"),
+     (1, "Train từ split gốc hoặc bản augment chỉ của tập train; val/test không augment"),
+     (0, "Đánh giá nội bộ"),
+     (1, "Test set + 5-fold CV chia theo cụm"),
+     (1, "Bootstrap CI 95% để nói kết quả có ổn định không"),
+     (1, "Accuracy, Top-1/Top-5, macro-F1, per-class F1, ma trận nhầm")],
+    [(0, "Đánh giá ngoài (Figshare)"),
+     (1, "160 ảnh test, 4 lớp (không có AOM)"),
+     (1, "Khi dự đoán, bỏ lớp AOM ra khỏi ứng viên → công bằng cho 4 lớp chung"),
+     (1, "Đây là thước đo tổng quát hoá thật sự"),
+     (0, "Vì sao làm vậy?"),
+     (1, "Test nội bộ đẹp chưa chắc đúng ở máy/chỗ chụp khác"),
+     (1, "Chênh internal → external đo được → báo cáo minh bạch, không giấu"),
+     (1, "Attention: IoU/Dice so mask GT; cột _AM là trần tham khảo")],
+    left_title="Giao thức", right_title="Kiểm chứng ngoài", size=14)
+add_page_number(s)
+
+# S18 — 3.2 Mô hình A (diagram) — README-style connector arrows
 s = add_slide(); add_header(s, "3.2 Mô hình A — Baseline ConvNeXt-Tiny")
-abox(s, 0.5, 2.0, 1.9, 1.0, [("Ảnh nội soi", 12, True, WHITE), ("224×224", 11, False, WHITE)], NAVY_DARK)
-arrh(s, 2.45, 2.41)
-abox(s, 2.8, 1.8, 3.4, 1.4, [("ConvNeXt-Tiny backbone", 13, True, WHITE),
-                             ("stem + stage 1–4", 11, False, WHITE),
-                             ("stage4: 768×7×7", 10, False, TEAL)], NAVY_DARK)
-arrh(s, 6.25, 2.41)
-abox(s, 6.6, 2.0, 1.9, 1.0, [("GAP", 13, True, WHITE), ("→ 768", 11, False, WHITE)], TEAL)
-arrh(s, 8.55, 2.41)
-abox(s, 8.9, 2.0, 1.8, 1.0, [("Dropout", 12, True, WHITE), ("0.2", 11, False, WHITE)], TEAL)
-arrh(s, 10.75, 2.41)
-abox(s, 11.1, 2.0, 1.9, 1.0, [("Linear", 13, True, WHITE), ("768 → 5", 11, False, WHITE)], GREEN)
-note(s, 0.5, 3.5, 12.3, "Diễn giải: A chỉ lấy đặc trưng tầng cuối (stage 4) → Global Average Pooling rút gọn về 1 vector 768 chiều → classifier. Toàn bộ thông tin không gian bị mất ở bước GAP.", size=14)
+abox(s, 0.35, 1.55, 1.45, 0.75, [("Ảnh", 12, True, WHITE), ("224×224", 10, False, WHITE)], NAVY_DARK)
+stages_a = [
+    (2.05, "Stem 4×4", "56×56 · 96"),
+    (3.75, "Stage 1", "56×56 · 96"),
+    (5.45, "Stage 2", "28×28 · 192"),
+    (7.15, "Stage 3", "14×14 · 384"),
+    (8.85, "Stage 4", "7×7 · 768"),
+]
+for x, t1, t2 in stages_a:
+    abox(s, x, 1.55, 1.5, 0.75, [(t1, 11, True, WHITE), (t2, 9, False, TEAL)], NAVY_DARK)
+connect(s, 1.80, 1.925, 2.01, 1.925)
+for i in range(len(stages_a) - 1):
+    x = stages_a[i][0] + 1.5
+    connect(s, x, 1.925, x + 0.20, 1.925)
+abox(s, 10.55, 1.55, 1.1, 0.75, [("GAP", 11, True, WHITE), ("→768", 9, False, WHITE)], TEAL)
+connect(s, 10.35, 1.925, 10.51, 1.925)
+abox(s, 11.85, 1.55, 1.1, 0.75, [("Head", 11, True, WHITE), ("768→5", 9, False, WHITE)], GREEN)
+connect(s, 11.65, 1.925, 11.81, 1.925)
+abox(s, 11.6, 2.75, 1.6, 0.45, [("5 lớp bệnh lý", 11, True, WHITE)], NAVY_DARK)
+connect(s, 12.4, 2.30, 12.4, 2.73)
+note(s, 0.45, 3.5, 12.3, "Diễn giải: A chỉ lấy đặc trưng tầng cuối (stage 4) → GAP rút về 1 vector 768 chiều → classifier. Toàn bộ thông tin không gian bị mất ở GAP.", size=14)
 add_bullets(s, [
     (0, "Vai trò: mốc so sánh (baseline) — mọi cải tiến B/C/D đối chiếu lại đây"),
     (0, f"Params: ~27.8M | Kết quả test: {PLACEHOLDER}"),
 ], top=4.5, size=16)
 add_page_number(s)
 
-# S15 — 3.2 Mô hình B (diagram)
+# S19 — 3.2 Mô hình B (diagram) — README-style branches
 s = add_slide(); add_header(s, "3.2 Mô hình B — Concat-Fusion")
-abox(s, 5.7, 1.2, 1.9, 0.45, [("Ảnh 224×224", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 6.56, 1.68)
-abox(s, 4.4, 1.95, 4.5, 0.45, [("stem + stage 1", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 2.35, 2.42); arrv(s, 6.56, 2.42); arrv(s, 10.75, 2.42)
-branches = [
-    (0.6, TEAL, "Stage 2 (192, 28, 28)", "GAP → LN → Linear 128"),
-    (4.85, GREEN, "Stage 3 (384, 14, 14)", "GAP → LN → Linear 128"),
-    (9.1, PURPLE, "Stage 4 (768, 7, 7)", "GAP → LN → Linear 128"),
+abox(s, 5.7, 1.15, 1.9, 0.4, [("Ảnh 224×224", 11, True, WHITE)], NAVY_DARK)
+abox(s, 4.4, 1.8, 4.5, 0.4, [("stem + stage 1", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 1.55, 6.65, 1.78)
+branches_b = [
+    (0.6, TEAL, "Stage 2 · 28×28 · 192", "GAP → LN → Linear 128", 5.1, 2.4),
+    (4.85, GREEN, "Stage 3 · 14×14 · 384", "GAP → LN → Linear 128", 6.65, 6.65),
+    (9.1, PURPLE, "Stage 4 · 7×7 · 768", "GAP → LN → Linear 128", 8.2, 10.9),
 ]
-for x, col, t1, t2 in branches:
-    abox(s, x, 2.68, 3.6, 0.8, [(t1, 12, True, WHITE), (t2, 11, False, WHITE)], col)
-    arrv(s, x + 1.71, 3.5)
-abox(s, 4.2, 3.78, 4.9, 0.55, [("Concat 3 vector → 384", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 6.56, 4.36)
-abox(s, 4.2, 4.62, 4.9, 0.5, [("Dropout 0.2 → Linear 384 → 5", 12, True, WHITE)], GREEN)
-note(s, 10.6, 1.2, 2.6, "28.01M params", size=12, bold=True)
-legend_row(s, 5.35, [(TEAL, "stage 2 — nông"), (GREEN, "stage 3 — trung gian"), (PURPLE, "stage 4 — sâu")])
-note(s, 0.5, 5.85, 12.3, "Diễn giải: 3 stage đều bị GAP sớm rồi ghép thẳng (concat). Giữ được cả chi tiết nông lẫn ngữ cảnh sâu, NHƯNG GAP sớm làm mất bản đồ không gian của từng stage.", size=14)
-note(s, 0.5, 6.55, 12.3, f"Kết quả test: {PLACEHOLDER}", size=14, color=NAVY_DARK, bold=True)
+for x, col, t1, t2, sx, tx in branches_b:
+    abox(s, x, 2.6, 3.6, 0.8, [(t1, 11, True, WHITE), (t2, 10, False, WHITE)], col)
+    connect(s, sx, 2.20, tx, 2.58, color=col, dashed=True)
+abox(s, 4.2, 3.75, 4.9, 0.5, [("Concat 3 vector → 384", 12, True, WHITE)], NAVY_DARK)
+connect(s, 2.4, 3.40, 5.0, 3.73, color=TEAL)
+connect(s, 6.65, 3.40, 6.65, 3.73, color=GREEN)
+connect(s, 10.9, 3.40, 8.3, 3.73, color=PURPLE)
+abox(s, 4.2, 4.55, 4.9, 0.5, [("Dropout 0.2 → Linear 384 → 5", 12, True, WHITE)], GREEN)
+connect(s, 6.65, 4.25, 6.65, 4.53)
+abox(s, 5.4, 5.3, 2.5, 0.4, [("5 lớp bệnh lý", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 5.05, 6.65, 5.28)
+note(s, 10.6, 1.15, 2.6, "28.01M params", size=12, bold=True)
+legend_row(s, 5.9, [(TEAL, "stage 2 — nông"), (GREEN, "stage 3 — trung gian"), (PURPLE, "stage 4 — sâu")])
+note(s, 0.5, 6.3, 11.7, "Diễn giải: 3 stage đều bị GAP sớm rồi ghép thẳng (concat). Giữ được chi tiết nông lẫn ngữ cảnh sâu, NHƯNG GAP sớm làm mất bản đồ không gian của từng stage.", size=13)
+note(s, 0.5, 6.85, 11.7, f"Kết quả test: {PLACEHOLDER}", size=13, color=NAVY_DARK, bold=True)
 add_page_number(s)
 
-# S16 — 3.2 Mô hình C (diagram)
+# S20 — 3.2 Mô hình C (diagram) — README-style branches
 s = add_slide(); add_header(s, "3.2 Mô hình C — Weighted-Fusion")
-abox(s, 5.7, 1.2, 1.9, 0.45, [("Ảnh 224×224", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 6.56, 1.68)
-abox(s, 4.4, 1.95, 4.5, 0.45, [("stem + stage 1", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 2.35, 2.42); arrv(s, 6.56, 2.42); arrv(s, 10.75, 2.42)
-for x, col, t1, t2 in branches:
-    abox(s, x, 2.68, 3.6, 0.8, [(t1, 12, True, WHITE), (t2, 11, False, WHITE)], col)
-    arrv(s, x + 1.71, 3.5)
-abox(s, 3.9, 3.78, 5.5, 0.7, [("Σ wᵢ·hᵢ — trọng số học được (softmax)", 12, True, WHITE),
-                              ("minh hoạ: w₂≈0.32 / w₃≈0.33 / w₄≈0.35", 11, False, WHITE)], NAVY_DARK)
-arrv(s, 6.56, 4.5)
-abox(s, 4.2, 4.76, 4.9, 0.5, [("Dropout 0.2 → Linear 128 → 5", 12, True, WHITE)], GREEN)
-note(s, 10.6, 1.2, 2.6, "28.01M params", size=12, bold=True)
-legend_row(s, 5.45, [(TEAL, "stage 2 — nông"), (GREEN, "stage 3 — trung gian"), (PURPLE, "stage 4 — sâu")])
-note(s, 0.5, 5.95, 12.3, "Diễn giải: thay concat bằng tổ hợp có trọng số — mô hình tự học stage nào quan trọng hơn. Kết quả: trọng số gần đều → 3 scale đóng góp tương đương, chưa khai thác được khác biệt.", size=14)
-note(s, 0.5, 6.6, 12.3, f"Kết quả test: {PLACEHOLDER}", size=14, color=NAVY_DARK, bold=True)
+abox(s, 5.7, 1.15, 1.9, 0.4, [("Ảnh 224×224", 11, True, WHITE)], NAVY_DARK)
+abox(s, 4.4, 1.8, 4.5, 0.4, [("stem + stage 1", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 1.55, 6.65, 1.78)
+for x, col, t1, t2, sx, tx in branches_b:
+    abox(s, x, 2.6, 3.6, 0.8, [(t1, 11, True, WHITE), (t2, 10, False, WHITE)], col)
+    connect(s, sx, 2.20, tx, 2.58, color=col, dashed=True)
+abox(s, 3.9, 3.75, 5.5, 0.65, [("Σ wᵢ·hᵢ — trọng số học được (softmax)", 12, True, WHITE),
+                               ("minh hoạ: w₂≈0.32 / w₃≈0.33 / w₄≈0.35", 10, False, WHITE)], NAVY_DARK)
+connect(s, 2.4, 3.40, 5.0, 3.73, color=TEAL)
+connect(s, 6.65, 3.40, 6.65, 3.73, color=GREEN)
+connect(s, 10.9, 3.40, 8.3, 3.73, color=PURPLE)
+abox(s, 4.2, 4.7, 4.9, 0.5, [("Dropout 0.2 → Linear 128 → 5", 12, True, WHITE)], GREEN)
+connect(s, 6.65, 4.40, 6.65, 4.68)
+abox(s, 5.4, 5.45, 2.5, 0.4, [("5 lớp bệnh lý", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 5.20, 6.65, 5.43)
+note(s, 10.6, 1.15, 2.6, "28.01M params", size=12, bold=True)
+legend_row(s, 6.0, [(TEAL, "stage 2 — nông"), (GREEN, "stage 3 — trung gian"), (PURPLE, "stage 4 — sâu")])
+note(s, 0.5, 6.4, 11.7, "Diễn giải: thay concat bằng tổ hợp có trọng số — mô hình tự học stage nào quan trọng hơn. Trọng số gần đều → 3 scale đóng góp tương đương, chưa khai thác được khác biệt.", size=13)
+note(s, 0.5, 6.9, 11.7, f"Kết quả test: {PLACEHOLDER}", size=13, color=NAVY_DARK, bold=True)
 add_page_number(s)
 
-# S17 — 3.2 Mô hình D (diagram, quan trọng nhất)
+# S21 — 3.2 Mô hình D (diagram) — README-style Q/KV + skip
 s = add_slide(); add_header(s, "3.2 Mô hình D — SGA-Fusion (đóng góp chính)", accent=GREEN)
-abox(s, 5.55, 1.15, 2.2, 0.45, [("Ảnh 224×224", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 6.56, 1.62)
-abox(s, 3.9, 1.88, 5.5, 0.45, [("stem + stage 1 + stage 2", 12, True, WHITE)], NAVY_DARK)
-arrv(s, 2.5, 2.35); arrv(s, 10.5, 2.35)
-abox(s, 0.6, 2.62, 4.0, 0.8, [("Stage 3 — 384×14×14 (nông)", 12, True, WHITE),
-                              ("Conv1×1 + BN → Keys/Values K,V (196×128)", 10, False, WHITE)], TEAL)
-abox(s, 8.7, 2.62, 4.0, 0.8, [("Stage 4 — 768×7×7 (sâu)", 12, True, WHITE),
-                              ("GAP + LN + Linear → Query Q (1×128)", 10, False, WHITE)], PURPLE)
-arrv(s, 2.5, 3.44); arrv(s, 10.6, 3.44)
-abox(s, 3.6, 3.7, 6.1, 0.65, [("Cross-Attention", 13, True, WHITE),
-                              ("Attended = Softmax(Q·Kᵀ/√d)·V", 11, False, WHITE)], NAVY_DARK)
-arrv(s, 6.56, 4.37)
-abox(s, 3.6, 4.6, 6.1, 0.5, [("Gated Residual: Fused = Q + σ(Gate)·Attended", 12, True, WHITE)], GREEN)
-arrv(s, 6.56, 5.12)
-abox(s, 3.6, 5.35, 6.1, 0.45, [("LN → Dropout(0.2) → Linear(128 → 5)", 12, True, WHITE)], NAVY_DARK)
-note(s, 10.9, 1.15, 2.4, "28.04M params (+0.7%)", size=12, bold=True)
-legend_row(s, 5.95, [(TEAL, "nhánh nông — giữ bản đồ không gian"),
-                     (PURPLE, "nhánh sâu — ngữ cảnh (Query)"),
-                     (GREEN, "gate học mức độ kết hợp")], x0=0.6, step=4.3)
-note(s, 0.5, 6.45, 12.3, "Diễn giải: Query tầng sâu \"hỏi\" bản đồ không gian tầng nông — vùng nào có tổn thương nhỏ/vi cấu trúc bất thường? Gate học mức độ kết hợp. Khắc phục nhược điểm GAP-sớm của B/C.", size=13)
-note(s, 0.5, 6.95, 12.3, f"Kết quả test: {PLACEHOLDER} | latency [SỐ SAU]", size=13, color=NAVY_DARK, bold=True)
-add_page_number(s)
-
-# S18 — 3.3 MAD + Union-Find
-s = add_slide(); add_header(s, "3.3 Chống leakage — MAD + Union-Find", accent=GREEN)
-add_bullets(s, [
-    (0, "Vấn đề phát hiện: split theo file khiến 99.1% ảnh test có \"twin\" trong train → F1 0.98–0.99 ảo"),
-    (0, "Giải pháp:"),
-    (1, "Tính MAD (block-vectorized) giữa mọi cặp ảnh qua 6 biến thể dihedral → ma trận khoảng cách"),
-    (1, "Union-Find: MAD ≤ ngưỡng ⇒ cùng cụm (cùng ảnh gốc)"),
-    (1, "Split theo CỤM ảnh gốc, stratified theo lớp — không theo file"),
-    (0, "Audit: cặp cross-split có MAD < ngưỡng = 0"),
-    (0, "Đang ablation ngưỡng MAD (1 → 100): số cụm / max cụm / cụm trộn lớp thay đổi thế nào"),
-    (1, "Ngưỡng quá cao → over-merge (nhiều ảnh gốc khác nhau bị gộp 1 cụm)"),
-    (1, "Ngưỡng quá thấp → under-merge (biến thể của cùng ảnh gốc lọt sang split khác)"),
-], top=1.35, size=15)
-add_card(s, "Kết quả ablation + ngưỡng chốt: [SỐ SAU KHI CHỐT MAD]",
-         0.7, 5.9, 11.9, 0.8, bg=WARN, fg=RED, size=16)
-add_page_number(s)
-
-# S19 — 3.3 Metric & giao thức huấn luyện
-s = add_slide(); add_header(s, "3.3 Metric & giao thức huấn luyện")
-add_two_col(s,
-    [(0, "Giao thức huấn luyện"),
-     (1, "AdamW + cosine schedule + warmup 5 epochs"),
-     (1, "Early stopping patience 10, chọn checkpoint theo VAL macro-F1"),
-     (1, "Batch 8, seed 42, train from scratch"),
-     (1, "Augmentation chỉ trên train (không vflip)"),
-     (0, "Đánh giá nội bộ"),
-     (1, "Test set + 5-Fold CV theo cụm + bootstrap CI 95%"),
-     (1, "Accuracy, Top-1/Top-5, macro-F1, per-class P/R/F1, CM"),
-     (1, "IoU/Dice trên attention (cột _AM = upper bound)"),
-     (0, "External validation"),
-     (1, "Figshare Testing: 160 ảnh, 4 lớp (không có AOM)"),
-     (1, "Mask lớp AOM khi chọn dự đoán → công bằng cho 4 lớp chung")],
-    [(0, "Vì sao cần external?"),
-     (1, "Internal test đẹp chưa đảm bảo tổng quát hoá"),
-     (1, "Domain shift: máy chụp / bệnh viện khác → drop đo được"),
-     (1, "Là bằng chứng trung thực nhất của đề tài"),
-     (0, "Vì sao macro-F1 là chính?"),
-     (1, "Lớp không cân bằng → accuracy dễ gây nhiễu"),
-     (1, "Per-class F1 chỉ rõ lớp nào còn yếu"),
-     (0, "Vì sao bootstrap CI?"),
-     (1, "Dataset nhỏ → khoảng tin cậy phản ánh độ ổn định"),
-     (1, "Mọi kết luận A/B/C phải kèm CI")],
-    left_title="Giao thức", right_title="Lý do chọn", size=14)
+abox(s, 5.55, 1.1, 2.2, 0.4, [("Ảnh 224×224", 11, True, WHITE)], NAVY_DARK)
+abox(s, 3.9, 1.72, 5.5, 0.4, [("stem + stage 1 + stage 2", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 1.50, 6.65, 1.70)
+abox(s, 0.6, 2.35, 4.0, 0.75, [("Stage 3 — 384×14×14 (nông)", 11, True, WHITE),
+                               ("Conv1×1 + BN → K,V (196×128)", 10, False, WHITE)], TEAL)
+abox(s, 8.7, 2.35, 4.0, 0.75, [("Stage 4 — 768×7×7 (sâu)", 11, True, WHITE),
+                               ("GAP + LN + Linear → Q (1×128)", 10, False, WHITE)], PURPLE)
+connect(s, 5.3, 2.12, 2.6, 2.33, color=TEAL, dashed=True)
+connect(s, 8.0, 2.12, 10.7, 2.33, color=PURPLE, dashed=True)
+elabel(s, 3.4, 2.05, "S3", TEAL)
+elabel(s, 9.0, 2.05, "S4", PURPLE)
+abox(s, 3.6, 3.35, 6.1, 0.6, [("Spatial Cross-Attention", 12, True, WHITE),
+                              ("Attended = Softmax(Q·Kᵀ/√d)·V", 10, False, WHITE)], NAVY_DARK)
+connect(s, 2.6, 3.10, 4.6, 3.33, color=TEAL)
+connect(s, 10.7, 3.10, 8.7, 3.33, color=PURPLE)
+elabel(s, 3.0, 3.12, "K,V", TEAL)
+elabel(s, 8.9, 3.12, "Q", PURPLE)
+abox(s, 3.6, 4.2, 6.1, 0.45, [("Gated Residual: Fused = Q + σ(Gate)·Attended", 11, True, WHITE)], GREEN)
+connect(s, 6.65, 3.95, 6.65, 4.18)
+connect(s, 11.8, 3.10, 9.7, 4.42, color=PURPLE, dashed=True)
+elabel(s, 10.5, 3.75, "Q (nối tắt)", PURPLE, w=1.6)
+abox(s, 3.6, 4.9, 6.1, 0.45, [("LN → Dropout(0.2) → Linear(128 → 5)", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 4.65, 6.65, 4.88)
+abox(s, 5.4, 5.55, 2.5, 0.4, [("5 lớp bệnh lý", 11, True, WHITE)], NAVY_DARK)
+connect(s, 6.65, 5.35, 6.65, 5.53)
+note(s, 10.9, 1.1, 2.4, "28.04M params (+0.7%)", size=12, bold=True)
+legend_row(s, 6.1, [(TEAL, "nhánh nông — giữ bản đồ 14×14"),
+                    (PURPLE, "nhánh sâu — Query + nối tắt"),
+                    (GREEN, "gate học mức độ kết hợp")], x0=0.6, step=4.3)
+note(s, 0.5, 6.5, 11.7, "Diễn giải: Query tầng sâu hỏi bản đồ không gian tầng nông — vùng nào có tổn thương nhỏ? Gate học mức độ kết hợp. Khắc phục nhược điểm GAP-sớm của B/C.", size=12)
+note(s, 0.5, 6.95, 11.7, f"Kết quả test: {PLACEHOLDER} | latency [SỐ SAU]", size=12, color=NAVY_DARK, bold=True)
 add_page_number(s)
 
 # =============================================================================
@@ -592,7 +750,7 @@ add_table(s, [
     ["Thành phần", "Chi tiết"],
     ["Phần cứng", "RTX 4050 6GB VRAM"],
     ["Phần mềm", "PyTorch cu128, timm 1.0.30, Python 3.11"],
-    ["Dữ liệu nội bộ", "Kaggle Otoscopic — 5 lớp, 484 ảnh gốc × 6 dihedral = 3.000 file"],
+    ["Dữ liệu nội bộ", "Kaggle Otoscopic — 5 lớp, 3000 file từ ~484 ảnh gốc (6 bản/ảnh)"],
     ["Dữ liệu external", "Figshare — 4 lớp (không AOM), 160 test + 720 train-validation = 880 file"],
     ["Split nội bộ", "train / val / test theo cụm (seed 42) — số liệu [SỐ SAU KHI CHỐT MAD]"],
 ], y=1.5, fs=14, col_w=[3, 9.2])
@@ -641,6 +799,25 @@ add_bullets(s, [
 ], top=4.5, size=15)
 add_page_number(s)
 
+# S24b — 4.2 (3b) External Figshare theo ngưỡng MAD (đo từ best.pt)
+s = add_slide(); add_header(s, "4.2 Kết quả (3b) — Figshare theo ngưỡng MAD (best.pt)", accent=AMBER)
+_model_cols = [("a", "A Baseline"), ("b", "B Concat"), ("c", "C Weighted"), ("d", "D SGA")]
+_fig_rows = [["MAD", "A Baseline", "B Concat", "C Weighted", "D SGA"]]
+for _thr in range(1, 7):
+    _row = [str(_thr)]
+    for _key, _label in _model_cols:
+        _m = FIGSHARE_METRICS.get((_thr, _key))
+        _row.append(f"{fmt_pct(_m['accuracy'])} / {fmt_f1(_m['macro_f1'])}" if _m else "—")
+    _fig_rows.append(_row)
+add_table(s, _fig_rows, y=1.45, fs=12, col_w=[1.2, 2.8, 2.8, 2.8, 2.8])
+note(s, 0.55, 4.55, 12.2, "Mỗi ô = Accuracy / Macro-F1 trên 160 ảnh Figshare Testing (4 lớp, 40 ảnh/lớp). 24 checkpoint best.pt từ logs/backup/mad_1..mad_6.", size=12, bold=True, color=NAVY_DARK)
+add_bullets(s, [
+    (0, "Cao nhất: D SGA ở MAD=1 — Accuracy 90.63%, Macro-F1 0.907; D ở MAD=2 đạt 90.00% / 0.900"),
+    (0, "Không có ngưỡng thắng nhất quán trên cả 4 model; MAD=6 làm A giảm còn 63.13% / 0.625"),
+    (0, "Đây là external validation — KHÔNG dùng Figshare để chọn/tune ngưỡng; phải đối chiếu cùng leakage audit"),
+], top=5.0, size=13)
+add_page_number(s)
+
 # S25 — 4.2 (4) Attention & IoU/Dice
 s = add_slide(); add_header(s, "4.2 Kết quả (4) — Attention map & IoU/Dice localization")
 add_image(s, ATTN_DIR / "mys_(10)_orig.png", 0.7, 1.4, w=3.4, h=3.4)
@@ -652,7 +829,7 @@ add_bullets(s, [
     (1, f"IoU mean ± std: {PLACEHOLDER}"),
     (1, f"Dice mean ± std: {PLACEHOLDER}"),
     (1, "Cột _AM = area-matched upper bound"),
-    (0, "⚠ Caveat: attention ≠ localization tuyệt đối — chỉ định tính + proxy"),
+    (0, "⚠ Lưu ý: attention không phải bằng chứng vị trí chắc chắn — chỉ là ước lượng tham khảo"),
 ], left=8.1, top=1.5, width=4.9, height=4.5, size=14)
 add_page_number(s)
 
@@ -703,6 +880,7 @@ add_page_number(s)
 s = add_slide(); add_header(s, "Tài liệu tham khảo")
 add_bullets(s, [
     (0, "Liu, T. et al. \"A ConvNet for the 2020s\" (ConvNeXt), CVPR 2022"),
+    (0, "Nguyễn Phúc Thịnh, Tô Phát Đạt, Đinh Quang Vinh — ConvNeXt, AI Việt Nam AIO2025."),
     (0, "Selvaraju, R. R. et al. \"Grad-CAM: Visual Explanations from Deep Networks\", ICCV 2017"),
     (0, "Wightman, R. — timm: PyTorch Image Models library (v1.0.30)"),
     (0, "Kaggle Dataset: Otoscopic Images Classification (5 lớp bệnh lý tai)"),
