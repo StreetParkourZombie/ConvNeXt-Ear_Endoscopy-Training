@@ -1093,10 +1093,10 @@ print("Created 02_data_augmentation.ipynb")
 # =============================================================================
 nb03 = [
     md_cell(
-        """# 03 — TRAIN CONVNEXT-TINY (BASELINE / CONCAT FUSION / WEIGHTED FUSION)
+        """# 03 — TRAIN (A/B/C/D/E/F)
 
 **Mục tiêu:** huấn luyện **from scratch** (không dùng pretrained ImageNet) trên
-local RTX 4050 6GB, chạy được cả 3 biến thể thí nghiệm.
+local RTX 4050 6GB. Mỗi notebook 03_<model>_train.ipynb có `MODEL_CHOICE` cố định.
 
 ## Nội dung
 
@@ -1109,13 +1109,16 @@ local RTX 4050 6GB, chạy được cả 3 biến thể thí nghiệm.
 | 5 | Vẽ Loss & Macro-F1 curves | phát hiện overfit |
 | 6 | Ghi log backup | `logs/03_train_<model>.log` |
 
-## Ba biến thể (xem `docs/Project/Main/Architecture.md`)
+## Các biến thể (xem `docs/Project/Main/Architecture.md`, `docs/Project/Plan/TEMP.md`)
 
 | Mã | Tên | Ý tưởng |
 |---|---|---|
 | `a` | Baseline | ConvNeXt-Tiny gốc: GAP → Linear. Mốc so sánh. |
 | `b` | Concat Fusion | GAP stage 2/3/4 → chiếu 128 → nối 384 → Linear |
 | `c` | Weighted Fusion | Như B nhưng trọng số `w` **học được** (softmax) |
+| `d` | SGA-Fusion | ConvNeXt-T, stage 3 K/V + stage 4 Q, cross-attention + gate |
+| `e` | ConvNeXt-V2 Baseline | ConvNeXt-V2-Tiny, GAP → Linear; GRN, từ đầu |
+| `f` | ConvNeXt-V2 MSF | V2-Tiny + stage-2 skip + K/V stage 3 + Q/f4 stage 4 |
 
 **Câu hỏi nghiên cứu:** hợp nhất đặc trưng nông + sâu có cải thiện phân loại ảnh
 nội soi tai so với chỉ dùng đặc trưng tầng cuối?
@@ -1126,9 +1129,7 @@ nội soi tai so với chỉ dùng đặc trưng tầng cuối?
     md_cell(
         """## 📖 Lý thuyết — Các siêu tham số quan trọng
 
-**`BATCH_SIZE = 8`** — với ConvNeXt-Tiny @224px, mỗi ảnh forward + backward cần
-khoảng 250–350MB VRAM (activation + gradient). Batch 8 an toàn cho 6GB; batch 16
-có thể OOM. Nếu OOM: giảm xuống 4 hoặc bật `torch.cuda.amp`.
+**`BATCH_SIZE = 8`** — giữ nguyên để tái lập các run MAD threshold. Với ConvNeXt-Tiny/V2 @224px + fusion (D/F), RTX 4050 6GB có thể báo `CUDA error: unknown error` nếu còn kernel Jupyter khác giữ VRAM. Nếu lỗi: restart kernel, đóng notebook/kernel khác, sau đó chạy lại batch 8. Chỉ giảm xuống 4 khi không thể giải phóng VRAM; khi đó phải ghi rõ cấu hình và train từ đầu.
 
 **`LR = 1e-4` (AdamW)** — train from scratch cần LR lớn hơn fine-tune (thường 1e-5).
 1e-4 là điểm cân bằng: đủ nhanh để hội tụ trong 30 epoch, không đủ lớn để
@@ -1166,9 +1167,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 # ----------------- THAM SỐ THỰC NGHIỆM (sửa ở đây) ---------------------------
-MODEL_CHOICE = "a"          # "a": Baseline | "b": Concat Fusion | "c": Weighted Fusion
+MODEL_CHOICE = "__MODEL_CHOICE__"  # sinh tự động: a/b/c/d/e/f
 EPOCHS = 30                 # số epoch tối đa (early stop có thể dừng sớm hơn)
-BATCH_SIZE = 8              # 8 an toàn cho 6GB VRAM; thử 16 nếu còn dư
+BATCH_SIZE = 8              # giữ 8 để khớp MAD-threshold ablation; restart kernel nếu CUDA lỗi
 USE_AUGMENTED_10K = False   # True: dùng data/augmented_10k | False: dùng data gốc
 SEED = 42                   # seed cố định -> tái lập kết quả
 LR = 1e-4                   # learning rate cho AdamW
@@ -1185,9 +1186,13 @@ print(f"• RAM hiện tại: {mem.used / (1024**3):.1f}/{mem.total / (1024**3):
 if mem.percent > 75:
     raise RuntimeError("RAM vượt quá 75%, vui lòng đóng bớt ứng dụng nặng để tránh crash máy!")
 
-# Chỉ expose GPU 0 (dGPU) cho PyTorch
+# Chỉ expose GPU 0 (dGPU) cho PyTorch. Giảm fragmentation sau các kernel Jupyter cũ.
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-device = "cuda" if torch.cuda.is_available() else "cpu"
+if "PYTORCH_CUDA_ALLOC_CONF" not in os.environ:
+    os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
+if device_is_cuda := torch.cuda.is_available():
+    torch.cuda.empty_cache()
+device = "cuda" if device_is_cuda else "cpu"
 print(f"✓ Thiết bị tính toán: {device} ({torch.cuda.get_device_name(0) if device=='cuda' else 'CPU'})")
 
 LOG_DIR = PROJECT_ROOT / "logs"
@@ -1277,12 +1282,18 @@ import torch
 from src.models.baseline import ConvNeXtBaseline
 from src.models.concat_fusion import ConvNeXtConcatFusion
 from src.models.weighted_fusion import ConvNeXtWeightedFusion
+from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion
+from src.models.convnextv2_baseline import ConvNeXtV2Baseline
+from src.models.convnextv2_msf import ConvNeXtV2MsfFusion
 
 # Khởi tạo mô hình mẫu dựa trên cấu hình MODEL_CHOICE đã chọn ở Bước 1
 model_map = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
+    "d": ConvNeXtSpatialAttentionFusion,
+    "e": ConvNeXtV2Baseline,
+    "f": ConvNeXtV2MsfFusion,
 }
 sample_model = model_map[MODEL_CHOICE](num_classes=len(classes), pretrained=False)
 sample_model.eval()
@@ -1296,14 +1307,30 @@ print("=" * 85)
 print(f"{'TẦNG / GIAI ĐOẠN':<32} | {'OUTPUT TENSOR SHAPE':<22} | {'Ý NGHĨA ĐẶC TRƯNG'}")
 print("-" * 85)
 
-if MODEL_CHOICE == "a":
-    # Model A: Baseline gốc
+if MODEL_CHOICE in ("a", "e"):
+    # Baseline A/E: ConvNeXt-T/V2 backbone -> GAP -> head
     feat = sample_model.backbone.forward_features(dummy_x)
     print(f"{'1. Backbone (Stem + 4 Stages)':<32} | {str(list(feat.shape)):<22} | Đặc trưng sâu tầng cuối (Stage 4)")
     gap_out = feat.mean(dim=(2, 3))
     print(f"{'2. Global Average Pooling (GAP)':<32} | {str(list(gap_out.shape)):<22} | Nén không gian (H, W) -> vector 768-D")
     logits = sample_model.head(gap_out)
     print(f"{'3. Classifier Head (Dropout+Linear)':<32} | {str(list(logits.shape)):<22} | Dự đoán phân loại 5 lớp")
+elif MODEL_CHOICE in ("d", "f"):
+    # SGA / MSF: in stage shapes + attention/gate/fusion
+    stem_out = sample_model.stem(dummy_x)
+    print(f"{'1. Stem (Conv 4x4, stride=4)':<32} | {str(list(stem_out.shape)):<22} | Patchify")
+    curr = stem_out
+    for i, stage in enumerate(sample_model.stage_blocks):
+        curr = stage(curr)
+        print(f"{f'2.{i+1} Stage {i+1}':<32} | {str(list(curr.shape)):<22} | "
+              f"{'K/V map' if MODEL_CHOICE == 'd' and i == 2 else ('K/V map' if MODEL_CHOICE == 'f' and i == 2 else ('Q/GAP' if i == 3 else 'feature map'))}")
+    if MODEL_CHOICE == "f":
+        print("MSF: f2 = GAP(LN(stage2)) -> 128; f4 = GAP(LN(stage4)) -> 128")
+        print("MSF: m = LayerNorm(f2 + f4); z = LayerNorm(u + alpha*m)")
+    print(f"{'3. Cross-Attention + Gate':<32} | {str(list(dummy_x.shape[:1]) + [128]):<22} | "
+          "Q từ stage4 hỏi K/V stage3; gate học mức dùng attention")
+    logits = sample_model(dummy_x)
+    print(f"{'4. Classifier Head':<32} | {str(list(logits.shape)):<22} | Dự đoán phân loại 5 lớp")
 else:
     # Model B & C: Concat & Weighted Fusion
     stem_out = sample_model.stem(dummy_x)
@@ -1347,7 +1374,12 @@ else:
 print("=" * 85)
 
 # In chi tiết cấu tạo giải phẫu của 1 Block tiêu chuẩn bên trong Stage 1
-sample_b0 = sample_model.stage_blocks[0].blocks[0] if MODEL_CHOICE != 'a' else sample_model.backbone.stages[0].blocks[0]
+if MODEL_CHOICE in ("a", "e"):
+    sample_b0 = sample_model.backbone.stages[0].blocks[0]
+elif hasattr(sample_model.stage_blocks[0], "blocks"):
+    sample_b0 = sample_model.stage_blocks[0].blocks[0]
+else:
+    sample_b0 = sample_model.stage_blocks[0][0]
 print("\\n[CHI TIẾT CẤU TRÚC 1 CONVNEXT BLOCK TIÊU BIỂU]:")
 print("  ├── 1. Depthwise Conv 7x7 (groups=dim, padding=3)")
 print("  ├── 2. Permute: (B, C, H, W) -> (B, H, W, C) [channels_last]")
@@ -1355,8 +1387,12 @@ print(f"  ├── 3. LayerNorm ({sample_b0.norm.normalized_shape[0]} channels)
 print(f"  ├── 4. Pointwise Linear 1: {sample_b0.mlp.fc1.in_features} -> {sample_b0.mlp.fc1.out_features} (mở rộng 4x)")
 print("  ├── 5. GELU Activation Function")
 print(f"  ├── 6. Pointwise Linear 2: {sample_b0.mlp.fc2.in_features} -> {sample_b0.mlp.fc2.out_features} (thu về dim ban đầu)")
-print("  ├── 7. LayerScale (gamma parameter) & Stochastic Depth (DropPath)")
-print("  └── 8. Residual Add (Shortcut connection): output = input + drop_path(x)")
+if MODEL_CHOICE in ("e", "f"):
+    print("  ├── 7. Global Response Normalization (GRN)")
+    print("  └── 8. Residual Add (Shortcut connection): output = input + drop_path(x)")
+else:
+    print("  ├── 7. LayerScale (gamma parameter) & Stochastic Depth (DropPath)")
+    print("  └── 8. Residual Add (Shortcut connection): output = input + drop_path(x)")
 print("=" * 85)"""
     ),
     md_cell(
@@ -1401,6 +1437,8 @@ cmd = [
     "--lr", str(LR),
     "--tag", f"local_jupyter_{MODEL_CHOICE}",   # tag để tách run trên đĩa
 ]
+# Truyền cấu hình allocator sang subprocess (có thể đã bị đặt ở môi trường Jupyter).
+env = os.environ.copy()
 if DATA_ROOT:
     cmd.extend(["--data-root", DATA_ROOT])
 
@@ -1417,6 +1455,7 @@ process = subprocess.Popen(
     stderr=subprocess.STDOUT,
     text=True,
     cwd=str(PROJECT_ROOT),   # chạy từ root để `-m src.train` resolve đúng
+    env=env,
 )
 
 log_output = []
@@ -1475,6 +1514,15 @@ if history_file.is_file():
 
     plt.tight_layout()
     plt.show()
+
+    # Lưu biểu đồ + số liệu huấn luyện vào logs/figures (tên cố định -> ghi đè).
+    from src.common import metric_visuals
+    fig_paths = metric_visuals.save_training_curves(
+        history, tag=f"train_{MODEL_CHOICE.lower()}",
+        title=f"Training history — Model {MODEL_CHOICE.upper()}")
+    print("✓ Đã lưu vào logs/figures:")
+    for fp in fig_paths:
+        print(f"  • {fp.name}")
 else:
     print(f"⚠️ Chưa tìm thấy file {history_file}")"""
     ),
@@ -1483,7 +1531,7 @@ else:
 # BƯỚC 6 — GHI LOG BACKUP CHO LẦN CHẠY & HIỂN THỊ NỘI DUNG
 # =============================================================================
 # Mục đích: lưu toàn bộ output console ra file để làm bằng chứng chạy thực nghiệm.
-# Mỗi model có file riêng -> chạy A, B, C không ghi đè nhau.
+# Mỗi model có file riêng -> chạy A–F không ghi đè nhau.
 
 log_file = LOG_DIR / f"03_train_{MODEL_CHOICE}.log"
 with open(log_file, "w", encoding="utf-8") as f:
@@ -1500,9 +1548,21 @@ else:
     ),
 ]
 
-with open(jupiter_dir / "03_train.ipynb", "w", encoding="utf-8") as f:
-    json.dump(create_nb(nb03), f, indent=1, ensure_ascii=False)
-print("Created 03_train.ipynb")
+def write_train_notebook(model_key):
+    cells = []
+    for cell in nb03:
+        cell = dict(cell)
+        cell["source"] = [line.replace("__MODEL_CHOICE__", model_key)
+                          for line in cell["source"]]
+        cells.append(cell)
+    filename = f"03_{model_key}_train.ipynb"
+    with open(jupiter_dir / filename, "w", encoding="utf-8") as f:
+        json.dump(create_nb(cells), f, indent=1, ensure_ascii=False)
+    print("Created", filename)
+
+
+for model_key in ("a", "b", "c", "d", "e", "f"):
+    write_train_notebook(model_key)
 
 
 # =============================================================================
@@ -1520,15 +1580,15 @@ trong train/val), tính Accuracy / Macro-F1 / per-class F1, vẽ confusion matri
 | Bước | Việc làm | Kết quả |
 |---|---|---|
 | 1 | Setup + tìm checkpoint `best.pt` mới nhất | `RUN_DIR`, `CHECKPOINT_PATH` |
-| 2 | Khởi tạo model (A/B/C/D) + nạp `state_dict` | model sẵn sàng inference |
-| 3 | Chạy inference trên test set | `all_preds`, `all_targets` |
-| 4 | Vẽ confusion matrix | `ConfusionMatrixDisplay` |
+| 2 | Khởi tạo model (A/B/C/D/E/F) + nạp `state_dict` | model sẵn sàng inference |
+| 3 | Chạy inference trên test set | `all_preds`, `all_targets`, `all_probs` |
+| 4 | Tính metric y khoa mở rộng + vẽ confusion matrix, ROC, PR, per-class | `logs/figures/*.png`, `*.json` |
 | 5 | Lưu JSON + ghi log | `test_evaluation.json` |
-| 6 | Đánh giá định vị: Ground Truth Mask, IoU, Dice Score & Dice Loss | Trực quan hóa so sánh đa ngưỡng |
+| 6 | Đánh giá định vị: Ground Truth Mask, IoU, Dice Score & Dice Loss | Ảnh overlay + JSON trong `logs/figures` |
 
 ## Điều kiện tiên quyết
 
-Phải chạy **[03_train.ipynb](03_train.ipynb)** trước để có `runs/<model>_*/best.pt`."""
+Phải chạy `03_<model>_train.ipynb` trước để có `runs/<model>_*/best.pt`."""
     ),
     md_cell(
         """## 📖 Lý thuyết — Định dạng checkpoint và cách nạp an toàn
@@ -1585,21 +1645,26 @@ if str(PROJECT_ROOT) not in sys.path:
 # --- 1.2 Import module dự án -------------------------------------------------
 from src.common.dataset import CLASSES, make_loaders
 from src.common.metrics import compute_metrics
+from src.common import metric_visuals
 from src.models.baseline import ConvNeXtBaseline
 from src.models.concat_fusion import ConvNeXtConcatFusion
 from src.models.weighted_fusion import ConvNeXtWeightedFusion
 from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion
+from src.models.convnextv2_baseline import ConvNeXtV2Baseline
+from src.models.convnextv2_msf import ConvNeXtV2MsfFusion
 
-# Ánh xạ mã model -> class, hỗ trợ cả 4 model A, B, C, D
+# Ánh xạ mã model -> class, hỗ trợ A/B/C/D/E/F
 MODEL_MAP = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
     "d": ConvNeXtSpatialAttentionFusion,
+    "e": ConvNeXtV2Baseline,
+    "f": ConvNeXtV2MsfFusion,
 }
 
 # --- 1.3 Chọn model cần đánh giá ---------------------------------------------
-EVAL_MODEL_TYPE = "a"      # đổi thành "b", "c" hoặc "d" để đánh giá model tương ứng
+EVAL_MODEL_TYPE = "__EVAL_MODEL_TYPE__"  # sinh tự động theo tên notebook
 
 # --- 1.4 Chọn run MỚI NHẤT theo mtime của best.pt -----------------------------
 run_candidates = [d for d in (PROJECT_ROOT / "runs").glob(f"{EVAL_MODEL_TYPE}_*")
@@ -1694,6 +1759,7 @@ F1 = 2 * (P * R) / (P + R)
 
 all_preds = []      # nhãn dự đoán (argmax logits)
 all_targets = []    # nhãn thật
+all_probs = []      # xác suất softmax - cần cho ROC/PR AUC
 
 with torch.no_grad():
     for x, y in test_loader:
@@ -1702,23 +1768,41 @@ with torch.no_grad():
         preds = out.argmax(dim=1).cpu().numpy()
         all_preds.extend(preds)
         all_targets.extend(y.numpy())
+        all_probs.append(out.softmax(dim=1).cpu().numpy())
 
 all_preds = np.array(all_preds)
 all_targets = np.array(all_targets)
+all_probs = np.vstack(all_probs) if all_probs else None
 
 # --- 3.1 Tính metric bằng module chuẩn của dự án -----------------------------
-metrics = compute_metrics(all_targets, all_preds, class_names=classes)
+metrics = compute_metrics(all_targets, all_preds, class_names=classes, y_score=all_probs)
+
+# --- 3.2 Lưu ảnh + JSON vào logs/figures (tên cố định -> ghi đè mỗi lần chạy) --
+metrics, fig_paths = metric_visuals.save_clinical_evaluation(
+    all_targets, all_preds, all_probs, classes,
+    tag=f"evaluate_{EVAL_MODEL_TYPE.lower()}",
+    metrics=metrics, title_prefix=f"Model {EVAL_MODEL_TYPE.upper()} (notebook 04)")
+print("✓ Đã lưu vào logs/figures:")
+for fp in fig_paths:
+    print(f"  • {fp.name}")
 
 print("=" * 70)
 print(f"KẾT QUẢ ĐÁNH GIÁ TRÊN TẬP TEST (MODEL {EVAL_MODEL_TYPE.upper()}):")
 print("=" * 70)
 print(f"• Accuracy:  {metrics['accuracy']:.4f} ({metrics['accuracy']*100:.2f}%)")
 print(f"• Macro-F1:  {metrics['macro_f1']:.4f}")
+print(f"• Balanced Accuracy: {metrics.get('balanced_accuracy', 0):.4f} | MCC: {metrics.get('mcc', 0):.4f} | Kappa: {metrics.get('cohen_kappa', 0):.4f}")
+print(f"• Macro Precision/Recall/Specificity: {metrics.get('macro_precision', 0):.4f} / {metrics.get('macro_recall', 0):.4f} / {metrics.get('macro_specificity', 0):.4f}")
+if "roc_auc_macro" in metrics:
+    print(f"• ROC-AUC (macro): {metrics['roc_auc_macro']:.4f} | PR-AUC (macro): {metrics.get('pr_auc_macro', 0):.4f}")
 print("-" * 70)
-print("CHI TIẾT TỪNG LỚP (PER-CLASS F1):")
-per_class_dict = dict(zip(classes, metrics["per_class_f1"]))
-for c, f1 in per_class_dict.items():
-    print(f"  • {c:<25}: F1 = {f1:.4f}")"""
+print("CHI TIẾT TỪNG LỚP (P / R / SPEC / F1 / ROC-AUC / PR-AUC):")
+for i, c in enumerate(classes):
+    roc = metrics.get("per_class_roc_auc", [0] * len(classes))[i]
+    ap = metrics.get("per_class_pr_auc", [0] * len(classes))[i]
+    print(f"  • {c:<25}: P={metrics['per_class_precision'][i]:.4f} R={metrics['per_class_recall'][i]:.4f} "
+          f"Spec={metrics['per_class_specificity'][i]:.4f} F1={metrics['per_class_f1'][i]:.4f} "
+          f"ROC={roc:.4f} PR={ap:.4f}")"""
     ),
     md_cell(
         """## 📖 Lý thuyết — Đọc Confusion Matrix thế nào?
@@ -1760,8 +1844,24 @@ eval_summary = {
     "checkpoint": str(CHECKPOINT_PATH),
     "accuracy": float(metrics["accuracy"]),
     "macro_f1": float(metrics["macro_f1"]),
+    "balanced_accuracy": float(metrics.get("balanced_accuracy", 0)),
+    "macro_precision": float(metrics.get("macro_precision", 0)),
+    "macro_recall": float(metrics.get("macro_recall", 0)),
+    "macro_specificity": float(metrics.get("macro_specificity", 0)),
+    "weighted_f1": float(metrics.get("weighted_f1", 0)),
+    "mcc": float(metrics.get("mcc", 0)),
+    "cohen_kappa": float(metrics.get("cohen_kappa", 0)),
+    "roc_auc_macro": metrics.get("roc_auc_macro"),
+    "pr_auc_macro": metrics.get("pr_auc_macro"),
     "per_class_f1": dict(zip(classes, metrics["per_class_f1"])),
+    "per_class_precision": dict(zip(classes, metrics["per_class_precision"])),
+    "per_class_recall": dict(zip(classes, metrics["per_class_recall"])),
+    "per_class_specificity": dict(zip(classes, metrics["per_class_specificity"])),
+    "per_class_roc_auc": dict(zip(classes, metrics.get("per_class_roc_auc", [0] * len(classes)))),
+    "per_class_pr_auc": dict(zip(classes, metrics.get("per_class_pr_auc", [0] * len(classes)))),
     "confusion_matrix": cm.tolist(),
+    "figures_dir": str(metric_visuals.FIGURE_DIR),
+    "figures": [fp.name for fp in fig_paths],
 }
 
 with open(RUN_DIR / "test_evaluation.json", "w", encoding="utf-8") as f:
@@ -1958,7 +2058,10 @@ else:
         axes[3].axis("off")
         
         plt.tight_layout()
+        overlay_path = metric_visuals.save_figure(
+            fig, f"attention_overlay_{img_idx}_{EVAL_MODEL_TYPE.lower()}.png")
         plt.show()
+        print(f"  ✓ Đã lưu overlay: {overlay_path.name}")
         
     print("=" * 70)
     print("BẢNG TỔNG HỢP CHỈ SỐ ĐỊNH VỊ TỔN THƯƠNG (MYRINGOSCLEROSIS SAMPLES):")
@@ -1972,14 +2075,38 @@ else:
         df_seg[c] = df_seg[c].astype(float)
         summary_rows.append({"Metric": c, "Mean": f"{df_seg[c].mean():.4f}", "Std": f"{df_seg[c].std():.4f}"})
     print(pd.DataFrame(summary_rows).to_string(index=False))
+    loc_payload = {
+        "model_type": EVAL_MODEL_TYPE,
+        "checkpoint": str(CHECKPOINT_PATH),
+        "n_samples": len(results_table),
+        "rows": results_table,
+        "summary": summary_rows,
+    }
+    metric_visuals.save_json(
+        loc_payload, f"attention_localization_{EVAL_MODEL_TYPE.lower()}.json")
+    metric_visuals.save_json(loc_payload, "attention_localization.json")
+
     print("=" * 70)
-    print("💡 Chú thích: cột thường = top-15% attention; cột _AM = area-matched (upper bound)"); print("💡 Overlay: [Xanh lá = GT] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")"""
+    print("💡 Chú thích: cột thường = top-15% attention; cột _AM = area-matched (upper bound)"); print("💡 Overlay: [Xanh lá = GT] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")
+    print("✓ Đã lưu ảnh overlay + attention_localization.json vào logs/figures")"""
     ),
 ]
 
-with open(jupiter_dir / "04_evaluate.ipynb", "w", encoding="utf-8") as f:
-    json.dump(create_nb(nb04), f, indent=1, ensure_ascii=False)
-print("Created 04_evaluate.ipynb")
+def write_evaluate_notebook(model_key):
+    cells = []
+    for cell in nb04:
+        cell = dict(cell)
+        cell["source"] = [line.replace("__EVAL_MODEL_TYPE__", model_key)
+                          for line in cell["source"]]
+        cells.append(cell)
+    filename = f"04_{model_key}_evaluate.ipynb"
+    with open(jupiter_dir / filename, "w", encoding="utf-8") as f:
+        json.dump(create_nb(cells), f, indent=1, ensure_ascii=False)
+    print("Created", filename)
+
+
+for model_key in ("a", "b", "c", "d", "e", "f"):
+    write_evaluate_notebook(model_key)
 
 
 # =============================================================================
@@ -1989,8 +2116,7 @@ nb05 = [
     md_cell(
         """# 05 — COMPARE MODEL RUNS & BENCHMARK
 
-**Mục tiêu:** tổng hợp kết quả của **tất cả** thí nghiệm (Baseline A, Concat B,
-Weighted C — và mọi seed/tag), so sánh bằng bảng + biểu đồ, xuất CSV báo cáo.
+**Mục tiêu:** tổng hợp kết quả của **tất cả** thí nghiệm (A/B/C/D/E/F — và mọi seed/tag), so sánh bằng bảng + biểu đồ, xuất CSV báo cáo.
 
 ## Nội dung
 
@@ -2056,7 +2182,7 @@ Khi quét `runs/`, mỗi thư mục rơi vào một trong ba trạng thái:
 run dở dang, toàn bộ bảng sẽ bị nhiễu bởi dòng `0.0`.
 
 **Hệ quả thực tế:** nếu `05_compare_runs.log` chỉ có 1 model, nguyên nhân gần như
-luôn là *chưa chạy `04_evaluate.ipynb` cho model B và C* — không phải lỗi code.
+luôn là *chưa chạy `04_<model>_evaluate.ipynb` cho các model còn lại* — không phải lỗi code.
 Đây chính là câu hỏi đã gặp khi log benchmark trống."""
     ),
     code_cell(
@@ -2078,6 +2204,8 @@ if not (PROJECT_ROOT / "src").is_dir():
     PROJECT_ROOT = Path("../..").resolve()
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.common import metric_visuals
 
 RUNS_DIR = PROJECT_ROOT / "runs"
 LOG_DIR = PROJECT_ROOT / "logs"
@@ -2121,19 +2249,32 @@ for r_dir in RUNS_DIR.iterdir():
     # Thử lần lượt: root -> nested -> tên khác (acc/f1) -> 0.0
     acc = m.get("accuracy", inner_m.get("accuracy", m.get("acc", 0.0)))
     f1 = m.get("macro_f1", inner_m.get("macro_f1", m.get("f1", 0.0)))
+    src_m = inner_m or m   # metric nằm ở root (test_evaluation.json) hoặc lồng trong "metrics"
+    bal_acc = src_m.get("balanced_accuracy", "")
+    macro_prec = src_m.get("macro_precision", "")
+    macro_rec = src_m.get("macro_recall", "")
+    macro_spec = src_m.get("macro_specificity", "")
+    roc_auc = src_m.get("roc_auc_macro", "")
+    pr_auc = src_m.get("pr_auc_macro", "")
+    mcc_v = src_m.get("mcc", "")
+    kappa_v = src_m.get("cohen_kappa", "")
 
     # --- 2.3 Metric mở rộng (nếu có file predictions.csv) --------------------
-    # Top-1/Top-5 Accuracy tính từ logits dự đoán; mIoU/Dice từ attention localization.
-    # Nếu predictions.csv có cột [target, pred] → tính Top-1 = Accuracy, Top-5 = 1.0 (5 lớp)
+    # src/evaluate.py ghi true_index/pred_index + prob_<class>; bản cũ dùng target/pred.
     top1_v, top5_v, iou_v, dice_v = "", "", "", ""
     preds_file = r_dir / "predictions.csv"
     if preds_file.is_file():
         try:
             pred_df = pd.read_csv(preds_file)
-            if {"target", "pred"}.issubset(pred_df.columns):
-                top1_v = float((pred_df["pred"] == pred_df["target"]).mean())
-                # Top-5 với 5 lớp luôn = 1.0; tính để đối chiếu giáo trình
-                top5_v = 1.0 if 5 <= 5 else top1_v
+            if {"pred", "target"}.issubset(pred_df.columns):
+                truth, pred_col = pred_df["target"], pred_df["pred"]
+            elif {"pred_index", "true_index"}.issubset(pred_df.columns):
+                truth, pred_col = pred_df["true_index"], pred_df["pred_index"]
+            else:
+                truth = pred_col = None
+            if truth is not None:
+                top1_v = float((pred_col == truth).mean())
+                top5_v = 1.0 if 5 <= 5 else top1_v   # 5 lớp -> Top-5 luôn = 1.0
         except Exception as e:
             print(f"⚠️ Không đọc được predictions.csv của {r_dir.name}: {e}")
 
@@ -2153,6 +2294,14 @@ for r_dir in RUNS_DIR.iterdir():
         "Model": model_name,
         "Accuracy": float(acc),
         "Macro-F1": float(f1),
+        "Balanced Accuracy": bal_acc,
+        "Macro Sensitivity": macro_rec,
+        "Macro Specificity": macro_spec,
+        "Macro Precision": macro_prec,
+        "ROC-AUC": roc_auc,
+        "PR-AUC": pr_auc,
+        "MCC": mcc_v,
+        "Kappa": kappa_v,
         "Top-1 Acc": top1_v if top1_v != "" else float(acc),
         "Top-5 Acc": top5_v if top5_v != "" else "",
         "IoU (attn)": iou_v if iou_v != "" else float("nan"),
@@ -2169,7 +2318,7 @@ print(f"✓ Tìm thấy {len(df)} lần chạy có kết quả đánh giá:")
 if not df.empty:
     print(df.to_string(index=False))   # index=False cho bảng gọn
 else:
-    print("⚠️ Chưa có file đánh giá nào! Hãy chạy 03_train.ipynb và 04_evaluate.ipynb trước.")
+    print("⚠️ Chưa có file đánh giá nào! Hãy chạy 03_<model>_train.ipynb và 04_<model>_evaluate.ipynb trước.")
 
 print()
 print("📘 Metric theo nhóm nhiệm vụ (bài giảng):")
@@ -2206,7 +2355,19 @@ if not df.empty:
         ax.bar_label(container, fmt="%.3f", padding=3, fontsize=9)
 
     plt.tight_layout()
-    plt.show()"""
+    plt.show()
+
+    # Lưu bảng so sánh + biểu đồ vào logs/figures (tên cố định -> ghi đè).
+    plot_df = df.copy()
+    for col in plot_df.columns:
+        if col not in ("Run Name", "Model"):
+            plot_df[col] = pd.to_numeric(plot_df[col], errors="coerce")
+    fig_paths = metric_visuals.save_comparison_table(
+        plot_df, tag="compare_runs",
+        title="So sánh hiệu năng giữa các mô hình (Test Set)")
+    print("✓ Đã lưu vào logs/figures:")
+    for fp in fig_paths:
+        print(f"  • {fp.name}")"""
     ),
     md_cell(
         """## 📖 Lý thuyết — Vì sao xuất CSV ngoài việc in bảng?

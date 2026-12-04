@@ -1,10 +1,10 @@
 # 🏗️ ARCHITECTURE — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12
-**Trạng thái tại 2026-11-14:** Model A/B/C/D đã có run artifacts. Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
+**Trạng thái tại 2026-12-02:** Model A/B/C/D/E/F đã có run artifacts (E/F train xong; E đã evaluate, F chưa evaluate). Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
 
 ---
 
@@ -54,6 +54,10 @@ Mỗi run lưu thêm `run.log`, `config.json`, checkpoint và metrics. Raw datas
 | A | Baseline | ConvNeXt-Tiny gốc, GAP → classifier. Mốc so sánh. |
 | B | Concatenation | GAP từng stage (2,3,4) → LayerNorm → Linear chiếu 128 → concat 384 → classifier. |
 | C | Weighted | GAP từng stage → chiếu 128 → trọng số học được (softmax) → tổng có trọng số → classifier. |
+| D | SGA-Fusion | Stage 3 K/V + stage 4 Q → cross-attention + gate → classifier. |
+| E | ConvNeXt-V2 Baseline | `convnextv2_tiny` + GRN → GAP → head 5 lớp; from scratch. |
+| F | ConvNeXt-V2 MSF | V2 stage-2 skip `f2`, stage-4 semantic `f4`, stage-3 K/V, stage-4 Q, `z = LN(u + alpha*m)`. |
+| D | SGA-Fusion | Stage 3 K/V + stage 4 Q → cross-attention + gate → classifier. |
 
 **RQ:** Hợp nhất đặc trưng nông + sâu có cải thiện phân loại ảnh nội soi tai so với chỉ dùng đặc trưng tầng cuối?
 
@@ -70,7 +74,7 @@ Mỗi run lưu thêm `run.log`, `config.json`, checkpoint và metrics. Raw datas
 
 > ⚠️ timm 1.0.30 không có thuộc tính `model.norm` riêng — `forward_features()` đã gồm `norm_pre`.
 
-## 4. Chi tiết 3 models
+## 4. Chi tiết các models
 
 ### 4.1 A — Baseline (`ConvNeXtBaseline`)
 ```
@@ -157,6 +161,6 @@ Params: 28,035,046 (chỉ tăng ~0.7% tham số so với Baseline, Latency ~8.35
 
 ## Cập nhật triển khai và kết quả (2026-11-14)
 
-Bốn mô hình A/B/C/D đã có run artifacts. Split được dùng: `data/processed_kaggle/images` — 2.100/468/432 (train/validation/test). Tham số trainable: A 27,823,973; B 28,008,229; C 28,006,952; D 28,035,046. Model D dùng `stem`, `stage_blocks`, `cross_attn`; không có thuộc tính `backbone`.
+Sáu mô hình A/B/C/D/E/F đã có run artifacts. Split được dùng: `data/processed_kaggle/images` — 2.100/468/432 (train/validation/test). Tham số trainable: A 27,823,973; B 28,008,229; C 28,006,952; D 28,035,046; E 27,870,341; F 28,206,727. Model D dùng `stem`, `stage_blocks`, `cross_attn`; Model F dùng thêm `proj_query`, `proj_shallow`, `gate`, `alpha`; cả hai không có thuộc tính `backbone`. F best val macro-F1 `0.9515` ở epoch 27; test chưa evaluate.
 
-Notebook demo trích attention từ `model.cross_attn`; bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box.
+Notebook demo trích attention từ `model.cross_attn`; bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box. E/F đều from scratch; E đã evaluate test macro-F1 `0.9120`, F mới có artifact train. E/F đều from scratch; E đã evaluate test macro-F1 `0.9120`, F mới có artifact train.

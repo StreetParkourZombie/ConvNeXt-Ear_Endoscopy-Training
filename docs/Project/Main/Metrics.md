@@ -1,6 +1,6 @@
-# METRICS - KET QUA THUC NGHIEM A/B/C
+# METRICS - KET QUA THUC NGHIEM A/B/C/D/E/F
 
-> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cap nhat:** 2026-11-12
@@ -26,6 +26,10 @@
 | A - Baseline | ConvNeXt-Tiny, classifier tren stage cuoi | Baseline |
 | B - Concat | Fusion stage 2/3/4 bang phep noi | Kiem tra loi ich multi-scale |
 | C - Weighted | Fusion stage 2/3/4 voi trong so hoc duoc | Kiem tra co che cai tien |
+| D - SGA-Fusion | Cross-attention stage 4 Q / stage 3 K,V | Baseline cai tien tren ConvNeXt-T |
+| E - ConvNeXt-V2 Baseline | `convnextv2_tiny`, GAP -> head | So sanh backbone V2, from scratch |
+| F - ConvNeXt-V2 MSF | V2 + f2/f4 skip + cross-attention | Cai tien V2, from scratch |
+| D - SGA-Fusion | Cross-attention stage 4 Q / stage 3 K,V | Baseline cai tien tren ConvNeXt-T |
 
 ## 3. Bang ket qua chinh
 
@@ -79,7 +83,7 @@ python -m src.evaluate --data-root data/processed_kaggle_v2/images --model basel
 
 ## Cập nhật kết quả chạy (2026-11-14)
 
-Các artifacts hiện tại xác nhận split `data/processed_kaggle/images`: 2.100 train / 468 validation / 432 test. Điều này thay thế split v2 288/62/62 nêu ở phần lịch sử phía trên. Nguồn: `logs/01_preprocessing_and_split.log`, `runs/{a,b,c,d}_*/config.json` và `metrics.json`.
+Các artifacts hiện tại xác nhận split `data/processed_kaggle/images`: 2.100 train / 468 validation / 432 test. Điều này thay thế split v2 288/62/62 nêu ở phần lịch sử phía trên. Nguồn: `logs/01_preprocessing_and_split.log`, `runs/{a,b,c,d,e,f}_*/config.json`, `metrics.json` và `best_meta.json`.
 
 | Model | Params | Test accuracy | Test macro-F1 | Myringosclerosis F1 | Latency artifact |
 |---|---:|---:|---:|---:|---:|
@@ -87,5 +91,7 @@ Các artifacts hiện tại xác nhận split `data/processed_kaggle/images`: 2.
 | B | 28,008,229 | 0.9120 | 0.9079 | 0.8163 | 33.73 ms |
 | C | 28,006,952 | 0.9167 | 0.9122 | 0.8000 | 37.59 ms |
 | D (spatial cross-attention) | 28,035,046 | 0.9537 | 0.9521 | 0.9412 | 10.03 ms |
+| E (ConvNeXt-V2 baseline) | 27,870,341 | 0.9111 | 0.9120 | 0.9080 | 17.01 ms |
+| F (ConvNeXt-V2 MSF) | 28,206,727 | chưa evaluate | chưa evaluate | chưa evaluate | chưa evaluate |
 
-Latency phụ thuộc thiết bị và protocol; không so trực tiếp nếu môi trường đo khác. Kết quả là phân loại ảnh mức lớp, không phải bằng chứng định vị tổn thương. Dataset không có bbox/mask; attention map trong `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` chỉ trực quan hóa trọng số chú ý, chưa được xác thực localization. Bootstrap CI, multi-seed, external validation và localization evaluation vẫn cần làm.
+F có artifact train hoàn chỉnh: best val macro-F1 `0.9515` ở epoch 27, `pretrained=false`, `epochs=30`, `batch=8`. Chưa có `metrics.json` test nên không ghi test accuracy/F1 cho F. Latency phụ thuộc thiết bị và protocol; không so trực tiếp nếu môi trường đo khác. Kết quả là phân loại ảnh mức lớp, không phải bằng chứng định vị tổn thương. Dataset không có bbox/mask; attention map trong `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` chỉ trực quan hóa trọng số chú ý, chưa được xác thực localization. Bootstrap CI, multi-seed, external validation và localization evaluation vẫn cần làm.

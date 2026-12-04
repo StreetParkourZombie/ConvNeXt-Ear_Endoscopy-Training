@@ -1,9 +1,10 @@
-"""Training loop chung cho 3 thí nghiệm (A/B/C).
+"""Training loop chung cho các thí nghiệm (A–E).
 
 Chạy (từ thư mục gốc D:\\Master Exers\\Deep Learning):
   .venv\\Scripts\\python.exe -m src.train --model a --epochs 50
   .venv\\Scripts\\python.exe -m src.train --model b
   .venv\\Scripts\\python.exe -m src.train --model c
+  .venv\\Scripts\\python.exe -m src.train --model e
 
 Tiến trình ghi mỗi epoch (history.json + progress.json + last.pt gồm optimizer/scheduler)
 → nếu tắt máy giữa chừng, chạy lại với --resume sẽ train tiếp từ epoch dở dang.
@@ -34,12 +35,16 @@ from models.baseline import ConvNeXtBaseline
 from models.concat_fusion import ConvNeXtConcatFusion
 from models.weighted_fusion import ConvNeXtWeightedFusion
 from models.attention_fusion import ConvNeXtSpatialAttentionFusion
+from models.convnextv2_baseline import ConvNeXtV2Baseline
+from models.convnextv2_msf import ConvNeXtV2MsfFusion
 
 MODELS = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
     "d": ConvNeXtSpatialAttentionFusion,
+    "e": ConvNeXtV2Baseline,
+    "f": ConvNeXtV2MsfFusion,
 }
 
 OUT_DIR = Path("runs")

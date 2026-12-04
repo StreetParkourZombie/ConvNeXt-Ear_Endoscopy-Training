@@ -1,6 +1,6 @@
 # 📑 DOCUMENT INDEX — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -56,4 +56,5 @@
 | `Audit/dataset_audit.md` | Kết quả audit dataset |
 | `Report/` | Báo cáo (giữa kỳ/cuối kỳ) |
 
+| `app/README.md` | App demo Streamlit cho Model D — chạy local, chọn ảnh mẫu/upload, hiện dự đoán + xác suất + attention map |
 | `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` | Demo inference ảnh đơn và attention map Model D; visualization không phải localization đã xác thực |

@@ -360,11 +360,13 @@ print(f"\\n✓ Tiến trình huấn luyện hoàn tất với mã trả về: {p
     ),
     md_cell("""## 4. Đánh giá Model B trên tập Test (Evaluate & Metrics)"""),
     code_cell(
-        """cmd_eval = [
+        """run_dirs_b = list((PROJECT_ROOT / "runs").glob(f"b_42_{run_tag}*"))
+if not run_dirs_b:
+    run_dirs_b = list((PROJECT_ROOT / "runs").glob(f"b_*_{run_tag}*"))
+cmd_eval = [
     sys.executable, "-m", "src.evaluate",
     "--model", "b",
-    "--tag", run_tag,
-    "--split", "test"
+    "--run-dir", str(run_dirs_b[0]) if run_dirs_b else str(PROJECT_ROOT / "runs" / f"b_42_{run_tag}")
 ]
 
 proc_eval = subprocess.Popen(
@@ -414,6 +416,30 @@ if run_dir:
                 "F1-Score": [f"{v:.4f}" for v in per_f1]
             })
             print(df_cls.to_string(index=False))
+
+        print(f"  • Balanced Accuracy : {met.get('balanced_accuracy', 0):.4f}")
+        print(f"  • Macro Precision   : {met.get('macro_precision', 0):.4f}")
+        print(f"  • Macro Recall      : {met.get('macro_recall', 0):.4f}")
+        print(f"  • Macro Specificity : {met.get('macro_specificity', 0):.4f}")
+        print(f"  • ROC-AUC / PR-AUC  : {met.get('roc_auc_macro', 0):.4f} / {met.get('pr_auc_macro', 0):.4f}")
+        print(f"  • MCC / Kappa       : {met.get('mcc', 0):.4f} / {met.get('cohen_kappa', 0):.4f}")
+
+        # Vẽ lại biểu đồ y khoa từ predictions.csv rồi lưu vào logs/figures.
+        from src.common import metric_visuals
+        preds_path = run_dir[0] / "predictions.csv"
+        if preds_path.exists():
+            pdf = pd.read_csv(preds_path)
+            prob_cols = [c for c in pdf.columns if c.startswith("prob_")]
+            if prob_cols and {"true_index", "pred_index"}.issubset(pdf.columns):
+                _, fig_paths = metric_visuals.save_clinical_evaluation(
+                    pdf["true_index"].to_numpy(),
+                    pdf["pred_index"].to_numpy(),
+                    pdf[prob_cols].to_numpy(),
+                    c_names, tag="evaluate_b_test", metrics=met,
+                    title_prefix="Model B (notebook test b)")
+                print("✓ Đã lưu vào logs/figures:")
+                for fp in fig_paths:
+                    print(f"  • {fp.name}")
 """
     ),
 ]
@@ -520,11 +546,13 @@ print(f"\\n✓ Tiến trình huấn luyện hoàn tất với mã trả về: {p
     ),
     md_cell("""## 4. Đánh giá Model C trên tập Test (Evaluate & Metrics)"""),
     code_cell(
-        """cmd_eval = [
+        """run_dirs_c = list((PROJECT_ROOT / "runs").glob(f"c_42_{run_tag}*"))
+if not run_dirs_c:
+    run_dirs_c = list((PROJECT_ROOT / "runs").glob(f"c_*_{run_tag}*"))
+cmd_eval = [
     sys.executable, "-m", "src.evaluate",
     "--model", "c",
-    "--tag", run_tag,
-    "--split", "test"
+    "--run-dir", str(run_dirs_c[0]) if run_dirs_c else str(PROJECT_ROOT / "runs" / f"c_42_{run_tag}")
 ]
 
 proc_eval = subprocess.Popen(
@@ -572,6 +600,30 @@ if run_dir:
                 "F1-Score": [f"{v:.4f}" for v in per_f1]
             })
             print(df_cls.to_string(index=False))
+
+        print(f"  • Balanced Accuracy : {met.get('balanced_accuracy', 0):.4f}")
+        print(f"  • Macro Precision   : {met.get('macro_precision', 0):.4f}")
+        print(f"  • Macro Recall      : {met.get('macro_recall', 0):.4f}")
+        print(f"  • Macro Specificity : {met.get('macro_specificity', 0):.4f}")
+        print(f"  • ROC-AUC / PR-AUC  : {met.get('roc_auc_macro', 0):.4f} / {met.get('pr_auc_macro', 0):.4f}")
+        print(f"  • MCC / Kappa       : {met.get('mcc', 0):.4f} / {met.get('cohen_kappa', 0):.4f}")
+
+        # Vẽ lại biểu đồ y khoa từ predictions.csv rồi lưu vào logs/figures.
+        from src.common import metric_visuals
+        preds_path = run_dir[0] / "predictions.csv"
+        if preds_path.exists():
+            pdf = pd.read_csv(preds_path)
+            prob_cols = [c for c in pdf.columns if c.startswith("prob_")]
+            if prob_cols and {"true_index", "pred_index"}.issubset(pdf.columns):
+                _, fig_paths = metric_visuals.save_clinical_evaluation(
+                    pdf["true_index"].to_numpy(),
+                    pdf["pred_index"].to_numpy(),
+                    pdf[prob_cols].to_numpy(),
+                    c_names, tag="evaluate_c_test", metrics=met,
+                    title_prefix="Model C (notebook test c)")
+                print("✓ Đã lưu vào logs/figures:")
+                for fp in fig_paths:
+                    print(f"  • {fp.name}")
 """
     ),
 ]

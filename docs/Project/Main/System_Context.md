@@ -1,6 +1,6 @@
 # 🏥 SYSTEM CONTEXT — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Môn:** IT252DLNA — Học sâu và ứng dụng (Thạc sĩ CNTT HUFLIT)
@@ -27,7 +27,7 @@ data/processed_kaggle_v2/images/{train,val,test}/<class>/
 src/common/{dataset,transforms,metrics}.py
         │
         ▼
-src/models/{baseline,concat_fusion,weighted_fusion}.py
+src/models/{baseline,concat_fusion,weighted_fusion,attention_fusion,convnextv2_baseline,convnextv2_msf}.py
         │
         ▼
 src/train.py ───► runs/<model>_<seed>/{best.pt,last.pt,run.log,config.json}
@@ -63,11 +63,11 @@ docs/Project/Main/Report/  (báo cáo)
 
 | Dataset audit/prep | Có pipeline lịch sử 412 ảnh; run hiện tại sử dụng artifact split 3.000 ảnh, cần giữ provenance riêng |
 | Environment | ✅ venv 3.11 + torch cu128 + timm |
-| Code pipeline | ✅ 3 models + train/evaluate (from scratch) |
+| Code pipeline | ✅ 6 models (A–F) + train/evaluate (from scratch) |
 | Colab workflow | ✅ notebook clone branch `feature/colab-reproducible` |
 | Run reproducibility | ✅ log/config/checkpoint/metrics theo từng run |
 | Split run hiện tại | ✅ `data/processed_kaggle/images` 2.100/468/432 theo log/config; không áp kết luận audit snapshot khác nếu chưa đối chiếu manifest |
-| Train/evaluate | ✅ Có artifacts A/B/C/D; xem `Metrics.md` và từng `runs/*/config.json` |
+| Train/evaluate | ✅ Có train artifacts A/B/C/D/E/F; E đã evaluate, F mới train; xem `Metrics.md` và `runs/*/config.json` |
 | Report | ⏳ Viết sau khi có test metrics + bootstrap CI |
 
 ## 6. Rules & conventions
@@ -88,4 +88,4 @@ docs/Project/Main/Report/  (báo cáo)
 
 ## Cập nhật trạng thái
 
-Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A-D có kết quả lưu trong `runs/`. Inference demo trả dự đoán cấp ảnh; attention map không xác nhận localization tổn thương.
+Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A–F có artifacts train trong `runs/`; E đã có test metrics, F chưa evaluate. Inference demo trả dự đoán cấp ảnh; attention map không xác nhận localization tổn thương.

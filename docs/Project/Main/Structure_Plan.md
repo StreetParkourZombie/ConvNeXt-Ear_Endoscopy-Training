@@ -1,6 +1,6 @@
 # 🏗️ STRUCTURE PLAN — CẤU TRÚC THƯ MỤC & CONVENTIONS
 
-> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -41,7 +41,7 @@ D:\Master Exers\Deep Learning\
 │   ├── <model>_<seed>\           best.pt, last.pt, run.log, config.json, test_result.json
 │   └── _archive_leaky_split\     run sinh từ split cũ — chỉ để đối chiếu, không trích dẫn
 ├── notebooks\
-│   ├── jupiter\                  00..05 (kernel venv-dl) — LOCAL
+│   ├── jupiter\                  00, 01, 02, 03_<model>_train (A–F), 04, 05 — LOCAL
 │   └── colab\                    00..05 + train_colab.ipynb
 ├── scripts\
 │   ├── prepare_data_kaggle.py    chuẩn hóa Kaggle → processed_kaggle[_v2]/ (cluster 6 dihedral)
@@ -50,7 +50,7 @@ D:\Master Exers\Deep Learning\
 │   └── run_all.py                train A→B→C + evaluate
 └── src\
     ├── common\{dataset,transforms,metrics}.py
-    ├── models\{baseline,concat_fusion,weighted_fusion}.py
+    ├── models\{baseline,concat_fusion,weighted_fusion,attention_fusion,convnextv2_baseline,convnextv2_msf}.py
     ├── train.py
     ├── evaluate.py
     └── probe_backbone.py
@@ -65,7 +65,7 @@ D:\Master Exers\Deep Learning\
 
 | Quy tắc | Mô tả |
 |---|---|
-| Model naming | `a`=baseline, `b`=concat, `c`=weighted |
+| Model naming | `a`=baseline, `b`=concat, `c`=weighted, `d`=SGA, `e`=ConvNeXt-V2 baseline, `f`=ConvNeXt-V2 MSF |
 | Run dir | `runs/<model>_<seed>/` |
 | Checkpoint | theo val macro-F1 |
 | Resume | `--resume` nạp `last.pt` (weights+optimizer+scheduler) — tiếp tục đúng scheduler/early-stop |
@@ -90,7 +90,7 @@ D:\Master Exers\Deep Learning\
 - [ ] Tái sinh `notebooks/jupiter/01_preprocessing_and_split.ipynb` từ `generate_jupiter_notebooks.py` (bản trên đĩa còn logic pixel thô)
 - [ ] Chuẩn hóa manifest/provenance giữa snapshot dữ liệu và các run trước khi đổi tên hoặc xóa dữ liệu
 - [ ] Archive run split cũ → `runs/_archive_leaky_split/`
-- [x] Train/evaluate A/B/C/D artifacts đã tồn tại; đối chiếu `Metrics.md`
+- [x] Train artifacts A/B/C/D/E/F đã tồn tại; E/F train from scratch, E đã evaluate, F chưa evaluate; đối chiếu `Metrics.md`
 - [ ] Bootstrap 95% CI cho test macro-F1
 - [ ] Ablation ngưỡng MAD 4.0 / 8.0
 - [ ] Sửa `logs/05_compare_runs.log` (đang trộn run leak với run sạch)

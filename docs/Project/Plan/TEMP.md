@@ -1,182 +1,249 @@
-# Plan Slide Thuyết Trình — Đề tài 6: ConvNeXt-Tiny + Multi-Scale Feature Fusion
-**Phân loại ảnh nội soi tai (5 lớp)** | SV: Trần Khôi Nguyên — MIT26004 | HUFLIT — IT252DLNA
-**Yêu cầu:** ≥ 20 slides, chi tiết tối đa. Style: theo slide HUFLIT Data Mining (Arial, navy `1A365D`, teal `17A2B8`, đỏ `DC2626`, 16:9).
+# Plan thử ConvNeXt-V2 Tiny — model E
 
-> **Cập nhật 2026-11-18:** Cấu trúc slide được tái lập **theo khung báo cáo cuối kỳ** (`docs/Project/About/Report_Structure.md`) thay cho bố cục tự do hiện tại. Số liệu các bảng để sau (đang chạy ablation MAD threshold nhiều giá trị — chọn số sau khi chốt ngưỡng). Ưu tiên cao nhất: **ảnh kiến trúc trực quan cho mô hình A/B/C/D** kèm lời giải thích để trình bày.
+**Mục tiêu:** thêm một baseline mới để so sánh với A (ConvNeXt-T gốc) và D (SGA-Fusion). Chạy thử, không đổi kết quả A/B/C/D hiện có.
 
----
-
-## Nguyên tắc tái cấu trúc
-
-1. Ánh xạ 1-1 phần slide ↔ chương báo cáo cuối kỳ:
-   - Phần I Giới thiệu = Chương 1 (1.1, 1.2, 1.3, 1.4)
-   - Phần II Cơ sở lý thuyết + Phương pháp = Chương 2 + Chương 3 (3.1, 3.2, 3.3)
-   - Phần III Hiện thực kết quả = Chương 4 (4.1, 4.2)
-   - Phần IV Kết luận = Chương 5 (5.1, 5.2, 5.3) + Tài liệu tham khảo
-2. Mỗi slide có tiêu đề đánh số trùng chương (vd "3.2 Giải thuật thực hiện — Mô hình D") để thầy/cô thấy slide đi theo khung báo cáo.
-3. **Số liệu: để placeholder** `[SỐ SAU KHI CHỐT MAD]` — chỉ điền sau khi chạy xong ablation và chốt threshold.
-4. **Kiến trúc A/B/C/D: mỗi model 1 slide riêng với diagram** — priority cao nhất, làm trước.
+**Phạm vi:** thêm model id `e` = `ConvNeXtV2Baseline`: ConvNeXt-V2-Tiny, GAP + head 5 lớp. Không fusion, không attention mới. Giữ nguyên split MAD=1, seed 42, transform, epochs/batch/lr/warmup/patience như A để so sánh công bằng.
 
 ---
 
-## Phần I — Giới thiệu đề tài (Chương 1) — Slides 1–5
+## 1. Kiểm tra trước khi code
 
-### Slide 1 — Bìa (nền navy `1F3A7E`, chữ trắng ~44pt bold)
-- Đề tài 6: Xây dựng và cải tiến mô hình học sâu ConvNeXt-Tiny kết hợp Multi-Scale Feature Fusion cho phân loại ảnh nội soi tai
-- Trần Khôi Nguyên — MIT26004 | GVHD | HUFLIT | IT252DLNA
-
-### Slide 2 — 1.1 Giới thiệu đề tài
-- Bệnh tai (AOM, COM, Cerumen, Myringosclerosis) chẩn đoán chủ yếu bằng nội soi thủ công
-- Thiếu chuyên khoa tai ở vùng xa → chẩn đoán muộn, sai
-- DL trên ảnh nội soi = công cụ sàng lọc hỗ trợ, không thay bác sĩ
-
-### Slide 3 — 1.2 Mục tiêu và nội dung đề tài
-- Nội dung nghiên cứu: **tiền xử lý** → **thiết kế & cải tiến mô hình** (Fusion variants) → **hậu xử lý / đánh giá** (attention, IoU/Dice, demo inference)
-- Mục tiêu: độ chính xác cao (macro-F1), cân bằng các lớp (per-class F1), chống leakage train/test, giải thích bằng attention map
-
-### Slide 4 — 1.3 Giới hạn đề tài
-- 1 dataset nội bộ (Kaggle Otoscopic 5 lớp) + 1 dataset external (Figshare 4 lớp) cho external validation
-- Không dữ liệu lâm sàng ngoài; không chẩn đoán thời gian thực trên thiết bị
-
-### Slide 5 — 1.4 Cấu trúc báo cáo (bố cục trình bày)
-- Chương 1 Giới thiệu | Chương 2 Cơ sở lý thuyết | Chương 3 Phương pháp | Chương 4 Hiện thực kết quả | Chương 5 Kết luận | Tài liệu tham khảo
-
----
-
-## Phần II — Cơ sở lý thuyết (Chương 2) — Slides 6–9
-
-### Slide 6 — 2. Cơ sở lý thuyết (1): ConvNeXt
-- ConvNeXt-Tiny (CVPR 2022): kiến trúc CNN hiện đại "modernized ResNet"
-- Stage shapes @224px: stage2 (192,28,28), stage3 (384,14,14), stage4 (768,7,7) — nguồn: Architecture.md mục 3
-
-### Slide 7 — 2. Cơ sở lý thuyết (2): Multi-scale feature fusion
-- Ý tưởng: đặc trưng nông giữ chi tiết cục bộ (vi cấu trúc tổn thương), đặc trưng sâu giữ ngữ cảnh toàn cục
-- Cách hợp nhất: concat / weighted / attention chéo (SGA)
-
-### Slide 8 — 2. Cơ sở lý thuyết (3): Attention & giải thích
-- Grad-CAM / attention map; Cross-Attention (Q·K^T/√d → softmax → V)
-- Metric phân vùng: IoU (Jaccard), Dice — so attention mask với GT mask (upper bound area-matched)
-
-### Slide 9 — 2. Cơ sở lý thuyết (4): Anti-leakage & metric
-- Data leakage: bản sao dihedral cùng ảnh gốc lọt train/test → metric ảo
-- MAD + Union-Find clustering
-- Metric phân loại: accuracy, macro-F1, per-class P/R/F1, confusion matrix, bootstrap CI
-- Metric theo bài giảng: Top-1/Top-5 Acc (phân loại), IoU, mAP@0.5:0.95 (COCO — KHÔNG áp dụng: đề tài image-level), Dice (phân vùng), FID (sinh — KHÔNG áp dụng)
-
----
-
-## Phần III — Phương pháp (Chương 3) — Slides 10–17 (trọng tâm: kiến trúc A/B/C/D)
-
-### Slide 10 — 3.1 Yêu cầu bài toán
-- Input: ảnh nội soi tai 5 lớp; Output: nhãn lớp + attention map + độ tin cậy
-- Ràng buộc: từ scratch (28M params, 3000 file), seed 42 tái lập được
-
-### Slide 11 — 3.2 Giải thuật — Pipeline tổng thể (diagram)
-- Flowchart: 484 ảnh gốc × 6 dihedral = 3000 file → MD5 dedupe → MAD clustering (đang ablation threshold) → stratified group split → augment train-only → models A/B/C/D → metrics + CI bootstrap + external Figshare validation
-- **Ảnh cần có:** flowchart ngang với icon từng bước, nhấn màu chỗ anti-leak
-
-### Slide 12 — 3.2 Giải thuật — Mô hình A: Baseline ConvNeXt-Tiny (diagram kiến trúc)
-- **Ảnh kiến trúc (priority cao):** img 224 → backbone (stem + 4 stage) → GAP(768) → Dropout(0.2) → Linear(768→5)
-- Vẽ khối lớn backbone, chỉ rõ GAP ở cuối, số kênh từng stage
-- Diễn giải: "Model A chỉ dùng đặc trưng tầng cuối GAP — mốc so sánh (baseline)"
-
-### Slide 13 — 3.2 Giải thuật — Mô hình B: Concat-Fusion (diagram kiến trúc)
-- **Ảnh kiến trúc (priority cao):** img → stem → stage1 → stage2 [GAP→LN(192)→L(128)] / stage3 [GAP→LN(384)→L(128)] / stage4 [GAP→LN(768)→L(128)] → concat 384 → Dropout → Linear(384→5)
-- 3 nhánh màu khác nhau hợp lại 1 khối concat
-- Diễn giải: "3 tầng đặc trưng GAP sớm rồi ghép thông tin — giữ cả chi tiết nông lẫn ngữ cảnh sâu, nhưng GAP sớm làm mất không gian"
-- Params ~28.0M
-
-### Slide 14 — 3.2 Giải thuật — Mô hình C: Weighted-Fusion (diagram kiến trúc)
-- **Ảnh kiến trúc (priority cao):** giống B nhưng thay concat bằng trọng số học được w=[w2,w3,w4] (softmax) → Σ wᵢ·hᵢ → Dropout → Linear(128→5)
-- Vẽ 3 nhánh rồi qua khối "softmax weights" có thanh hiển thị trọng số [≈0.32, 0.33, 0.35]
-- Diễn giải: "Học mức quan trọng từng scale — kết quả: trọng số gần đều, tức 3 scale đóng góp tương đương"
-- Params ~28.0M
-
-### Slide 15 — 3.2 Giải thuật — Mô hình D: SGA-Fusion (diagram kiến trúc, slide quan trọng nhất)
-- **Ảnh kiến trúc (priority cao):**
-  - stage3 (384,14,14) → Conv1x1+BN → Keys K, V ∈ R^(196×128) [nhánh nông, giữ không gian]
-  - stage4 (768,7,7) → GAP+LN+Linear → Query Q ∈ R^(1×128) [nhánh sâu, ngữ cảnh]
-  - Cross-Attention: Attended = Softmax(Q·K^T/√d)·V
-  - Gated Residual: Fused = Q + σ(Gate)·Attended → LN → Dropout → Linear(128→5)
-- 2 nhánh màu (nông = teal, sâu = navy), khối attention ở giữa
-- Diễn giải: "Query ở tầng sâu 'hỏi' bản đồ không gian nông: 'vùng nào có tổn thương nhỏ?' — gate học mức độ kết hợp; khắc phục nhược điểm GAP-sớm của B/C"
-- Params 28.0M (+0.7% so baseline)
-
-### Slide 16 — 3.3 Phương pháp đánh giá (1): Anti-leakage & MAD clustering
-- Vấn đề phát hiện: split cũ 99.1% ảnh test có twin trong train
-- Giải pháp: MAD block-vectorized trên 6 dihedral → Union-Find gộp cụm → split theo cụm
-- Đang ablation threshold (1→100) — số cụm mỗi threshold để sau khi chốt
-
-### Slide 17 — 3.3 Phương pháp đánh giá (2): Metric & giao thức huấn luyện
-- Metrics: accuracy, macro-F1, per-class P/R/F1, confusion matrix, Top-1/Top-5, IoU/Dice trên attention (upper bound area-matched)
-- Huấn luyện: AdamW + cosine schedule + warmup 5, early stop patience 10, batch 8, seed 42
-- External validation: Figshare dataset (160 ảnh test, 4 lớp — không có AOM, mask lớp đó khi chọn dự đoán)
-
----
-
-## Phần IV — Hiện thực kết quả (Chương 4) — Slides 18–22 (số để sau)
-
-### Slide 18 — 4.1 Yêu cầu hệ thống & tập dữ liệu
-- Kaggle Otoscopic: 484 ảnh gốc × 6 dihedral = 3000 file, 5 lớp
-- Figshare external: 160 test + 720 train-val, 4 lớp
-- Phần cứng: RTX 4050 6GB, PyTorch cu128, timm 1.0.30
-
-### Slide 19 — 4.2 Kết quả (1): So sánh A/B/C/D trên test set nội bộ
-- Bảng `[SỐ SAU KHI CHỐT MAD]` — hiện placeholder A/B/C/D cột Acc, Macro-F1, per-class F1
-- Kèm biểu đồ cột so sánh
-
-### Slide 20 — 4.2 Kết quả (2): K-Fold CV + bootstrap CI
-- `[SỐ SAU]` — 5-Fold CV macro-F1 ± std, CI
-
-### Slide 21 — 4.2 Kết quả (3): External validation trên Figshare
-- `[SỐ SAU]` — bảng internal vs external cho A/B/C/D (so sánh các MAD threshold nếu chạy đủ)
-- Điểm nhấn trung thực: drop giữa internal/external = domain shift, đo được bao nhiêu
-
-### Slide 22 — 4.2 Kết quả (4): Attention map & IoU/Dice localization
-- Ảnh attention overlay (xanh lá = GT, đỏ = model, vàng = trùng) trên ảnh test
-- Bảng `[SỐ SAU]`: IoU/Dice mean ± std trên 72 ảnh Myringosclerosis (cột _AM upper bound)
-- Caveat: attention ≠ bằng chứng localization tuyệt đối
-
----
-
-## Phần V — Kết luận (Chương 5) — Slides 23–26
-
-### Slide 23 — 5.1 Kết quả đạt được
-1. Pipeline anti-leak MAD + Union-Find; phát hiện & sửa leak 99.1% twin
-2. 3 kiến trúc fusion (B concat, C weighted, D SGA cross-attention) so với baseline A
-3. Đánh giá nhiều lớp: internal test + K-Fold + external Figshare + attention localization
-4. External validation là điểm cộng lớn (nhiều đề tài không làm)
-
-### Slide 24 — 5.2 Ưu và nhược điểm
-- Ưu: pipeline chống leak minh bạch; external validation; số params chỉ +0.7% cho D
-- Nhược: D external drop lớn hơn baseline (đang phân tích domain shift); dataset nhỏ; 1 lớp (AOM) không có ở Figshare
-
-### Slide 25 — 5.3 Hướng mở rộng tương lai
-- Chốt MAD threshold bằng ablation đầy đủ (đang chạy)
-- Fine-tune domain adaptation (color jitter mạnh / RandAugment) cho D
-- Multi-seed + bootstrap CI đầy đủ
-- Dataset bbox/mask GT đầy đủ; INT8/TensorRT triển khai
-
-### Slide 26 — Tài liệu tham khảo + Q&A
-- ConvNeXt CVPR 2022, timm, MAD clustering, bài giảng metric (Top-1/Top-5, IoU, mAP COCO, Dice, FID)
-- Cảm ơn thầy/cô | Sẵn sàng nhận câu hỏi
-
----
-
-## Action Plan (thực thi) — cập nhật
-
-| Bước | Việc | Trạng thái |
+| Mục | Giá trị đã kiểm | Nguồn |
 |---|---|---|
-| 1 | Duyệt plan tái cấu trúc (user) | ⏳ chờ |
-| 2 | Chạy ablation MAD thresholds còn lại, chốt threshold | user đang chạy |
-| 3 | **Vẽ diagram kiến trúc A/B/C/D** (python-pptx shapes hoặc PNG matplotlib) → assets | ⏳ chờ duyệt plan |
-| 4 | Viết lại `scripts/generate_presentation_slides.py` theo cấu trúc trên, số để placeholder | chờ |
-| 5 | Sinh `slides_thuyet_trinh_de_tai6.pptx`, validate ≥ 20 slides + đúng khung báo cáo | chờ |
-| 6 | Điền số liệu sau khi chốt threshold, regenerate | chờ |
+| timm trong `.venv` | `1.0.30` | lệnh `import timm; print(timm.__version__)` |
+| Model khả dụng | `convnextv2_tiny` nằm trong `timm.list_models("*convnextv2*")` | cùng lệnh trên |
+| Cấu hình tiny | `depths=[3,3,9,3]`, `dims=[96,192,384,768]` | [convnextv2.py](file:///d:/Master%20Exers/Deep%20Learning/docs/References/Github/FacebookResearch/ConvNeXt-V2/models/convnextv2.py#L124-L126) |
+| Khác biệt chính | block có `GRN` (Global Response Normalization), huấn luyện FCMAE | [README.md](file:///d:/Master%20Exers/Deep%20Learning/docs/References/Github/FacebookResearch/ConvNeXt-V2/README.md#L5-L9) |
+| Pretrained trong timm | Có sẵn nhưng **KHÔNG dùng**. Mọi lần chạy `pretrained=False`. | default_cfg + yêu cầu người dùng |
+| Params từ `create_model("convnextv2_tiny", pretrained=False, num_classes=0)` | `27,866,496` backbone; model E dự kiến ~27,87M + head | lệnh kiểm tra local |
+| `forward_features` trả | tensor `[B,768,7,7]` | lệnh kiểm tra local |
+| Có GRN | `stages[0].blocks[0].mlp.grn` tồn tại (`GlobalResponseNorm`) | lệnh kiểm tra local |
 
-### Ràng buộc nội dung
-- Cấu trúc phải khớp 1-1 khung báo cáo cuối kỳ (`Report_Structure.md`), tiêu đề slide mang số chương
-- Số liệu KHÔNG điền vội — placeholder `[SỐ SAU KHI CHỐT MAD]` cho tới khi ablation xong
-- Ưu tiên làm trước: diagram kiến trúc A/B/C/D (slides 12–15)
-- Giữ caveat attention ≠ localization; giữ external validation minh bạch
-- KHÔNG dùng số internal "đẹp" làm kết quả chính mà không nói external
+> **Quy tắc bắt buộc: KHÔNG dùng pretrained.** Lần chạy nào cũng `pretrained=False`; model class chặn `pretrained=True`. Không dùng weight official, không dùng `--pretrained`.
+
+> Model E là baseline V2: chỉ đo backbone khác. Nếu muốn "V2 + cải tiến D", tạo model F riêng ở bước 6, sau khi E chạy xong.
+
+---
+
+## 2. Thiết kế model E
+
+File mới: `src/models/convnextv2_baseline.py`.
+
+```python
+"""Model E — baseline ConvNeXt-V2-Tiny (GAP → classifier)."""
+from __future__ import annotations
+import torch
+from torch import nn
+from timm import create_model
+
+BACKBONE = "convnextv2_tiny"
+
+class ConvNeXtV2Baseline(nn.Module):
+    def __init__(self, num_classes: int = 5, dropout: float = 0.2,
+                 pretrained: bool = False):
+        super().__init__()
+        self.backbone = create_model(
+            BACKBONE, pretrained=pretrained, num_classes=0)
+        self.head = nn.Sequential(
+            nn.Dropout(dropout),
+            nn.Linear(self.backbone.num_features, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.backbone.forward_features(x)   # [B,768,7,7]
+        x = x.mean(dim=(2, 3))                   # [B,768]
+        return self.head(x)
+```
+
+Smoke test trước khi train:
+
+```powershell
+Set-Location 'D:\Master Exers\Deep Learning'
+.venv\Scripts\python.exe -c "from src.models.convnextv2_baseline import ConvNeXtV2Baseline; import torch; m=ConvNeXtV2Baseline(num_classes=5); print(m(torch.randn(2,3,224,224)).shape); print(sum(p.numel() for p in m.parameters()))"
+```
+
+Kỳ vọng: `(2,5)` và ~27,9M params. Luôn random-from-scratch; model class ném lỗi nếu `pretrained=True`.
+
+---
+
+## 3. Đăng ký vào train/evaluate
+
+`src/train.py`:
+- thêm `from models.convnextv2_baseline import ConvNeXtV2Baseline`
+- `MODELS["e"] = ConvNeXtV2Baseline`
+- đổi docstring đầu: `3 thí nghiệm` → `các thí nghiệm A–E`.
+
+`src/evaluate.py`:
+- thêm cùng import
+- `MODELS["e"] = ConvNeXtV2Baseline`
+- docstring: thêm ví dụ `--model e`.
+
+Không đổi `src/common/*`, không đổi data/transforms.
+
+---
+
+## 4. Lệnh chạy thử
+
+Từ `D:\Master Exers\Deep Learning`:
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+.venv\Scripts\python.exe -m src.train --model e --seed 42 --epochs 30 --batch 8 --lr 1e-4 --wd 5e-4 --warmup 5 --patience 10 --img 224 --workers 0 --tag local_jupyter_e
+```
+
+Ghi log:
+
+```powershell
+Get-Content runs\e_42_local_jupyter_e\run.log | Tee-Object -FilePath logs\03_train_e.log
+.venv\Scripts\python.exe -m src.evaluate --model e --seed 42 --run-dir runs\e_42_local_jupyter_e | Tee-Object -FilePath logs\04_evaluate_e.log
+```
+
+Nếu OOM: giữ split/lr/epochs 30, đổi `--batch 4`, ghi rõ vào `config.json` và slide. Không đổi ngưỡng MAD hay tập test. A–D dùng `epochs=30`, `batch=8`, `lr=1e-4`, `warmup=5`. E dùng cùng cấu hình để so sánh công bằng.
+
+Không dùng `--pretrained`. Model E luôn random-from-scratch.
+
+---
+
+## 5. Notebook 03 / 04 / 05
+
+`scripts/generate_jupiter_notebooks.py` cần sửa tối thiểu:
+
+1. `MODEL_CHOICE` comment dòng ~1169: thêm `"e": ConvNeXt-V2 Tiny Baseline`. Notebook hiện đã `EPOCHS = 30`, `BATCH_SIZE = 8` — giữ nguyên; generator dòng ~1170/1171 cũng đã 30/8.
+2. `model_map` trong cell "GIẢI PHẪU..." (~1282): thêm `"e": ConvNeXtV2Baseline`, import class. Nhánh visualize E đi theo nhánh `a` (`sample_model.backbone.forward_features` + GAP + head). Giải phẫu block phải chỉ GRN: `sample_model.backbone.stages[0].blocks[0].mlp.grn`.
+3. `MODEL_MAP` trong notebook 04 (~1604): thêm `"e": ConvNeXtV2Baseline`.
+4. `EVAL_MODEL_TYPE = "e"` để evaluate E; file sinh `logs/04_evaluate_e.log` và `logs/figures/*_evaluate_e.png/json`.
+5. `05_compare_runs.ipynb` tự quét `runs/*` + file evaluate → E tự vào bảng so sánh. Kiểm tra cột "Model" hiển thị `E`; nếu parser lấy prefix tên run thì `e_42_...` vẫn ra `E`.
+
+Không cần sinh lại notebook nếu chạy train/evaluate trực tiếp bằng lệnh ở mục 4. Chỉ sinh lại khi muốn notebook hiển thị đúng architecture E.
+
+---
+
+## 6. Cập nhật slide so sánh (sau khi có số liệu)
+
+`scripts/generate_presentation_slides.py`:
+- thêm `INTERNAL["e"]`, `TRAIN_VAL["e"]`, `CLINICAL["e"]` từ `logs/04_evaluate_e.log`.
+- slide `4.2 (1)`: thêm dòng `E ConvNeXt-V2` vào bảng A/B/C/D/E và KPI. Chú thích nguồn logs.
+- slide `4.2 (1b)`: thêm cột E. Table 11×6, vẫn fit 13.333 inch.
+- slide `3.3`: thêm một slide cấu trúc E (patch 4×4 → stem → 4 stage có GRN → GAP → head 5 lớp). Không vẽ attention.
+- slide `3.4`: cập nhật "bài báo gốc" thành 2 dòng: ConvNeXt-T (Liu 2022) và ConvNeXt-V2-T (Woo 2023), kèm khác biệt GRN/FCMAE. Không so trực tiếp top-1 ImageNet với F1 ảnh tai.
+- slide `5.x`: chỉ đổi khi có số liệu E thật.
+
+---
+
+## 7. Tiêu chí dừng / quyết định
+
+| Kết quả E | Hành động |
+|---|---|
+| Macro-F1 E < D | Giữ D là mô hình chính. Báo cáo E là baseline mạnh hơn A/B/C hay không. |
+| Macro-F1 E ≥ D | Cần chạy thêm seed 42→123/2024 trước khi đổi kết luận. Không đổi slide khi chỉ thắng 1 seed. |
+| E pretrained | Không áp dụng. Yêu cầuscratch-only. |
+| Muốn cải tiến hơn nữa | Tạo model F = ConvNeXt-V2 + SGA head (thay `convnext_tiny` bằng `convnextv2_tiny` trong `attention_fusion.py`), train cùng split. Chỉ làm sau khi E xong. |
+
+---
+
+## 8. Thứ tự thực hiện
+
+1. Tạo `src/models/convnextv2_baseline.py`.
+2. Smoke test shapes/params.
+3. Đăng ký `MODELS["e"]` trong `src/train.py` và `src/evaluate.py`.
+4. Train E từ scratch, seed 42, cùng hyperparameter A/D.
+5. Evaluate E, lưu `logs/03_train_e.log`, `logs/04_evaluate_e.log`, figures.
+6. So sánh A/B/C/D/E; quyết định giữ D hay đổi.
+7. Chỉ sau khi có số liệu: sửa notebook generator và slide generator.
+
+---
+
+## 9. Rủi ro
+
+- `timm 1.0.30` dùng kiến trúc V2 có GRN. Model E luôn gọi `create_model(..., pretrained=False)`; `--pretrained` bị chặn.
+- `--batch 8`, `epochs 30`, `lr 1e-4`, `warmup 5` khớp cấu hình A–D trên RTX 4050 6GB. Chạy E với cấu hình này để so sánh công bằng. Nếu OOM, giảm batch và ghi rõ.
+- Model E luôn gọi `create_model(..., pretrained=False)`; `--pretrained` bị chặn.
+- ConvNeXt repo gốc (`docs/References/.../ConvNeXt`) chỉ là bản V1; không copy code từ đó cho V2.
+- Không tải weight official; tránh vướng license CC-BY-NC.
+
+
+---
+
+# Đề xuất kiến trúc mới — ConvNeXt-V2 + Multi-Scale Spatial Fusion (MSF)
+
+## 1. Chẩn đoán từ kết quả D và E
+
+| Mô hình | Đúng | Macro-F1 | Lỗi chính |
+|---|---:|---:|---|
+| D (ConvNeXt-T + SGA) | `0,9422` | `0,9430` | Myringo → Normal `12`, Normal → Myringo `6`, COM → Normal `6` |
+| E (ConvNeXt-V2-T baseline) | `0,9111` | `0,9120` | COM → Normal `15`, Myringo → Normal `11`, Cerumen → COM `5` |
+
+- D và E cùng sai `20/450` ảnh. D sai `26` ảnh, E sai `40` ảnh; E đúng `6` ảnh D sai, D đúng `20` ảnh E sai → lỗi có phần bổ trợ. Hợp nhất có cơ sở.
+- E có ROC-AUC `0,9897`, PR-AUC `0,9739`, cao hơn D (`0,9824`, `0,9391`) dù F1 thấp hơn → E xếp hạng mẫu tốt nhưng ngưỡng/classifier yếu ở lớp khó.
+- Lỗi tập trung ở cặp Myringosclerosis ↔ Normal và COM → Normal. Đây là lớp tổn thương nhỏ, dễ nhầm với màng nhĩ bình thường/có vết mờ.
+- ConvNeXt-V2 có GRN tăng cường cạnh tranh kênh; SGA của D dùng K/V không gian stage 3 và Q từ stage 4. Giữ cơ chế đó, bổ sung thông tin đa tỉ lệ từ stage 2.
+
+## 2. Kiến trúc đề xuất — Model F (khuyến nghị)
+
+Tên: `ConvNeXtV2MsfFusion`. Backbone `convnextv2_tiny`, **from scratch**.
+
+```text
+Ảnh 224×224
+  → stem (patch 4×4) → stage 1
+  → stage 2: (192,28,28) → GAP → LN → Linear 192→128      = f2
+  → stage 3: (384,14,14) → Conv1×1+BN → K,V (196×128)     = K,V
+  → stage 4: (768,7,7)   → GAP+LN+Linear → Q (1×128)       = Q
+                         → GAP+LN+Linear 768→128          = f4
+
+Spatial cross-attention: A = softmax(QKᵀ/√d) V            = [B,128]
+Gated residual:          g = σ(learned_gate)
+                         u = Q + g·A
+
+Multi-scale context:     m = LayerNorm(f2 + f4)            = [B,128]
+Final fusion:            z = LayerNorm(u + α·m)              = [B,128]
+Classifier:              Dropout(0.2) → Linear(128→5)
+```
+
+### Thành phần mới so với D/E
+
+1. **Stage-2 skip (multi-scale):** D chỉ dùng stage 3 làm K/V, bỏ stage 2. Thêm f2 giúp giữ chi tiết nhỏ hơn (vôi hóa, lỗ thủng) trước khi GRN/stage sâu nén thông tin. Module nhẹ: GAP + LayerNorm + Linear `192→128`.
+2. **GRN-aware gating:** GRN trong V2 tăng cạnh tranh kênh; giữ gate học được như D để mạng tự quyết định mức dùng attention. Gate khởi tạo `0` như D → huấn luyện ổn định.
+3. **Dual query path:** dùng cả Q từ stage 4 và f4 GAP. Q phục vụ attention; f4 phục vụ residual ngữ nghĩa.
+4. `α` là tham số vô hướng học được, khởi tạo `1` để m=0 ban đầu do LayerNorm(f2+f4) có mean 0; classifier `Dropout(0.2) → Linear(128→5)`.
+5. **Không dùng pretrained.** `create_model(..., pretrained=False)`; chặn `pretrained=True` như model E.
+
+## 3. Biến thể ablation (chạy sau F)
+
+| Biến thể | Thay đổi | Câu hỏi kiểm chứng |
+|---|---|---|
+| F0 | V2 + SGA y hệt D (chỉ đổi backbone) | GRN có đủ thay stage-2 skip không? |
+| F1 | F0 + stage-2 skip | Stage 2 có giảm COM/Myringo → Normal không? |
+| F2 | F1 + learned α cho `m` | Cân bằng tự động có tốt hơn cố định không? |
+| F3 | F1 + ConvBlock `3×3` trên K/V | Local context có tốt hơn Conv1×1 không? |
+
+Khuyến nghị chạy F1 trước. Nếu F1 thắng D và E trên macro-F1 ở cùng seed, đó là cải tiến đáng báo cáo. Nếu F1 chỉ thắng về ROC-AUC, giữ D làm mô hình chính, báo F1 là thử nghiệm phụ.
+
+## 4. Phương án hybrid — không chọn làm chính
+
+Có sẵn trong timm: `swin_tiny_patch4_window7_224`, `swinv2_cr_tiny_224`, `resnet18/34/50`, `convnextv2_tiny`. Hybrid kiểu V2 + Swin hoặc V2 + ViT có thể tăng global context nhưng:
+
+- Tổng params/VRAM tăng; RTX 4050 6GB + train từ scratch với ~484 ảnh gốc dễ overfit.
+- Khác feature shape/window shift → khó giải thích bằng attention map hiện có của project.
+- Không đảm bảo thắng SGA-fusion đơn giản trên tập nhỏ.
+
+Nếu thử hybrid, chọn **ResNet18 → V2-SGA** thay vì Swin/ViT: ResNet18 nhẹ, feature `C=512, 7×7` dễ nối vào head; nhưng đây là phương án dự phòng, không phải đề xuất chính.
+
+## 5. So sánh công bằng
+
+- Split MAD=1, seed 42, same transforms.
+- `epochs=30`, `batch=8`, `lr=1e-4`, `wd=5e-4`, `warmup=5`, `patience=10`, img 224.
+- All from scratch, `pretrained=False`.
+- Evaluate cùng runner: `src.evaluate --model f --run-dir runs/f_42_...`.
+- Tiêu chí thắng: macro-F1 > D `0,9430` và accuracy > D `0,9422` trên cùng test 450 ảnh; đồng thời không tệ hơn D quá 2 điểm về myringo F1. Nếu không đạt, không đổi slide kết luận.
+
+## 6. Implementation map
+
+| Việc | File |
+|---|---|
+| Tạo model F | `src/models/convnextv2_msf.py` |
+| Đăng ký `f` | `src/train.py`, `src/evaluate.py` |
+| Train/eval | `logs/03_train_f.log`, `logs/04_evaluate_f.log` |
+| Kiểm tra chéo lỗi | so `runs/f_42_*/predictions.csv` với D/E |
+| Cập nhật slide | chỉ sau khi có số liệu F |
+
+Không sửa A/B/C/D/E. Không đổi runner, loss, split, augment.

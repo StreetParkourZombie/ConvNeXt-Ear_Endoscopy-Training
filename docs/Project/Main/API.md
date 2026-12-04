@@ -1,6 +1,6 @@
 # 📚 API REFERENCE — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
-> **Trạng thái đã đối chiếu (2026-11-14):** run hiện hành A/B/C/D dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -48,14 +48,14 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 ## 4. `src/train.py` — training loop chung
 
 ```
-.venv\Scripts\python.exe -m src.train --model {a|b|c} [options]
+.venv\Scripts\python.exe -m src.train --model {a|b|c|d|e|f} [options]
 ```
 
 ### Tham số
 
 | Flag | Default | Ý nghĩa |
 |---|---|---|
-| `--model` | bắt buộc | a=baseline, b=concat, c=weighted |
+| `--model` | bắt buộc | a=baseline, b=concat, c=weighted, d=SGA, e=ConvNeXt-V2 baseline, f=ConvNeXt-V2 MSF |
 | `--epochs` | 50 | số epoch tối đa |
 | `--batch` | 16 | batch size |
 | `--lr` | 1e-4 | learning rate |
@@ -82,7 +82,7 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 ## 5. `src/evaluate.py`
 
 ```
-.venv\Scripts\python.exe -m src.evaluate --model {a|b|c} [--seed 42]
+.venv\Scripts\python.exe -m src.evaluate --model {a|b|c|d|e|f} [--seed 42]
 ```
 
 Đánh giá test: accuracy, macro-F1, per-class P/R, confusion matrix, params, latency (batch 1, 100 lần). Ghi `runs/<model>_<seed>/test_result.json`.
@@ -117,9 +117,9 @@ Tối ưu cho tài nguyên máy trạm (RTX 4050 6GB VRAM, `num_workers=0`, kern
 | `00_setup_and_audit.ipynb` | Kiểm tra GPU/CPU/RAM, audit và cấu hình đường dẫn dataset |
 | `01_preprocessing_and_split.ipynb` | MD5 dedupe → near-dup **qua 6 biến đổi dihedral** → Union-Find → stratified group split → anti-leak audit |
 | `02_data_augmentation.ipynb` | Augment offline (Resize/Rotate ±12°/HFlip/ColorJitter — **không vflip**) → `data/augmented_10k` |
-| `03_train.ipynb` | Huấn luyện Model A/B/C, hỗ trợ resume |
+| `03_a_train.ipynb` … `03_f_train.ipynb` | Huấn luyện từng mô hình A–F, hỗ trợ resume |
 | `04_evaluate.ipynb` | Nạp `best.pt` **mới nhất theo mtime**, confusion matrix, Accuracy, Macro-F1 |
-| `05_compare_runs.ipynb` | Bảng tổng hợp A/B/C |
+| `05_compare_runs.ipynb` | Bảng tổng hợp các run có artifact |
 
 > Sinh lại toàn bộ bằng `python scripts/generate_jupiter_notebooks.py` — đây là nguồn duy nhất, `.ipynb` là output. Sửa `.ipynb` trực tiếp sẽ bị ghi đè lần sinh sau.
 
@@ -133,4 +133,23 @@ Tối ưu cho tài nguyên máy trạm (RTX 4050 6GB VRAM, `num_workers=0`, kern
 
 Notebook `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` trình diễn dự đoán ảnh đơn, xác suất theo lớp và attention map cho Model D. Chạy từ project root, dùng checkpoint đã train và transform khớp với pipeline. Map chỉ thể hiện vùng model chú ý; không được diễn giải là vị trí tổn thương đã xác nhận.
 
-Data loader mặc định dùng `data/processed_kaggle/images`; split đã chạy là 2.100 train / 468 validation / 432 test. Model D lưu backbone theo `stem` và `stage_blocks`, attention tại `cross_attn`; không truy cập `model.backbone`.
+Data loader mặc định dùng `data/processed_kaggle/images`; split đã chạy là 2.100 train / 468 validation / 432 test. Model D lưu backbone theo `stem` và `stage_blocks`, attention tại `cross_attn`; không truy cập `model.backbone`. Model F dùng `stem`, `stage_blocks`, `proj_query`, `proj_shallow`, `cross_attn`, `gate`, `alpha`; không có `backbone`. Model E/F chặn `pretrained=True`.
+
+## Streamlit demo (app web thay notebook)
+
+Chạy từ project root:
+
+```powershell
+.venv\Scripts\python.exe -m pip install streamlit
+Set-Location 'D:\Master Exers\Deep Learning'
+$env:PYTHONIOENCODING='utf-8'
+.venv\Scripts\python.exe -m streamlit run app\streamlit_demo.py --server.port 8501
+```
+
+Mở `http://localhost:8501`. Chi tiết: [app/README.md](file:///D:/Master%20Exers/Deep%20Learning/app/README.md).
+
+- Chế độ **Ảnh mẫu từ tập test** quét `data/processed_kaggle/images/test/<class>`; chế độ **Upload ảnh** nhận JPG/JPEG/PNG.
+- Module `app.inference_d` cung cấp `load_model()`, `predict_with_attention(model, device, image)`, `make_attention_overlay(image, attn)`, `list_sample_images()`, `load_metrics()`.
+- KPI lấy từ `runs/d_42_d_42_spatial_attention_test/metrics.json`. Không train lại, không tải pretrained/network.
+- Attention map chỉ thể hiện vùng model chú ý; **không** được diễn giải là vị trí tổn thương đã xác nhận.
+

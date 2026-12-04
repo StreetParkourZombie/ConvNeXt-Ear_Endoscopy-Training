@@ -1,6 +1,7 @@
 """Evaluate trên test: metrics đầy đủ + latency + params.
 
 Chạy: .venv\\Scripts\\python.exe -m src.evaluate --model a [--seed 42]
+      .venv\\Scripts\\python.exe -m src.evaluate --model e [--seed 42]
 """
 from __future__ import annotations
 
@@ -13,21 +14,26 @@ from datetime import datetime
 from pathlib import Path
 
 import torch
-
+import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common.dataset import make_loaders
 from common.metrics import compute_metrics, format_report
+from common import metric_visuals
 from models.baseline import ConvNeXtBaseline
 from models.concat_fusion import ConvNeXtConcatFusion
 from models.weighted_fusion import ConvNeXtWeightedFusion
 from models.attention_fusion import ConvNeXtSpatialAttentionFusion
+from models.convnextv2_baseline import ConvNeXtV2Baseline
+from models.convnextv2_msf import ConvNeXtV2MsfFusion
 
 MODELS = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
     "d": ConvNeXtSpatialAttentionFusion,
+    "e": ConvNeXtV2Baseline,
+    "f": ConvNeXtV2MsfFusion,
 }
 
 
@@ -69,7 +75,7 @@ def main():
     model.eval()
     n_params = sum(p.numel() for p in model.parameters())
 
-    ys, preds, rows = [], [], []
+    ys, preds, probs_all, rows = [], [], [], []
     test_ds = loaders["test"].dataset
     for batch_idx, (x, y) in enumerate(loaders["test"]):
         x = x.to(device)
@@ -86,8 +92,15 @@ def main():
                          **{f"prob_{name}": probability[i] for i, name in enumerate(classes)}})
         ys.extend(batch_true)
         preds.extend(batch_preds)
+        probs_all.extend(probs)
 
-    m = compute_metrics(ys, preds, class_names=classes)
+    score = np.asarray(probs_all) if probs_all else None
+    m = compute_metrics(ys, preds, class_names=classes, y_score=score)
+
+    # Extended clinical metrics + figures, saved with fixed names -> overwrite on each run.
+    metric_visuals.save_clinical_evaluation(
+        ys, preds, score, classes, tag=f"eval_cli_{args.model}",
+        metrics=m, title_prefix=f"Model {args.model.upper()} (CLI)")
 
     # latency: 100 lần forward batch 1 (warmup 10)
     dummy = torch.randn(1, 3, args.img, args.img, device=device)

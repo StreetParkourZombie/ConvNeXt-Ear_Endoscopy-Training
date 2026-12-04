@@ -70,6 +70,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.common.dataset import CLASSES, make_loaders
+from src.common import metric_visuals
 from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion
 
 device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -200,6 +201,15 @@ if base_metric_p.exists() and d_metric_p.exists():
 
     plt.tight_layout()
     plt.show()
+
+    # Lưu bảng đối chứng + biểu đồ vào logs/figures (tên cố định -> ghi đè).
+    save_df = cmp_df.rename(columns={"Mô hình": "Model"})
+    fig_paths = metric_visuals.save_comparison_table(
+        save_df, tag="test_attention_d_vs_a",
+        title="So sánh Baseline A vs SGA-Fusion D")
+    print("✓ Đã lưu vào logs/figures:")
+    for fp in fig_paths:
+        print(f"  • {fp.name}")
 else:
     print("Vui lòng hoàn thành bước Train & Eval ở trên để hiển thị biểu đồ đối chứng.")
 """
