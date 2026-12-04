@@ -1,0 +1,154 @@
+[
+  [
+    "Cerumen Impaction",
+    "val",
+    "ci (1).jpg",
+    "train",
+    "ci (598).jpg",
+    1.88
+  ],
+  [
+    "Cerumen Impaction",
+    "train",
+    "ci (100).jpg",
+    "val",
+    "ci (98).jpg",
+    2.887
+  ],
+  [
+    "Cerumen Impaction",
+    "test",
+    "ci (3).jpg",
+    "train",
+    "ci (6).jpg",
+    3.679
+  ],
+  [
+    "Chronic Otitis Media",
+    "train",
+    "com (10).jpg",
+    "test",
+    "com (7).jpg",
+    2.86
+  ],
+  [
+    "Myringosclerosis",
+    "val",
+    "mys (146).jpg",
+    "train",
+    "mys (182).jpg",
+    2.439
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (2).jpg",
+    "test",
+    "mys (5).jpg",
+    2.349
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (2).jpg",
+    "val",
+    "mys (600).jpg",
+    1.805
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (2).jpg",
+    "val",
+    "mys (7).jpg",
+    1.691
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (3).jpg",
+    "test",
+    "mys (5).jpg",
+    2.425
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (3).jpg",
+    "val",
+    "mys (600).jpg",
+    2.17
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (3).jpg",
+    "val",
+    "mys (7).jpg",
+    3.08
+  ],
+  [
+    "Myringosclerosis",
+    "test",
+    "mys (5).jpg",
+    "val",
+    "mys (600).jpg",
+    1.749
+  ],
+  [
+    "Myringosclerosis",
+    "test",
+    "mys (5).jpg",
+    "val",
+    "mys (7).jpg",
+    1.425
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (37).jpg",
+    "test",
+    "mys (47).jpg",
+    2.936
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (39).jpg",
+    "test",
+    "mys (47).jpg",
+    2.96
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (4).jpg",
+    "val",
+    "mys (598).jpg",
+    2.312
+  ],
+  [
+    "Myringosclerosis",
+    "train",
+    "mys (4).jpg",
+    "val",
+    "mys (599).jpg",
+    1.646
+  ],
+  [
+    "Normal",
+    "val",
+    "norm (186).jpg",
+    "train",
+    "norm (85).jpg",
+    3.555
+  ],
+  [
+    "Normal",
+    "val",
+    "norm (187).jpg",
+    "train",
+    "norm (85).jpg",
+    3.213
+  ]
+]

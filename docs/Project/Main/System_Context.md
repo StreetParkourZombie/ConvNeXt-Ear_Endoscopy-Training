@@ -1,51 +1,50 @@
 # 🏥 SYSTEM CONTEXT — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
 **Môn:** IT252DLNA — Học sâu và ứng dụng (Thạc sĩ CNTT HUFLIT)
 **Học viên:** Trần Khôi Nguyên (MIT26004)
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 ---
 
-## 1. Tổng quan
+Đồ án phân loại **ảnh nội soi tai** thành 5 lớp bằng mạng **ConvNeXt-Tiny** huấn luyện **from scratch**, cải tiến bằng **hợp nhất đặc trưng đa tỉ lệ**.
 
-Đồ án phân loại **ảnh nội soi tai** (otoscopy) thành 4 lớp bệnh lý bằng mạng **ConvNeXt-Tiny** pretrained, cải tiến bằng **hợp nhất đặc trưng đa tỉ lệ** (multi-scale feature fusion).
-
-- **Bài toán:** Phân loại ảnh y khoa 4 lớp: `Normal`, `Earwax plug`, `Myringosclerosis`, `Chronic otitis media`.
-- **Mô hình gốc:** ConvNeXt-Tiny (ImageNet pretrained, timm 1.0.30).
-- **Cải tiến:** Lấy đặc trưng từ **3 stage cuối** (stage 2, 3, 4) của backbone → GAP → LayerNorm → chiếu → hợp nhất → classifier.
-- **Câu hỏi nghiên cứu:** Hợp nhất đặc trưng nông + sâu có giúp phân biệt dấu hiệu nội soi tai tốt hơn đặc trưng tầng cuối không?
+- **Bài toán:** Phân loại 5 lớp: `Acute Otitis Media`, `Cerumen Impaction`, `Chronic Otitis Media`, `Myringosclerosis`, `Normal`.
+- **Mô hình gốc:** ConvNeXt-Tiny **from scratch** (`pretrained=False`; timm 1.0.30). `--pretrained` là opt-in, **không** dùng cho kết quả chính.
+- **Cải tiến:** Lấy đặc trưng từ stage 2, 3, 4 → GAP → LayerNorm → chiếu → fusion → classifier 5 lớp.
+- **Câu hỏi nghiên cứu:** Fusion đa tỉ lệ có cải thiện so với đặc trưng tầng cuối không?
+- **Dataset chính:** Kaggle Otoscopic Image Dataset; Figshare chỉ giữ làm lịch sử/phụ lục.
+- **Snapshot lịch sử:** mô tả 3.000 file / 484 ảnh gốc / 412 ảnh sau cluster và split 288/62/62. Run hiện tại đã xác minh dùng 2.100/468/432 tại `data/processed_kaggle/images`; không suy diễn snapshot khác nhau là cùng dataset.
 
 ## 2. Workflow
 
 ```
-data/processed/images/{train,val,test}/<class>/
+data/processed_kaggle_v2/images/{train,val,test}/<class>/
         │
         ▼
 src/common/{dataset,transforms,metrics}.py
         │
         ▼
-src/models/{baseline,concat_fusion,weighted_fusion}.py
+src/models/{baseline,concat_fusion,weighted_fusion,attention_fusion,convnextv2_baseline,convnextv2_msf}.py
         │
         ▼
-src/train.py ───► runs/<model>_<seed>/best.pt + last.pt + history.json + progress.json
+src/train.py ───► runs/<model>_<seed>/{best.pt,last.pt,run.log,config.json}
         │
         ▼
 src/evaluate.py ──► runs/<model>_<seed>/test_result.json
         │
         ▼
-docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
+docs/Project/Main/Report/  (báo cáo)
 ```
 
-## 3. Dataset specs
-
-| Hạng mục | Giá trị |
-|---|---|
-| Nguồn | Figshare — Ear Imagery Database (880 ảnh gốc) |
-| Lớp | 4: Chronic otitis media / Earwax plug / Myringosclerosis / Normal |
-| Sau audit + dedupe | **510 ảnh sạch** (1 đại diện/nhóm near-dup) |
-| Split | train 356 / val 76 / test 78 (70/15/15, theo nhóm, chống leak) |
-| Kích thước ảnh | 420×380 (resize về 224×224 khi train) |
-| Augmentation | RandomResizedCrop, Flip, Rotate 12°, ColorJitter |
+| Nguồn | Kaggle Otoscopic Image Dataset |
+| Lớp | 5: Acute Otitis Media / Cerumen Impaction / Chronic Otitis Media / Myringosclerosis / Normal |
+| Sau chuẩn hóa | **412 ảnh**: train 288 / val 62 / test 62 |
+| Split | group-aware, cluster qua 6 biến đổi dihedral, seed 42 |
+| Kích thước ảnh | raw 500×500 đồng nhất; resize về 224×224 khi train |
+| Augmentation | RandomResizedCrop, Flip ngang, Rotate ±12°, ColorJitter — **không vertical flip** |
 
 ## 4. Key changes (so với hướng ban đầu từ ChatGPT)
 
@@ -53,23 +52,23 @@ docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
 |---|---|---|
 | 1 | **Không dùng split sẵn của Figshare** (train-val/test) | Test gốc bị trùng ảnh với train-val (68/160 ảnh leak) |
 | 2 | Thêm bước **dedupe + cluster near-dup** | 66 nhóm trùng MD5, 122 nhóm near-dup (cùng bệnh nhân/video) |
-| 3 | Split **theo nhóm near-dup** 70/15/15 | Chống rò rỉ dữ liệu giữa train/val/test |
+| 3 | Split **theo nhóm near-dup** | Chống rò rỉ dữ liệu giữa train/val/test |
 | 4 | ENTRep dataset **không dùng** | Chỉ có nhãn vị trí giải phẫu + abnormal/normal, thiếu 4 nhãn bệnh |
 | 5 | Dùng **Python 3.11 venv + torch 2.11 cu128** | Python 3.14 hệ thống không hỗ trợ torch; GPU RTX 4050 6GB |
 | 6 | Notebook kernel **`venv-dl`** + root fallback cứng | VS Code mở kernel với cwd `C:\` → lỗi path; fallback cứng `D:\Master Exers\Deep Learning` giúp notebook chạy ổn định |
+| 7 | Merge 2 lịch sử git by `--allow-unrelated-histories` | GitHub tạo initial commit `LICENSE` không chung tổ tiên với local → pull merge thay vì force push (chi tiết MetErrors/io.md #8) |
+| 8 | **Cluster near-dup phải so qua 6 biến đổi dihedral** | Dataset Kaggle = 484 ảnh gốc × 6 bản (identity/rot90/rot180/rot270/hflip/vflip). So pixel thô bỏ sót 5/6 → leak 99.1% ảnh test. Đã sửa ở commit `4b91c93` |
+| 9 | **Train from scratch, `pretrained=False` mặc định** | `--pretrained` là opt-in; không dùng ImageNet weights cho kết quả chính |
+| 10 | **Không bật vertical flip** khi augment | Lật dọc đảo cấu trúc giải phẫu (cán búa, tam giác sáng) → model học sai tri thức y khoa |
 
-## 5. Status
-
-| Hạng mục | Trạng thái |
-|---|---|
-| Dataset audit | ✅ Xong — `docs/Project/Audit/dataset_audit.md` |
-| Dataset prep | ✅ Xong — 510 ảnh, `data/processed/` |
-| Environment | ✅ Xong — venv 3.11 + torch cu128 + timm |
-| Code pipeline | ✅ Xong — 3 models + train/evaluate |
-| Train A (baseline) | ✅ Xong — val F1 0.9495 @ ep4, test F1 0.9190 |
-| Train B (concat) | ✅ Xong — val F1 0.9321, test F1 0.9838 |
-| Train C (weighted) | ✅ Xong — val F1 0.9495 @ ep7, test F1 0.9838 |
-| Evaluate + report | 🔄 Evaluate xong; report đang viết |
+| Dataset audit/prep | Có pipeline lịch sử 412 ảnh; run hiện tại sử dụng artifact split 3.000 ảnh, cần giữ provenance riêng |
+| Environment | ✅ venv 3.11 + torch cu128 + timm |
+| Code pipeline | ✅ 6 models (A–F) + train/evaluate (from scratch) |
+| Colab workflow | ✅ notebook clone branch `feature/colab-reproducible` |
+| Run reproducibility | ✅ log/config/checkpoint/metrics theo từng run |
+| Split run hiện tại | ✅ `data/processed_kaggle/images` 2.100/468/432 theo log/config; không áp kết luận audit snapshot khác nếu chưa đối chiếu manifest |
+| Train/evaluate | ✅ Có train artifacts A/B/C/D/E/F; E đã evaluate, F mới train; xem `Metrics.md` và `runs/*/config.json` |
+| Report | ⏳ Viết sau khi có test metrics + bootstrap CI |
 
 ## 6. Rules & conventions
 
@@ -85,3 +84,8 @@ docs/Project/Main/Report/  (báo cáo giữa kỳ / cuối kỳ)
 - `docs/Project/Plan/PLAN.md` — plan chi tiết
 - `docs/Project/Audit/dataset_audit.md` — audit dataset
 - `datasets/References.md` — danh sách dataset tham khảo
+
+
+## Cập nhật trạng thái
+
+Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A–F có artifacts train trong `runs/`; E đã có test metrics, F chưa evaluate. Inference demo trả dự đoán cấp ảnh; attention map không xác nhận localization tổn thương.

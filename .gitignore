@@ -1,7 +1,10 @@
-# === Python ===
+# Tài liệu tham khảo riêng
+/docs/References/
+/docs/Notes
+
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
 .eggs/
 build/
@@ -10,25 +13,33 @@ dist/
 venv/
 env/
 
-# === Jupyter / IDE ===
+# Jupyter / IDE
 .ipynb_checkpoints/
 .vscode/
 .idea/
 *.log
 
-# === Data thô (ảnh gốc, tải lại từ Figshare) ===
+# Local datasets and generated prepared data
 datasets/
+data/processed_kaggle/
+data/
 
-# === Model checkpoints (quá lớn cho GitHub: best.pt ~106MB, last.pt ~318MB) ===
+# Training outputs and model checkpoints
 runs/
-!runs/
-!runs/*.json
-!runs/*.csv
-!runs/*.png
 **/*.pt
 
-# === Files tạm / OS ===
+# Temporary / OS files
 scratch_*.txt
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local analysis artifacts (không đẩy lên remote)
+/logs/
+/research/
+/scratch/
+
+# Local analysis artifacts (không đẩy lên remote)
+/logs/
+/research/
+/scratch/

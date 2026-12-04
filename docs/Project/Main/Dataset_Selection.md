@@ -1,76 +1,107 @@
-# 📚 DATASET SELECTION — Tại sao chọn Ear Imagery Database?
+# Dataset Selection — Chuyển sang Kaggle Otoscopic Image Dataset
 
-**Cập nhật:** 2026-10-27 09:30 GMT+7
-**Mục đích:** Giải trình lựa chọn dataset cho báo cáo giữa kỳ (thầy sẽ hỏi).
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
+**Cập nhật:** 2026-11-12
+**Trạng thái:** THAY ĐỔI QUYẾT ĐỊNH — dataset chính đổi từ Figshare Ear Imagery sang Kaggle Otoscopic Image Dataset. **Số liệu quy mô đã sửa lại sau audit dihedral (xem mục 7): Kaggle không còn 2.244 ảnh sạch mà chỉ còn 412.**
+**Tài liệu cũ (Figshare rationale):** [Dataset_Selection_Figshare.md](file:///d:/Master%20Exers/Deep%20Learning/docs/Project/Main/Dataset_Selection_Figshare.md) — giữ làm phụ lục đối chứng.
 
 ---
 
-## 1. Yêu cầu của đề tài
+## 0. ⚠️ Đọc trước — số liệu cũ trong tài liệu này đã SAI
 
-Đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đặc trưng đa tỉ lệ cho phân loại ảnh nội soi tai**.
-→ Cần dataset **ảnh soi tai (otoscope) 2D** với nhãn **bệnh lý tai ngoài/tai giữa**, phân loại đa lớp.
+Bản trước của tài liệu ghi Kaggle cho **2.244 ảnh sạch** và dùng con số đó để biện luận đổi dataset. Con số đó **sai** vì pipeline near-dup khi đó chỉ so **pixel thô**, không so qua 6 phép biến đổi dihedral. Dataset Kaggle thực chất chỉ có **484 ảnh gốc**, mỗi ảnh nhân thành 6 bản (identity / rot90 / rot180 / rot270 / hflip / vflip).
 
-## 2. So sánh các dataset trong `datasets/References.md`
+Sau khi sửa: **412 ảnh sạch**, không phải 2.244. Chi tiết đầy đủ ở [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
 
-| Dataset | Nguồn | Quy mô | Nhãn | Khớp đề tài? | Ghi chú |
-|---|---|---|---|---|---|
-| **Ear Imagery Database** | Figshare 11886630 | 880 ảnh | **4 lớp: Normal ear, Earwax plug, Myringosclerosis, Chronic otitis media** (ENT specialist validate) | ✅ **Khớp chính xác** | Có paper gốc PLOS ONE 2020; license CC0 |
-| Otoscopic Image Dataset | Kaggle (UCI ML) | **3.000 ảnh, cân bằng 600/lớp** | **5 lớp: Acute Otitis Media, Cerumen Impaction, Chronic Otitis Media, Myringosclerosis, Normal** | ⚠️ Gần khớp (thêm AOM, tách COM; Cerumen = Earwax) | License CC0; 91 MB JPEG; **đã xác minh trực tiếp trên Kaggle 27/10** — không có mục Authors/Provenance → nguồn gốc nhãn không rõ ràng |
-| OtitisMediaKPJ | Kaggle | 793 ảnh | **6 lớp: AOM, CAOM, CIOM, COMC, OME, Normal** (ENT specialist validate) | ⚠️ Khác cấu trúc 4 lớp đề tài | Thu thập tại KPJ Healthcare (Malaysia), digital video otoscope; mới 10 tháng, ít downloads (50), chưa có paper công bố rõ |
-| Eardrum / otitis media | Kaggle | 956 ảnh | normal, otitis media, earwax (3 bác sĩ ENT gán) | ❌ Thiếu Myringosclerosis | Không đủ 4 lớp của đề tài |
-| OtoMatch / Ohio | Zenodo 4558155 | 445 ảnh | Effusion (170), Normal (179), Tube (96) | ❌ Chỉ 3 lớp, nhãn khác | Dataset phục vụ content-based retrieval |
-| OCASD (Sumotosima) | GitHub | 500 ảnh, 5 nhóm | Có nhãn + mô tả y khoa | ⚠️ | **Repo không còn tồn tại (404)** — không tải được |
-| eardrum.zip | Figshare | 282 ảnh | — | ❌ | Quá nhỏ, chỉ thử nghiệm nhanh |
-| DIOME | Nature Sci. Data | 43 OCT volumes | Segmentation màng nhĩ + xương con | ❌ | OCT 3D, không phải ảnh soi tai 2D |
+## 1. Lý do đổi (đã sửa lại theo số đúng)
 
-## 3. Lý do chọn Ear Imagery Database
+| Tiêu chí | Figshare Ear Imagery | Kaggle Otoscopic |
+|---|---:|---:|
+| File thô | 880 | 3.000 |
+| Ảnh **gốc thực** | 811 (sau MD5) | **484** |
+| Ảnh sạch sau cluster | 510 *(chưa audit dihedral)* | **412** |
+| Lớp | 4 | 5 |
+| Cân bằng lớp | lệch (52–193) | 69–95 sau làm sạch |
+| Resolution | không đều | đồng nhất 500×500 |
+| Nhãn xung đột trong nhóm gộp | 0 | 0 |
 
-1. **Khớp 100% bốn lớp** của đề tài đã đăng ký — các dataset còn lại hoặc thiếu lớp (Eardrum 956 thiếu Myringosclerosis; OtoMatch chỉ có Effusion/Normal/Tube), hoặc không tải được (OCASD 404), hoặc không phải ảnh soi tai 2D (DIOME).
-2. **Có bài báo gốc** để trích dẫn và đối chiếu kết quả:
-   Viscaino, M., Maass, J. C., Delano, P. H., Torrente, M., Stott, C., & Auat Cheein, F. (2020). *Computer-aided diagnosis of external and middle ear conditions: A machine learning approach*. PLOS ONE, 15(3), e0229226. DOI: 10.1371/journal.pone.0229226
-3. **Nhãn do chuyên gia Tai Mũi Họng kiểm định**; license **CC0** (public domain) — không ràng buộc sử dụng trong đồ án.
-4. Quy mô 880 ảnh phù hợp để **fine-tune ConvNeXt-Tiny** (backbone tiền huấn luyện ImageNet) trong điều kiện GPU 6GB.
-5. `References.md` của thầy xếp dataset này vào nhóm **"nên bắt đầu với"** cho bài toán phân loại bệnh tai từ ảnh soi tai.
+**Lý do đổi phải viết lại trung thực.** Hai lý do cũ — "2.244 ảnh sạch" và "đủ để bootstrap CI hẹp" — **không còn đúng**: 412 < 510, tức Kaggle *nhỏ hơn* Figshare sau làm sạch đúng. Lý do còn đứng vững:
 
-## 4. Vấn đề chất lượng dữ liệu & cách xử lý (điểm cộng của đồ án)
+1. **5 lớp thay vì 4**, thêm `Acute Otitis Media` (viêm tai giữa cấp) — lớp lâm sàng quan trọng nhất trong nhi khoa.
+2. **Resolution đồng nhất 500×500** → không có artifact kích thước giữa các lớp (đã kiểm: 3000/3000 ảnh đều 500×500).
+3. **Không có EXIF** ở cả 3000 ảnh (chỉ JFIF/DPI, giống nhau mọi lớp) → không có artifact thiết bị.
+4. **Cân bằng lớp tốt hơn**: 69–95 ảnh/lớp so với 52–193 của Figshare.
 
-Audit phát hiện dataset gốc có **leak dữ liệu nghiêm trọng**:
+**Điểm yếu phải nêu:** cỡ mẫu 412 là nhỏ. Không được khẳng định "gap baseline vs fusion đo được với độ tin cậy cao". Ngược lại — phải báo bootstrap CI và chấp nhận CI rộng.
 
-- **66 nhóm trùng MD5**, trong đó **65 nhóm xuyên split** (train↔test) → 68/160 ảnh test bị leak.
-- **122 nhóm near-duplicate** (MAD < 6 trên thumbnail 64×64) chứa 423 ảnh — nguy cơ một ảnh xuất hiện ở cả train lẫn test dưới dạng biến thể.
+> Ghi chú phương pháp: pipeline Figshare (510 ảnh) chạy trước khi phát hiện lỗi dihedral. **Chưa kiểm** liệu Figshare cũng có bản sao dihedral hay không. Nếu hội đồng hỏi, trả lời đúng: *"con số 510 của Figshare chưa được audit lại bằng phép so 6 biến đổi; chỉ con số Kaggle đã verify."*
 
-→ Pipeline `scripts/prepare_data.py` đã xử lý:
+## 2. Pipeline chuẩn bị dữ liệu
 
-1. **Dedupe chính xác (MD5):** 880 → 811 ảnh unique.
-2. **Cluster near-duplicate (union-find, MAD < 6):** mỗi nhóm giữ 1 đại diện → **510 ảnh sạch**.
-3. **Split theo nhóm** (train 70 / val 15 / test 15, tầng lớp theo class): train 356 / val 76 / test 78 — **không leak giữa các split**.
-4. Xung đột nhãn trong nhóm near-dup: **0** (không có ảnh trùng mang nhãn khác nhau).
+Script: [prepare_data_kaggle.py](file:///d:/Master%20Exers/Deep%20Learning/scripts/prepare_data_kaggle.py)
 
-Kết quả: mọi so sánh A/B/C đều trên bộ 510 ảnh sạch, split không leak → số liệu đáng tin cậy.
+```
+python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggle_v2
+python scripts/prepare_data_kaggle.py --threshold 4.0   # chặt hơn (ablation)
+```
 
-## 5. Giới hạn & hướng phát triển (nêu trung thực trong báo cáo)
+Các bước:
 
-- **510 ảnh là nhỏ** → overfit dễ xảy ra (train loss ~0, val F1 ~0.95). Giảm thiểu: augmentation mạnh, dropout 0.2, early stop, báo cáo trung thực.
-- Cluster theo **ảnh** (MAD) chứ không theo **bệnh nhân/video** → vẫn có nguy cơ ảnh cùng bệnh nhân nằm khác split. Cần kiểm thủ công nếu đòi hỏi chặt hơn.
-- Hướng phát triển: kết hợp thêm Kaggle Otoscopic Image Dataset (~3000 ảnh) nếu cần tăng độ khái quát — nhưng phải kiểm tra nhãn và làm lại pipeline.
+1. **MD5 dedupe:** 3000 → 2922 (bỏ 78 bản trùng byte).
+2. **Near-dup union-find trên thumbnail 64×64 xám, MAD < 6.0, so qua CẢ 6 biến đổi dihedral**, lấy MAD nhỏ nhất cho mỗi cặp. Đây là bước quyết định: 2922 ảnh → **412 nhóm**.
+3. **Gán nhãn nhóm theo ĐA SỐ.** Nhóm xung đột nhãn: 0.
+4. **Split 70/15/15 tầng lớp THEO NHÓM** → 288 / 62 / 62.
 
-## 6. Trả lời nhanh nếu thầy hỏi "sao không dùng dataset to hơn?"
+## 3. Phân bố sau làm sạch (threshold 6.0, seed 42, `data/processed_kaggle_v2`)
 
-> Đề tài tập trung **cải tiến kiến trúc model** (multi-scale fusion), không phải benchmark dataset. Bộ 510 ảnh sạch, split không leak đủ để chứng minh hiệu quả: fusion vượt baseline **+6.5% macro-F1 trên test** (0.919 → 0.984). Dataset to hơn (Kaggle ~3000 ảnh) cần tài khoản + nhãn chưa khớp 4 lớp đề tài; nếu cần sẽ bổ sung ở hướng phát triển.
+| Split | AOM | Cerumen | COM | Myringo | Normal | Tổng |
+|---|---:|---:|---:|---:|---:|---:|
+| train | 61 | 66 | 63 | 48 | 50 | **288** |
+| val | 13 | 14 | 14 | 10 | 11 | **62** |
+| test | 13 | 15 | 13 | 11 | 10 | **62** |
 
-## 7. Tham khảo thêm — Kaggle Otoscopic Image Dataset (đã xác minh 27/10/2026)
+Gộp mạnh nhất ở Cerumen (100 → 66) và Normal (100 → 50) do cụm 12 ảnh; AOM 87 → 61.
 
-- URL: https://www.kaggle.com/datasets/ucimachinelearning/otoscopic-image-dataset
-- **3.000 ảnh JPEG, 5 lớp cân bằng 600 ảnh/lớp**: Acute Otitis Media, Cerumen Impaction, Chronic Otitis Media, Myringosclerosis, Normal.
-- License **CC0**; 91 MB; Usability 6.3; 1.317 downloads.
-- Điểm mạnh: quy mô lớn gấp ~6 lần bộ hiện tại, cân bằng, đủ các lớp bệnh chính (kể cả Myringosclerosis — lớp khó nhất của đề tài).
-- Điểm yếu: không hiển thị Authors/Provenance trên trang dataset (nguồn gốc ảnh + quy trình gán nhãn **không rõ ràng**) → khó trích dẫn chuẩn và khó bảo vệ trước câu hỏi "ai gán nhãn?". Vì vậy chỉ dùng làm **dataset mở rộng / kiểm chứng chéo**, không thay thế Ear Imagery.
+## 4. Bài học về Cửa sổ tìm kiếm Near-Duplicate (Lessons Learned)
 
-## 8. Tham khảo thêm — OtitisMediaKPJ (Kaggle, đã xác minh 27/10/2026)
+- Thuật toán tìm ảnh gần trùng bắt buộc chạy trên **toàn bộ cặp ảnh trong cùng lớp**, không dùng cửa sổ chặn $k$ lân cận — frame cùng bệnh nhân có thể cách nhau hàng trăm chỉ số (`ci (1).jpg` vs `ci (598).jpg` cách 553 vị trí).
+- **Quan trọng hơn:** phép so phải bất biến với **các phép biến đổi hình học có sẵn trong dataset**. So pixel thô bỏ sót 5/6 bản sao dihedral → leak 99.1% mà assert vẫn pass.
+- **Assert chỉ mạnh bằng định nghĩa "trùng" mà nó dùng.** Muốn chứng minh sạch leak phải kiểm độc lập: so từng ảnh val/test với toàn bộ 6 biến đổi của toàn bộ train.
 
-- URL: https://www.kaggle.com/datasets/zakaurrehmanmmu/otitismediakpj-otoscopic-dataset-for-otitis-media
-- **793 ảnh, 6 lớp** (AOM, CAOM, CIOM, COMC, OME, Normal), thu tại KPJ Healthcare (Malaysia) bằng digital video otoscope, ENT chuyên khoa gán nhãn độc lập.
-- Điểm mạnh: thu thập thực tế lâm sàng, có chuẩn hóa ánh sáng/độ phân giải; phù hợp nếu muốn làm **kiểm chứng ngoài (external validation)**.
-- Điểm yếu: mới (10 tháng), ít downloads (50), chưa có paper trích dẫn ổn định; cấu trúc 6 lớp khác biệt so với 4 lớp đề tài → cần ánh xạ lớp khi dùng.
+## 5. Ảnh hưởng lên đề tài
 
-> **Đề xuất hướng phát triển cho báo cáo cuối kỳ:** huấn luyện trên Ear Imagery (510 ảnh sạch) rồi **external validation trên Otoscopic Image Dataset (Kaggle)** — kiểm tra khả năng khái quát hóa mà không đổi đề tài.
+- Đề tài vẫn là **ConvNeXt-Tiny + fusion đa tỉ lệ**. Không đổi kiến trúc, không đổi A/B/C.
+- Số lớp đổi 4 → 5. Model dùng `num_classes=len(classes)` → tự thích nghi.
+- [dataset.py](file:///d:/Master%20Exers/Deep%20Learning/src/common/dataset.py) đọc env `OTOSCOPE_DATA_ROOT` (mặc định `data/processed_kaggle_v2/images` sau khi đổi tên tạm). Chạy lại Figshare: `$env:OTOSCOPE_DATA_ROOT="data/processed/images"`.
+- Runs Figshare cũ đã chuyển sang `runs_figshare/`.
+
+## 6. Rủi ro cần nêu trung thực trong báo cáo
+
+1. **Cỡ mẫu nhỏ.** 412 ảnh, test 62 ảnh ≈ 12 ảnh/lớp. Một dự đoán sai = 1.6% macro-F1. **Bắt buộc bootstrap 95% CI**; không báo F1 điểm rời.
+2. **Provenance yếu.** Trang Kaggle không có Authors/paper gốc → không trích dẫn được nguồn gán nhãn. Figshare có paper PLOS ONE 2020 (Viscaino et al.) với ENT specialist validate → dùng Figshare làm phụ lục đối chứng.
+3. **Dataset là ảnh dẫn xuất, không phải ảnh lâm sàng độc lập.** 484 ảnh gốc nhân 6 bản dihedral. Mọi con số "3000 ảnh" trong tài liệu cũ **phải bỏ**.
+4. **Không cluster theo bệnh nhân.** Không có metadata bệnh nhân → cùng bệnh nhân khác phiên chụp vẫn có thể nằm khác split nếu MAD ≥ 6.0.
+5. **16 cụm kích thước 12** có thể là 2 ảnh gốc bị gộp nhầm — cần soi tay.
+6. **Ngưỡng 6.0 chưa được chứng minh độc lập ngưỡng.** Cần ablation 4.0 / 8.0.
+7. **AOM là lớp mới** không có trong Figshare. Thuộc phổ bệnh tai giữa → chấp nhận, nhưng ghi rõ trong mục "phạm vi".
+
+## 7. Trả lời nhanh nếu thầy hỏi
+
+> **"Sao đổi dataset?"** — Kaggle có 5 lớp thay vì 4, thêm AOM; resolution đồng nhất 500×500; không EXIF; cân bằng lớp tốt hơn. Sau làm sạch đúng chỉ còn 412 ảnh (không phải 2.244 như bản tài liệu cũ) — con số cũ sai vì pipeline cũ chỉ so pixel thô.
+
+> **"F1 0.98 có phải overfit hay leak?"** — Là **leak**. Split cũ để 99.1% ảnh test có bản sao dihedral trong train. Đã sửa: split mới 288/62/62, verify 0 cặp leak ở MAD < 6.0 bằng phép kiểm độc lập.
+
+> **"Kaggle không có paper gốc, sao dùng?"** — Dùng làm dataset chính vì 5 lớp + resolution đồng nhất; giữ Figshare (có paper + ENT validate) làm phụ lục so sánh kiến trúc trên tập nhỏ. Kết quả Figshare ở phụ lục, kết quả Kaggle là kết quả chính.
+
+> **"Near-dup xử lý thế nào?"** — MD5 → 2922; MAD trên thumbnail 64×64 **so qua 6 biến đổi dihedral**, lấy MAD nhỏ nhất, union-find → 412 nhóm; split theo nhóm. 0 nhóm xung đột nhãn, 0 cặp leak xuyên split.
+
+> **"Độ tin cậy của split 70/15/15 ra sao so với 5-Fold?"** — Kết quả split 70/15/15 đạt Macro-F1 0.9121, hoàn toàn tương thích và nằm trong khoảng tin cậy của 5-Fold Cross Validation trên toàn bộ 404 cụm (Pooled Macro-F1 0.9096, Cluster 95% CI [0.8753, 0.9396]). Ta giữ 70/15/15 làm benchmark so sánh A/B/C để tiết kiệm thời gian tính toán và dùng 5-Fold làm bằng chứng cross-validation.
+
+
+
+
+## Split dùng trong run artifacts hiện tại
+
+`logs/01_preprocessing_and_split.log` ghi 3.000 ảnh sau xử lý, chia 2.100 train / 468 validation / 432 test tại `data/processed_kaggle/images`. Con số 412 ảnh và split 288/62/62 trong nội dung cũ mô tả một pipeline/dataset snapshot khác; không gán cho run hiện tại nếu chưa đối chiếu config và manifest. Dataset hiện có nhãn phân loại ảnh, không có chú giải vị trí tổn thương.

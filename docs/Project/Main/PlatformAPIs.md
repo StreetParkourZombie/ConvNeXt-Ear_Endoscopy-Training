@@ -1,6 +1,9 @@
 # 🔌 PLATFORM APIS — HF HUB & TIMM ĐÃ DÙNG
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 Tài liệu ghi lại các API thực tế đã dùng, để không phải mò lại.
 
@@ -8,17 +11,18 @@ Tài liệu ghi lại các API thực tế đã dùng, để không phải mò l
 
 ## 1. timm
 
-### 1.1 Tạo model ConvNeXt-Tiny pretrained
+### 1.1 Tạo model ConvNeXt-Tiny
 
 ```python
 from timm import create_model
-model = create_model("convnext_tiny", pretrained=True, num_classes=0)
+# KẾT QUẢ CHÍNH: from scratch
+model = create_model("convnext_tiny", pretrained=False, num_classes=0)
 # num_classes=0 → chỉ lấy backbone (feature extractor), không head
 backbone.num_features  # 768
 ```
 
-- Weights tải từ HF Hub lần đầu (~110MB) → lưu cache `%LOCALAPPDATA%\huggingface\hub`.
-- Không cần token công khai, nhưng set `HF_TOKEN` nếu bị rate limit.
+> `pretrained=False` là mặc định của `src/train.py`. `--pretrained` là opt-in, **không** dùng cho kết quả chính.
+> Với `pretrained=True`: weights tải từ HF Hub lần đầu (~110MB) → cache `%LOCALAPPDATA%\huggingface\hub`. Không cần token công khai, nhưng set `HF_TOKEN` nếu bị rate limit.
 
 ### 1.2 Các thành phần backbone
 
@@ -40,12 +44,12 @@ model.forward_features(x)  # stem → stages → norm_pre, trả [B, 768, 7, 7]
 | stage3 | (B, 384, 14, 14) |
 | stage4 | (B, 768, 7, 7) |
 
-## 2. HuggingFace Hub (pretrained weights)
+## 2. HuggingFace Hub (chỉ khi opt-in pretrained)
 
 | Thông tin | Giá trị |
 |---|---|
 | Model repo | `timm/convnext_tiny.fb_in22k_ft_in1k` (timm tải ngầm) |
-| Download | tự động qua `create_model(pretrained=True)` |
+| Download | tự động qua `create_model(pretrained=True)` — **không dùng cho kết quả chính** |
 | Cache | `%LOCALAPPDATA%\huggingface\hub\` |
 | Lỗi thường gặp | `HF_TOKEN` chưa set nếu bị rate limit → set env `HF_TOKEN` |
 
@@ -55,15 +59,20 @@ model.forward_features(x)  # stem → stages → norm_pre, trả [B, 768, 7, 7]
 |---|---|
 | `torch.optim.AdamW` | lr 1e-4, wd 5e-4 |
 | `torch.optim.lr_scheduler.SequentialLR` | LinearLR(warmup 5) → CosineAnnealingLR(45) |
-| `torch.utils.data.DataLoader` | workers 2, pin_memory |
+| `torch.utils.data.DataLoader` | **workers 0** (Windows), pin_memory |
 | `torchvision.datasets.ImageFolder` | đọc `split/class/*.jpg` |
-| `torchvision.transforms` | Resize/RandomResizedCrop/Flip/Rotate/ColorJitter/Normalize |
+| `torchvision.transforms` | Resize/RandomResizedCrop/HFlip/Rotate ±12°/ColorJitter/Normalize — **không VFlip** |
+| `numpy` (near-dup) | `np.rot90`, `a[:, ::-1]`, `a[::-1, :]` cho 6 biến đổi dihedral |
+| `sklearn.metrics` | `f1_score(average="macro")`, `ConfusionMatrixDisplay` (không dùng seaborn) |
 
 ## 4. Gotcha
 
 - `F.softmax(param, dim=0)` lỗi trên torch 2.11 → dùng `torch.softmax(t.view(-1), 0)`.
 - `ImageFolder` cần cấu trúc `root/<class>/image.jpg` — đã chuẩn bị sẵn.
-- Pretrained weights chỉ tải 1 lần; offline sau đó.
+- Pretrained weights chỉ tải 1 lần; offline sau đó. Không cần nếu from scratch.
+- `model.norm` không tồn tại trong timm 1.0.30 → dùng `model.forward_features(x)`.
+- **`arr[:, ::-1]` trên mảng đã flatten = rot180, không phải hflip.** Phải `reshape(64, 64)` rồi `[:, ::-1]`. Xem [MetErrors/python.md mục 19](MetErrors/python.md).
+- So MAD toàn cặp N≈3000: **không** broadcast 3 chiều (cần ~137 GB). Dùng `d2 = |a|² + |b|² − 2ab` theo block. Xem [MetErrors/python.md mục 18](MetErrors/python.md).
 
 ## 5. ipykernel (Jupyter notebooks)
 

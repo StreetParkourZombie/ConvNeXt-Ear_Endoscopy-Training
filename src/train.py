@@ -1,9 +1,10 @@
-"""Training loop chung cho 3 thí nghiệm (A/B/C).
+"""Training loop chung cho các thí nghiệm (A–E).
 
 Chạy (từ thư mục gốc D:\\Master Exers\\Deep Learning):
   .venv\\Scripts\\python.exe -m src.train --model a --epochs 50
   .venv\\Scripts\\python.exe -m src.train --model b
   .venv\\Scripts\\python.exe -m src.train --model c
+  .venv\\Scripts\\python.exe -m src.train --model e
 
 Tiến trình ghi mỗi epoch (history.json + progress.json + last.pt gồm optimizer/scheduler)
 → nếu tắt máy giữa chừng, chạy lại với --resume sẽ train tiếp từ epoch dở dang.
@@ -16,6 +17,7 @@ import argparse
 import json
 import random
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -32,16 +34,38 @@ from common.metrics import compute_metrics
 from models.baseline import ConvNeXtBaseline
 from models.concat_fusion import ConvNeXtConcatFusion
 from models.weighted_fusion import ConvNeXtWeightedFusion
+from models.attention_fusion import ConvNeXtSpatialAttentionFusion
+from models.convnextv2_baseline import ConvNeXtV2Baseline
+from models.convnextv2_msf import ConvNeXtV2MsfFusion
 
 MODELS = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
     "c": ConvNeXtWeightedFusion,
+    "d": ConvNeXtSpatialAttentionFusion,
+    "e": ConvNeXtV2Baseline,
+    "f": ConvNeXtV2MsfFusion,
 }
 
 OUT_DIR = Path("runs")
 LOG_DIR = Path("logs")
 LOG_DIR.mkdir(exist_ok=True)
+
+
+class _Tee:
+    """Write console output to both terminal and the current run log."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, text):
+        for stream in self.streams:
+            stream.write(text)
+            stream.flush()
+
+    def flush(self):
+        for stream in self.streams:
+            stream.flush()
 
 
 def set_seed(seed: int):
@@ -95,19 +119,27 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--patience", type=int, default=10)
     ap.add_argument("--img", type=int, default=224)
-    ap.add_argument("--workers", type=int, default=2)
-    ap.add_argument("--tag", type=str, default="")
+    ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--data-root", type=str, default=None,
+                    help="dataset split root; overrides OTOSCOPE_DATA_ROOT")
+    ap.add_argument("--pretrained", action="store_true",
+                    help="opt in to ImageNet pretrained ConvNeXt weights; default is from scratch")
+    ap.add_argument("--tag", type=str, default="",
+                    help="stable run suffix; omit for a unique timestamped run")
     ap.add_argument("--resume", action="store_true",
-                    help="tiếp tục từ last.pt (nếu có) thay vì train mới")
+                    help="continue from last.pt if present")
     args = ap.parse_args()
 
     set_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    print(f"[env] device={device} model={args.model} seed={args.seed}")
+    init_mode = "imagenet_pretrained" if args.pretrained else "random_from_scratch"
+    print(f"[env] device={device} model={args.model} seed={args.seed} init={init_mode}")
 
     loaders, classes = make_loaders(batch_size=args.batch,
-                                    num_workers=args.workers, img_size=args.img)
-    model = MODELS[args.model](num_classes=len(classes)).to(device)
+                                    num_workers=args.workers, img_size=args.img,
+                                    root=args.data_root)
+    model = MODELS[args.model](num_classes=len(classes),
+                               pretrained=args.pretrained).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[model] {args.model} params={n_params:,} classes={classes}")
 
@@ -120,9 +152,19 @@ def main():
          CosineAnnealingLR(optimizer, T_max=args.epochs - args.warmup)],
         milestones=[args.warmup])
 
-    tag = f"{args.model}_{args.seed}" + (f"_{args.tag}" if args.tag else "")
+    tag = (f"{args.model}_{args.seed}_{args.tag}" if args.tag else
+           f"{args.model}_{args.seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
     run_dir = OUT_DIR / tag
     run_dir.mkdir(parents=True, exist_ok=True)
+    log_file = (run_dir / "run.log").open("a", encoding="utf-8")
+    sys.stdout = _Tee(sys.__stdout__, log_file)
+    sys.stderr = _Tee(sys.__stderr__, log_file)
+    print(f"[run] log={run_dir / 'run.log'}", flush=True)
+    (run_dir / "config.json").write_text(json.dumps({**vars(args),
+        "device": device, "classes": classes, "n_params": n_params,
+        "initialization_mode": init_mode,
+        "data_root": str(args.data_root or "OTOSCOPE_DATA_ROOT/default")},
+        indent=2), encoding="utf-8")
 
     best = {"macro_f1": -1.0}
     hist = []
@@ -176,11 +218,8 @@ def main():
             patience_left = args.patience
         else:
             patience_left -= 1
-            if patience_left <= 0:
-                print(f"[early stop] epoch {ep} (best val F1 {best['macro_f1']:.4f} @ ep {best['epoch']})")
-                break
 
-        # ---- lưu tiến trình mỗi epoch SAU update best: patience_left chính xác khi resume
+        scheduler.step()
         (run_dir / "history.json").write_text(json.dumps(hist, indent=2), encoding="utf-8")
         prog = {"epoch": ep, "best_macro_f1": best["macro_f1"],
                 "patience_left": patience_left, "lr": optimizer.param_groups[0]["lr"]}
@@ -188,9 +227,13 @@ def main():
         torch.save({"state_dict": model.state_dict(), "optimizer": optimizer.state_dict(),
                     "scheduler": scheduler.state_dict(), "epoch": ep}, run_dir / "last.pt")
 
+        if patience_left <= 0:
+            print(f"[early stop] epoch {ep} (best val F1 {best['macro_f1']:.4f} @ ep {best['epoch']})")
+            break
+
     # lưu history + thông số
     (run_dir / "history.json").write_text(json.dumps(hist, indent=2), encoding="utf-8")
-    (run_dir / "config.json").write_text(json.dumps(vars(args), indent=2), encoding="utf-8")
+    # config.json được ghi ngay khi tạo run để bảo toàn cấu hình kể cả khi bị gián đoạn.
     best["n_params"] = n_params
     best["classes"] = classes
     (run_dir / "best_meta.json").write_text(json.dumps(best, indent=2), encoding="utf-8")

@@ -1,0 +1,117 @@
+﻿% !TEX root = main.tex
+% Chương 2 — nền tảng, công cụ và tổng hợp nghiên cứu
+
+\chapter{Xác lập nền tảng và ứng dụng công cụ}
+\label{ch:chuong2}
+\begin{spacing}{1.2}
+
+\section*{Giới thiệu chương}
+Chương này xác lập bối cảnh bài toán phân loại ảnh nội soi tai, mô tả quy trình quản lý và thẩm định tài liệu, tổng hợp các nghiên cứu liên quan, rồi xác định khoảng trống nghiên cứu. Vì đây là nghiên cứu thực nghiệm học thuật, không khảo sát doanh nghiệp, các mục W5H2 được vận dụng cho bài toán nghiên cứu; thông tin doanh nghiệp và số liệu vận hành không có căn cứ nên không được giả định. Tình trạng dữ liệu, phân chia tập và số liệu mô hình dưới đây được phân biệt rõ giữa thông tin đã có và nội dung còn cần xác minh.
+
+\section{Phân tích bài toán nghiên cứu theo khung W5H2}
+\label{sec:bai_toan_dn}
+\subsection{Bối cảnh và phạm vi}
+Đề tài dự kiến đánh giá ba cách thiết kế đầu phân loại trên cùng backbone ConvNeXt-Tiny cho bộ ảnh nội soi tai năm lớp: B0 dùng đặc trưng stage cuối; B1 gộp đặc trưng nhiều stage bằng phép nối; B2 học trọng số mềm để tổng hợp đặc trưng nhiều stage. Đây là so sánh có kiểm soát về cách sử dụng đặc trưng, không phải tuyên bố tạo kiến trúc mới hay công cụ chẩn đoán.
+
+Bản ghi dự án hiện có khoảng 3.000 ảnh gốc và khoảng 10.000 tệp đã tăng cường. Các tệp tăng cường là biến thể của ảnh gốc, không phải 10.000 quan sát độc lập. Báo cáo trước đó ghi nhận 2.112/479/409 ảnh ở các tập train/validation/test và 19 cặp gần trùng khác tập cần rà soát; chưa có đủ bằng chứng về provenance và \texttt{source\_id} để xác nhận phép chia theo bệnh nhân/nguồn. Vì vậy, các con số này là trạng thái kiểm kê sơ bộ, không phải xác nhận bộ dữ liệu cuối cùng hoặc kết quả thực nghiệm.
+
+\subsection{Xác định vấn đề theo W5H2}
+\begin{table}[htpb]
+\centering
+\caption{Phân tích bài toán nghiên cứu theo khung W5H2}
+\label{tab:w5h2}
+\renewcommand{\arraystretch}{1.25}
+{\fontsize{11}{13}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Chiều} & \textbf{Câu hỏi} & \textbf{Phân tích hiện có và giới hạn} \\
+\hline
+WHAT & Cần đánh giá điều gì? & So sánh Macro-F1 và Balanced Accuracy của B0/B1/B2; đồng thời xem độ biến thiên giữa seed và chi phí tính toán. Chưa có kết quả so sánh hoàn tất. \\
+\hline
+WHO & Ai chịu ảnh hưởng? & Đối tượng nghiên cứu là ảnh và mô hình phân loại; người dùng tiềm năng là nhóm nghiên cứu/thực hành thị giác máy tính. Không suy rộng thành lợi ích lâm sàng hay hiệu quả chẩn đoán. \\
+\hline
+WHERE & Phạm vi dữ liệu ở đâu? & Bộ ảnh nội soi tai đang lưu trong project. Nguồn ảnh, giấy phép, định nghĩa lớp và quan hệ ảnh gốc--biến thể cần đối chiếu manifest/dataset card trước khi chốt. \\
+\hline
+WHEN & Khi nào đánh giá? & Sau khi khóa giao thức, chia dữ liệu theo ảnh gốc/nguồn và chỉ tăng cường tập train. Chưa ấn định ngày chạy cuối; cần ghi ngày, commit, cấu hình và môi trường. \\
+\hline
+WHY & Vì sao cần nghiên cứu? & Gộp đặc trưng nhiều tầng có thể bổ sung thông tin nhưng cũng tăng tham số, nguy cơ quá khớp và chi phí. Cần kiểm tra bằng so sánh cùng backbone, cùng split và ngân sách huấn luyện. \\
+\hline
+HOW MUCH & Quy mô/chi phí bao nhiêu? & Kiểm kê sơ bộ khoảng 3.000 ảnh gốc; khoảng 10.000 tệp tăng cường không độc lập. Thời gian, FLOPs, bộ nhớ đỉnh và độ trễ chưa được đo nhất quán; không đưa ra con số ước đoán. \\
+\hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Phát biểu vấn đề nghiên cứu}
+Trong phạm vi bộ ảnh nội soi tai năm lớp đang được kiểm kê, chưa có bằng chứng thực nghiệm cuối cùng cho biết việc nối hoặc học trọng số đặc trưng nhiều stage của ConvNeXt-Tiny có cải thiện Macro-F1/Balanced Accuracy so với đầu phân loại chỉ dùng stage cuối hay không, khi kiểm soát phép chia theo ảnh nguồn, tăng cường chỉ trên tập train, ngân sách tinh chỉnh và seed. Nghiên cứu sẽ so sánh B0/B1/B2 theo giao thức khóa trước khi đánh giá test, báo cáo kết quả âm hoặc không kết luận được, đồng thời đo chi phí tính toán. Mục tiêu là cung cấp bằng chứng có giới hạn theo bộ dữ liệu và giao thức này, không khẳng định khả năng tổng quát ngoài tập dữ liệu hoặc ứng dụng lâm sàng.
+
+\section{Ứng dụng công cụ quản lý tài liệu}
+\label{sec:cong_cu_tai_lieu}
+\subsection{Quy trình quản lý và trích dẫn}
+Quy trình dự kiến gồm: tìm bài qua trang nhà xuất bản và chỉ mục học thuật; nhập metadata bằng DOI; kiểm tra tiêu đề, tác giả, năm, venue và DOI đối chiếu trang nhà xuất bản; lưu PDF hoặc bản toàn văn hợp pháp; gắn nhãn theo chủ đề/RQ và trạng thái xác minh; sau đó chèn trích dẫn từ thư viện và kiểm tra danh mục IEEE. Zotero hoặc Mendeley đều hỗ trợ thư viện, metadata và xuất trích dẫn; công cụ không tự chứng minh chất lượng bài báo. Với tài liệu chưa xác minh toàn văn hoặc nguồn dữ liệu, ghi rõ giới hạn thay vì suy diễn.
+
+\subsection{Minh chứng sử dụng công cụ}
+\label{subsec:minh_chung_cong_cu}
+Minh chứng ảnh chụp thư viện Zotero/Mendeley chưa được cung cấp trong hồ sơ đang soạn. Không thay ảnh thật bằng hình minh họa giả. Khi có ảnh xác thực, chèn riêng ảnh thư viện tối thiểu năm tài liệu, nhãn phân loại, trang metadata và thao tác xuất trích dẫn; ghi chú ngày chụp và tên ứng dụng. Hình~\ref{fig:mendeley} hiện đánh dấu rõ vị trí cần bổ sung, không được xem là bằng chứng đã thao tác.
+\begin{figure}[htpb]
+\centering
+\fbox{\parbox[c][3.2cm][c]{0.88\textwidth}{\centering\textbf{Chưa có ảnh chụp xác thực.}\\Bổ sung ảnh thư viện Zotero/Mendeley tại đây sau khi chụp trực tiếp.}}
+\caption{Vị trí bổ sung minh chứng thư viện tài liệu (chưa phải ảnh bằng chứng)}
+\label{fig:mendeley}
+\end{figure}
+
+\section{Tiêu chí thẩm định và ma trận tổng hợp tài liệu}
+\label{sec:synthesis}
+\subsection{Tiêu chí lựa chọn và đánh giá độ tin cậy}
+Tài liệu được chọn theo mức liên quan trực tiếp đến (i) ConvNeXt và fusion đặc trưng, (ii) đánh giá mô hình y tế cỡ dữ liệu nhỏ, và (iii) ổn định theo seed/split, chi phí tính toán. Thẩm định nguồn dựa trên trang nhà xuất bản, DOI, mô tả phản biện và chỉ mục; xếp hạng SJR/CORE chỉ là thông tin bổ trợ theo năm và phiên bản tra cứu, không thay thế đánh giá phương pháp. Không gán Q/CORE nếu chưa có bằng chứng tra cứu đủ kiểm chứng. Bài tiền ấn phẩm được ghi rõ là preprint, không gọi là bài đã bình duyệt.
+
+Các tài liệu neo hiện có gồm Paranthaman et al. (2026), Konrad et al. (2026), Mamun et al. (2025), Liu et al. (2022) và Huo et al. (2024). Theo ghi chú kiểm kê, Paranthaman và Konrad được dùng làm tài liệu neo cho so sánh fusion và bất định; Mamun cho trade-off tài nguyên; Liu trình bày ConvNeXt; Huo là nghiên cứu fusion liên quan. Trạng thái xếp hạng/metadata được ghi theo bản kiểm kê dự án; trước nộp cần đối chiếu lại trang nhà xuất bản và nguồn xếp hạng chính thức. Không dùng các thống kê của nghiên cứu khác như kết quả của thí nghiệm hiện tại.
+
+\subsection{Minh chứng thẩm định độ tin cậy và xếp hạng học thuật}
+\label{subsec:minh_chung_xep_hang}
+
+Thẩm định độ tin cậy không đồng nghĩa với việc chỉ nhìn vào phân vị tạp chí. Với mỗi tài liệu, cần đối chiếu DOI và metadata trên trang nhà xuất bản; xác định loại tài liệu và tình trạng bình duyệt; kiểm tra chỉ mục phù hợp; sau đó mới ghi xếp hạng SJR/CORE, kèm năm tra cứu. CORE áp dụng cho hội nghị, không dùng thay xếp hạng tạp chí. Các bài preprint phải được ghi đúng trạng thái, không mô tả là bài báo đã bình duyệt. Hiện chưa có ảnh chụp trang tra cứu được lưu trong hồ sơ báo cáo, vì vậy Hình~\ref{fig:minh_chung_xep_hang} là khung nhắc việc, chưa phải minh chứng hoàn tất.
+
+\begin{figure}[htpb]
+\centering
+\fbox{\parbox[c][4.0cm][c]{0.88\textwidth}{\centering\textbf{Chưa có ảnh chụp tra cứu xác thực.}\\Bổ sung ảnh SCImago (tạp chí), CORE (nếu có hội nghị), cùng trang nhà xuất bản/chỉ mục cho các tài liệu thực sự được trích dẫn.\\Ghi rõ tên nguồn và năm xếp hạng; không dùng ảnh minh họa thay dữ liệu tra cứu.}}
+\caption{Khung bổ sung minh chứng tra cứu xếp hạng và thẩm định nguồn (chưa phải bằng chứng)}
+\label{fig:minh_chung_xep_hang}
+\end{figure}
+
+\subsection{Ma trận tổng hợp nghiên cứu}
+\begin{table}[htpb]
+\centering
+\caption{Ma trận tổng hợp các nghiên cứu liên quan}
+\label{tab:synthesis_matrix}
+\renewcommand{\arraystretch}{1.2}
+{\fontsize{9}{11}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.5cm}|X|X|X|}
+\hline
+\textbf{Nghiên cứu} & \textbf{Đóng góp liên quan} & \textbf{Giới hạn khi áp dụng vào đề tài} & \textbf{Vai trò trong nghiên cứu này} \\
+\hline
+Liu et al. (2022), ConvNeXt, CVPR & Thiết kế ConvNet hiện đại, nền tảng kiến trúc backbone. & Không phải đánh giá ba head B0/B1/B2 trên bộ ảnh nội soi tai này. & Cơ sở mô tả backbone; không phải bằng chứng fusion tốt hơn. \\
+\hline
+Paranthaman et al. (2026), Frontiers in AI & So sánh ConvNeXt-Tiny, Swin-Tiny và fusion trên ảnh võng mạc; báo cáo nhiều seed theo bản ghi dự án. & Fusion kết hợp backbone khác nhau, không tương đương fusion các stage trong cùng ConvNeXt. & Neo cho câu hỏi so sánh fusion và cách báo bất định. \\
+\hline
+Konrad et al. (2026), BSPC & Phân tích độ nhạy kết quả theo seed/split trong bối cảnh ảnh y tế, theo ghi chú tài liệu dự án. & Bối cảnh dữ liệu và mô hình khác; không xác lập kết quả cho bộ ảnh nội soi tai. & Động cơ cho thiết kế nhiều seed và giới hạn suy luận. \\
+\hline
+Mamun et al. (2025), IEEE NCIM & Nêu trade-off giữa kích thước mô hình, FLOPs và hiệu năng trong phân loại ảnh. & Bài toán/kiến trúc khác; không thể chuyển trực tiếp số đo sang ConvNeXt-Tiny. & Hướng dẫn báo cáo chi phí cùng metric. \\
+\hline
+Huo et al. (2024), HiFuse & Nghiên cứu kết hợp đặc trưng đa mức trong phân loại ảnh y tế. & Kiến trúc và dữ liệu khác; không phải đối chứng cùng backbone/split. & Bối cảnh cho họ phương pháp fusion đa mức. \\
+\hline
+\end{tabularx}}
+\end{table}
+
+\subsection{Phân tích khoảng trống nghiên cứu}
+\label{subsec:research_gap}
+Các nghiên cứu được rà soát cho thấy ba hướng có liên quan: ConvNeXt là backbone CNN hiện đại; kết hợp đặc trưng nhiều mức đã được khảo sát trong nhiều kiến trúc và miền ảnh; và kết quả trên dữ liệu y tế quy mô nhỏ cần được diễn giải cùng độ bất định, phép chia dữ liệu và chi phí. Tuy nhiên, các hướng này không tự động chứng minh rằng fusion có lợi trong mọi bài toán. Một nghiên cứu kết hợp ConvNeXt với Swin không tương đương việc gộp các stage của cùng ConvNeXt; tương tự, kết quả trên võng mạc hoặc bộ dữ liệu khác không thể thay cho kiểm định trên ảnh nội soi tai.
+
+Khoảng trống làm việc được giới hạn cụ thể: trong nhóm tài liệu đã rà soát, chưa xác nhận được một so sánh đối chứng B0 (stage cuối), B1 (nối đặc trưng đa stage) và B2 (tổng hợp có trọng số học được) trên cùng ConvNeXt-Tiny và bộ ảnh nội soi tai năm lớp, với phép chia theo ảnh nguồn trước tăng cường, tăng cường train-only, ngân sách tinh chỉnh cân bằng, nhiều seed và đo chi phí. Đây là kết luận có điều kiện theo phạm vi tìm kiếm; không được viết “chưa ai nghiên cứu” hay tuyên bố kiến trúc đầu tiên. Forward-citation audit trước đó dùng OpenAlex cho một số bài neo, nhưng không bao quát Google Scholar, Scopus hoặc Web of Science; cần tiếp tục rà soát và cập nhật trước khi nộp.
+
+Do provenance ảnh, split hiện tại và các near-duplicate candidate chưa được giải quyết dứt điểm, tính hợp lệ của so sánh phụ thuộc vào việc hoàn thiện manifest \texttt{source\_id}, kiểm tra quan hệ ảnh gốc--biến thể và khóa split sạch. Sau đó mới chạy ba cấu hình với cùng seed, chọn checkpoint bằng validation, chỉ mở test theo giao thức đã khóa và báo Mean ± SD cùng khoảng tin cậy thích hợp. Nếu chênh lệch không ổn định hoặc không có ý nghĩa, đó vẫn là kết quả cần báo cáo. Đóng góp dự kiến nằm ở bằng chứng thực nghiệm có kiểm soát và khả năng tái lập trong phạm vi dữ liệu này, không phải tuyên bố cải thiện hiệu năng trước khi có số liệu.
+
+\section{Tổng kết chương 2}
+Chương đã chuyển khung phân tích từ khảo sát doanh nghiệp sang bài toán nghiên cứu phù hợp với đề tài, nêu rõ trạng thái dữ liệu và các điểm chưa xác minh, mô tả quy trình thẩm định tài liệu, tổng hợp năm nghiên cứu liên quan và xác định khoảng trống có điều kiện. Ảnh minh chứng công cụ quản lý tài liệu và một số xác nhận metadata/xếp hạng vẫn cần bổ sung. Chương 3 sẽ cụ thể hóa giao thức, kiểm soát rò rỉ giữa các tập, định nghĩa phép đo và kế hoạch so sánh B0/B1/B2.
+
+\end{spacing}
+

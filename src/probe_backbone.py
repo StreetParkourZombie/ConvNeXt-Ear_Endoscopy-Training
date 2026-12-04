@@ -4,13 +4,19 @@ Chạy: python probe_backbone.py
 """
 from __future__ import annotations
 
+import argparse
+
 import torch
 from timm import create_model
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pretrained", action="store_true",
+                    help="inspect ImageNet pretrained weights; default is random initialization")
+    args = ap.parse_args()
     torch.manual_seed(0)
-    model = create_model("convnext_tiny", pretrained=True, num_classes=0)
+    model = create_model("convnext_tiny", pretrained=args.pretrained, num_classes=0)
     model.eval()
     x = torch.randn(2, 3, 224, 224)
     print(f"timm convnext_tiny — feature dim: {model.num_features}")

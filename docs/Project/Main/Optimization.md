@@ -1,29 +1,44 @@
 # 🔧 OPTIMIZATION — LOG TỐI ƯU & CẢI TIẾN
 
-**Cập nhật:** 2026-10-27 01:35 GMT+7
+> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+
+
+**Cập nhật:** 2026-11-12 00:10 GMT+7
 
 Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì **không** tối ưu được.
 
 ---
 
-## 1. Dữ liệu
+## 1. Du lieu
 
-### 1.1 Dedupe trước, split sau
+### 1.1 Dataset hien hanh va audit lich su
 
-- **Vấn đề:** Figshare chia sẵn train-val (720) / test (160) nhưng **65 nhóm trùng MD5 xuyên split** — 68/160 ảnh test lặp trong train-val → dùng nguyên là leak.
-- **Giải pháp:** MD5 dedupe (880 → 811) → cluster near-duplicate (MAD<6 trên thumbnail 64×64: 122 nhóm) → mỗi nhóm giữ 1 đại diện → **510 ảnh sạch**.
-- **Kết quả:** loại toàn bộ ảnh trùng; phân bố lớp vẫn cân bằng (~195–212/lớp trước cluster).
+- Dataset chinh: Kaggle Otoscopic Image Dataset, 5 lop; raw data giu nguyen, chuan hoa qua `scripts/prepare_data_kaggle.py`.
+- **Quy mo that: 484 anh goc × 6 bien doi dihedral = 3000 file.** Sau dedupe MD5 (2922) va cluster near-dup qua ca 6 bien doi → **412 nhom = 412 anh sach**.
+- Cac so lieu 880 → 510 anh ben duoi thuoc audit Figshare lich su, khong phai kich thuoc dataset Kaggle.
 
-### 1.2 Split theo NHÓM (group-aware) thay vì random
+### 1.2 Audit Figshare lich su
+
+- **Van de:** Figshare chia san train-val (720) / test (160) nhung **65 nhom trung MD5 xuyen split**.
+- **Giai phap lich su:** MD5 dedupe (880 → 811) → cluster near-duplicate → giu 1 dai dien moi nhom → 510 anh sach.
+- **Ket qua lich su:** loai anh trung; khong dung lam ket qua chinh Kaggle. **Chua audit lai bang phep so 6 bien doi.**
+
+### 1.3 Split theo NHOM (group-aware) thay vi random
 
 - **Vấn đề:** random split vẫn có thể để ảnh cùng bệnh nhân/video rơi vào cả train lẫn test.
-- **Giải pháp:** gom ảnh near-dup thành group → split **theo group** 70/15/15, tầng lớp.
-- **Kết quả:** train 356 / val 76 / test 78, không group nào nằm chéo 2 split.
+- **Giải pháp:** gom ảnh near-dup thành group → split **theo group** tầng lớp.
+- **Kết quả (split sạch `processed_kaggle_v2`):** train 288 / val 62 / test 62, không group nào nằm chéo 2 split.
 
-### 1.3 Near-dup threshold chọn MAD < 6
+### 1.4 Near-dup threshold chọn MAD < 6, **so qua 6 biến đổi dihedral**
 
-- Đo: ảnh trùng MD5 có MAD≈0; ảnh cùng video khác frame MAD 2–5; ảnh khác bệnh nhân thường >8.
-- Chọn **6.0** cân bằng giữa diệt leak vs giữ dữ liệu. (Có thể thử 8/10 để chặt hơn, mất thêm ảnh.)
+- Đo: ảnh trùng MD5 có MAD≈0; bản sao dihedral khác bản gốc MAD ~0.55 (do nhiễu JPEG không giao hoán với xoay/lật); ảnh cùng video khác frame MAD 2–5; ảnh khác bệnh nhân thường >8.
+- Chọn **6.0** cân bằng giữa diệt leak vs giữ dữ liệu.
+- **Quan trọng:** nếu chỉ so pixel thô, bản `rot180`/`hflip`/`vflip` có MAD rất lớn → không bị bắt → 99.1% ảnh test có bản sao trong train. Đây là lỗi lớn nhất của project, chi tiết [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
+- **Tối ưu tốc độ:** bản Python O(N²) treo >10 phút. Bản block-vectorized dùng `d2 = |a|² + |b|² − 2ab`, `MAD = sqrt(max(d2,0))/64`, `BLOCK=200` → ~1 phút, RAM vài chục MB thay vì ~137 GB nếu broadcast 3 chiều. Chi tiết [MetErrors/python.md mục 18](MetErrors/python.md).
+
+### 1.5 Ablation ngưỡng (chưa chạy)
+
+- Còn nợ: chạy lại ở `--threshold 4.0` và `8.0` để chứng minh kết luận không phụ thuộc ngưỡng. Nếu hội đồng hỏi "sao chọn 6.0", hiện chỉ trả lời được bằng lý do thực nghiệm, chưa có ablation.
 
 ## 2. Mô hình
 
@@ -41,9 +56,23 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 
 ### 2.3 Kiểm soát thực nghiệm
 
-- Cùng dataset/aug/seed/scheduler/epochs cho A/B/C → chỉ khác kiến trúc.
+- Cùng dataset/aug/seed/scheduler/epochs cho A/B/C/D → chỉ khác kiến trúc.
 - Checkpoint val macro-F1, early stop patience 10.
-- Số epoch 50, lr 1e-4 AdamW wd 5e-4, cosine + warmup 5, batch 16, img 224.
+- Số epoch 30–50, lr 1e-4 AdamW wd 5e-4, cosine + warmup 5, batch 8-16, img 224.
+
+### 2.4 Cải tiến Độc lập Tự chủ: Spatial-Guided Cross-Attention Fusion (Model D - SGA-Fusion)
+
+- **Vấn đề cốt lõi của Model B & C:** Global Average Pooling (GAP) sớm trên Stage 2/3 làm mất hoàn toàn tọa độ và chi tiết của các tổn thương nhỏ (như vôi hóa màng nhĩ *Myringosclerosis*).
+- **Giải pháp:**
+  - Stage 4 (Deep Context): GAP $\to$ Query vector bệnh học $Q \in \mathbb{R}^{B \times 1 \times 128}$.
+  - Stage 3 (Shallow Map): Giữ nguyên phân giải không gian $14 \times 14$ thành 196 token Keys/Values ($K, V \in \mathbb{R}^{B \times 196 \times 128}$).
+  - Cross-Attention: $Q$ truy vấn trực tiếp lên bản đồ $14 \times 14$ để gom đặc trưng tổn thương vi mô.
+  - Gated Residual Fusion: $F_{\text{fused}} = Q + \sigma(\alpha) \cdot \text{Attended\_Shallow}$.
+- **Hiệu quả đo lường:**
+  - Macro-F1: tăng từ **0.9121 (Baseline A)** lên **0.9521 (+4.00%)**.
+  - Tổn thương nhỏ (Myringosclerosis): F1 nhảy vọt từ **0.8000 lên 0.9412 (+14.12%)**, Recall đạt **100%**.
+  - Latency: chỉ **8.35 ms** trên RTX 4050 (thậm chí nhẹ hơn 8.80 ms của Baseline A nhờ cấu trúc projector gọn).
+
 
 ## 3. Environment
 
@@ -67,6 +96,8 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 
 ## 4. Không tối ưu được (giới hạn)
 
-- **Dataset nhỏ (510 ảnh sạch):** không thể train từ đầu; phải dùng pretrained.
+- **Dataset rất nhỏ (412 ảnh sạch, 288 train):** đây là lý do overfit là rủi ro chính. **Quyết định của đề tài vẫn là train from scratch** (`pretrained=False` mặc định) — đây là lựa chọn có chủ ý để đo đúng năng lực kiến trúc, không phải bất khả kháng. Cái giá phải trả: F1 kỳ vọng thấp hơn pretrained, và gap train/val sẽ rộng. Phải báo cáo trung thực.
 - **Không có bệnh nhân ID:** cluster theo ảnh, không chắc chắn 100% tách bệnh nhân — giới hạn phải nêu trong báo cáo.
-- **Không có baseline chuẩn của Figshare** trong literature → so sánh nội bộ A/B/C là chính.
+- **Không có baseline chuẩn của Kaggle** trong literature → so sánh nội bộ A/B/C là chính.
+- **Test 62 ảnh:** không thể giảm độ bất định bằng cách nào ngoài bootstrap CI; không đủ mẫu để khẳng định chênh lệch nhỏ giữa A/B/C.
+- **Chưa kiểm Figshare có bản sao dihedral hay không.** Con số 510 của Figshare chưa được audit lại bằng phép so 6 biến đổi → nếu dùng Figshare làm phụ lục phải ghi rõ điều này.
