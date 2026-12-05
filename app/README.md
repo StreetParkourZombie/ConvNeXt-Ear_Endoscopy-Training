@@ -40,6 +40,8 @@ Mở `http://localhost:8501`.
 ## Ghi chú kỹ thuật
 
 - 5 lớp lấy từ `CLASSES` trong `src/common/dataset.py`.
-- Checkpoint fallback `state_dict` → `model` → dict gốc; strip tiền tố `module.`.
+- Checkpoint: `logs/backup/mad_1/d_42_d_42_spatial_attention_test/best.pt` (MAD=1, khớp slide/README).
+- KPI đọc từ `logs/backup/mad_1/d_42_d_42_spatial_attention_test/metrics.json`.
+- Transform inference dùng `src.common.transforms.eval_transforms(224)` (Resize 256 + CenterCrop 224) — khớp notebook đánh giá.
 - Attention: hook `model.cross_attn`, flatten `196` → `14×14`, resize `224×224`, cmap `jet`, alpha `0.5`.
 - Model nạp 1 lần nhờ `@st.cache_resource`; danh sách ảnh và metrics nhờ `@st.cache_data`.

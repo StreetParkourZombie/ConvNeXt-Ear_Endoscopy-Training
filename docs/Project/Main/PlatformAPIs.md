@@ -82,3 +82,10 @@ model.forward_features(x)  # stem → stages → norm_pre, trả [B, 768, 7, 7]
 
 - Kernel `venv-dl` trỏ `.venv` (Python 3.11 + torch) — đã pin sẵn trong mọi notebook.
 - VS Code mở notebook có thể trỏ nhầm sang kernel `Python 3 (ipykernel)` = Python 3.14 hệ thống (thiếu torch) → chọn lại `venv-dl`.
+
+## Cập nhật 2026-12-05
+
+- `src.common.transforms.eval_transforms(224)` là transform chuẩn cho evaluation và app demo: Resize 256 + CenterCrop 224 + normalize ImageNet. Không dùng `T.Resize((224,224))` cho kết quả chính.
+- `sklearn.metrics.f1_score(average="macro", labels=allowed)` + `confusion_matrix(..., labels=allowed)` được dùng trong `scripts/eval_figshare_all_mad_all_models.py`; `allowed` là 4 lớp chung, bỏ AOM.
+- Streamlit: thay `use_container_width=True` bằng `width="stretch"` cho `st.image`, `st.bar_chart`, `st.dataframe` (API mới).
+- Verify app headless: `streamlit.testing.v1.AppTest` + gọi trực tiếp `app.inference_d`. Chrome DevTools không khả dụng trong môi trường này (`DevToolsActivePort` thiếu).

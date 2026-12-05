@@ -44,7 +44,7 @@ Block = tuple[float, float, float, float]
 
 
 def setup(title: str, subtitle: str):
-    fig, ax = plt.subplots(figsize=(13.333333, 7.5), dpi=120)
+    fig, ax = plt.subplots(figsize=(13.333333, 7.5), dpi=96)
     fig.patch.set_facecolor(WHITE)
     ax.set_xlim(0, 16)
     ax.set_ylim(0, 9)
@@ -371,34 +371,35 @@ def draw_d() -> None:
     )
     backbone = vertical_backbone(ax)
     query = block3d(
-        ax, 3.75, 2.0, 2.25, 0.72, "Stage 4 Query\nGAP 768 → 128", color="blue",
+        ax, 3.5, 2.0, 2.15, 0.72, "Stage 4 Query\nGAP 768 → 128", color="blue",
         fontsize=7.6,
     )
     key_value = block3d(
-        ax, 3.75, 5.25, 2.25, 0.72, "Stage 3 Key / Value\n14×14 → 196×128",
+        ax, 3.5, 5.25, 2.15, 0.72, "Stage 3 Key / Value\n14×14 → 196×128",
         color="teal", fontsize=7.3,
     )
     attention = block3d(
-        ax, 6.4, 3.6, 2.0, 0.9, "Cross-Attention\n196 → 128", color="purple"
+        ax, 5.95, 3.6, 1.9, 0.9, "Cross-Attention\n196 → 128", color="purple"
     )
     gate = block3d(
-        ax, 8.8, 3.6, 1.9, 0.9, "Residual Gate\nsigmoid(alpha)", color="green",
+        ax, 8.15, 3.6, 1.8, 0.9, "Residual Gate\nsigmoid(alpha)", color="green",
         fontsize=7.7,
     )
     fused = block3d(
-        ax, 11.1, 3.6, 1.75, 0.9, "Fused Feature\n128", color="green"
+        ax, 10.25, 3.6, 1.6, 0.9, "Fused Feature\n128", color="green"
     )
-    head = chain(
-        ax,
-        13.25,
-        3.72,
-        [
-            ("LayerNorm", 1.25, "purple", 0.72),
-            ("Classifier\n128 → logits", 1.7, "blue", 0.72),
-        ],
-        gap=0.25,
+    layer_norm = block3d(
+        ax, 12.15, 4.85, 1.7, 0.72, "LayerNorm\n128", color="purple",
+        fontsize=7.8,
     )
-    output = block3d(ax, 16.55, 3.8, 0.55, 0.56, "Out", color="green", fontsize=7.0)
+    classifier = block3d(
+        ax, 12.15, 3.55, 1.7, 0.82, "Classifier\n128 → 5 classes", color="blue",
+        fontsize=7.4,
+    )
+    output = block3d(
+        ax, 12.15, 2.3, 1.7, 0.62, "Output\n5 classes", color="green",
+        fontsize=7.6,
+    )
 
     connect(ax, backbone["s4"], query, color=GRAY, dashed=True, lw=1.3)
     connect(ax, backbone["s3"], key_value, color=GRAY, dashed=True, lw=1.3)
@@ -407,8 +408,9 @@ def draw_d() -> None:
     connect(ax, attention, gate)
     connect(ax, query, gate, color=BLUE, rad=0.15)
     connect(ax, gate, fused)
-    connect(ax, fused, head[0])
-    connect(ax, head[-1], output)
+    connect(ax, fused, layer_norm)
+    connect(ax, layer_norm, classifier, from_side="bottom", to_side="top")
+    connect(ax, classifier, output, from_side="bottom", to_side="top")
     legend(ax, 8.7, 6.35)
     save_figure(fig, "architecture_d_sga")
 
@@ -443,47 +445,48 @@ def draw_f() -> None:
     backbone = vertical_backbone(ax, v2=True)
 
     stage2 = block3d(
-        ax, 3.55, 5.55, 2.5, 0.72, "Stage 2 Skip\nGAP 192 → 128", color="teal",
+        ax, 3.35, 5.55, 2.35, 0.72, "Stage 2 Skip\nGAP 192 → 128", color="teal",
         fontsize=7.6,
     )
     semantic = block3d(
-        ax, 3.55, 4.2, 2.5, 0.72, "Stage 4 Semantic\nGAP 768 → 128", color="blue",
+        ax, 3.35, 4.2, 2.35, 0.72, "Stage 4 Semantic\nGAP 768 → 128", color="blue",
         fontsize=7.4,
     )
     query = block3d(
-        ax, 3.55, 2.85, 2.5, 0.72, "Stage 4 Query\nGAP 768 → 128", color="purple",
+        ax, 3.35, 2.85, 2.35, 0.72, "Stage 4 Query\nGAP 768 → 128", color="purple",
         fontsize=7.5,
     )
     key_value = block3d(
-        ax, 3.55, 1.5, 2.5, 0.72, "Stage 3 Key / Value\n14×14 → 196×128",
+        ax, 3.35, 1.5, 2.35, 0.72, "Stage 3 Key / Value\n14×14 → 196×128",
         color="teal", fontsize=7.2,
     )
     attention = block3d(
-        ax, 6.55, 4.2, 2.0, 0.9, "Cross-Attention\n196 → 128", color="purple"
+        ax, 6.0, 4.2, 1.9, 0.9, "Cross-Attention\n196 → 128", color="purple"
     )
     gate = block3d(
-        ax, 8.95, 4.2, 1.75, 0.9, "Residual Gate\nsigmoid(alpha)", color="green",
+        ax, 8.2, 4.2, 1.75, 0.9, "Residual Gate\nsigmoid(alpha)", color="green",
         fontsize=7.4,
     )
     multi_scale = block3d(
-        ax, 8.95, 2.25, 1.75, 0.9, "Multi-Scale\nStage 2 + Stage 4", color="green",
+        ax, 8.2, 2.25, 1.75, 0.9, "Multi-Scale\nStage 2 + Stage 4", color="green",
         fontsize=7.3,
     )
     fusion = block3d(
-        ax, 11.15, 3.25, 1.7, 1.0, "Fusion\nz = u + alpha·m", color="green",
+        ax, 10.35, 3.25, 1.7, 1.0, "Fusion\nz = u + alpha·m", color="green",
         fontsize=7.1,
     )
-    head = chain(
-        ax,
-        13.25,
-        3.43,
-        [
-            ("LayerNorm", 1.1, "purple", 0.72),
-            ("Classifier\n128 → logits", 1.65, "blue", 0.72),
-        ],
-        gap=0.22,
+    layer_norm = block3d(
+        ax, 12.4, 4.85, 1.7, 0.72, "LayerNorm\n128", color="purple",
+        fontsize=7.8,
     )
-    output = block3d(ax, 16.3, 3.5, 0.55, 0.56, "Out", color="green", fontsize=7.0)
+    classifier = block3d(
+        ax, 12.4, 3.55, 1.7, 0.82, "Classifier\n128 → 5 classes", color="blue",
+        fontsize=7.4,
+    )
+    output = block3d(
+        ax, 12.4, 2.3, 1.7, 0.62, "Output\n5 classes", color="green",
+        fontsize=7.6,
+    )
 
     connect(ax, backbone["s2"], stage2, color=GRAY, dashed=True, lw=1.3)
     connect(ax, backbone["s4"], semantic, color=GRAY, dashed=True, lw=1.3)
@@ -497,8 +500,9 @@ def draw_f() -> None:
     connect(ax, semantic, multi_scale, color=BLUE)
     connect(ax, gate, fusion)
     connect(ax, multi_scale, fusion)
-    connect(ax, fusion, head[0])
-    connect(ax, head[-1], output)
+    connect(ax, fusion, layer_norm)
+    connect(ax, layer_norm, classifier, from_side="bottom", to_side="top")
+    connect(ax, classifier, output, from_side="bottom", to_side="top")
     legend(ax, 8.7, 6.35)
     save_figure(fig, "architecture_f_v2_msf")
 
@@ -506,7 +510,7 @@ def draw_f() -> None:
 def save_figure(fig, name: str) -> None:
     png_path = OUT_DIR / f"{name}.png"
     svg_path = OUT_DIR / f"{name}.svg"
-    fig.savefig(png_path, dpi=250, facecolor=WHITE)
+    fig.savefig(png_path, dpi=320, facecolor=WHITE)
     fig.savefig(svg_path, facecolor=WHITE)
     plt.close(fig)
     with Image.open(png_path) as image:

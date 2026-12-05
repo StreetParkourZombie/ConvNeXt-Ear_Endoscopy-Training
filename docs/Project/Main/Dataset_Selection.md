@@ -5,7 +5,7 @@
 
 **Cập nhật:** 2026-11-12
 **Trạng thái:** THAY ĐỔI QUYẾT ĐỊNH — dataset chính đổi từ Figshare Ear Imagery sang Kaggle Otoscopic Image Dataset. **Số liệu quy mô đã sửa lại sau audit dihedral (xem mục 7): Kaggle không còn 2.244 ảnh sạch mà chỉ còn 412.**
-**Tài liệu cũ (Figshare rationale):** [Dataset_Selection_Figshare.md](file:///d:/Master%20Exers/Deep%20Learning/docs/Project/Main/Dataset_Selection_Figshare.md) — giữ làm phụ lục đối chứng.
+Figshare giữ làm bộ **external validation**, không phải nguồn train chính. Ảnh test nằm ở `datasets/Figshare/Testing` (160 ảnh, 4 lớp); kết quả A–F theo MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv`.
 
 ---
 
@@ -80,11 +80,11 @@ Gộp mạnh nhất ở Cerumen (100 → 66) và Normal (100 → 50) do cụm 12
 ## 6. Rủi ro cần nêu trung thực trong báo cáo
 
 1. **Cỡ mẫu nhỏ.** 412 ảnh, test 62 ảnh ≈ 12 ảnh/lớp. Một dự đoán sai = 1.6% macro-F1. **Bắt buộc bootstrap 95% CI**; không báo F1 điểm rời.
-2. **Provenance yếu.** Trang Kaggle không có Authors/paper gốc → không trích dẫn được nguồn gán nhãn. Figshare có paper PLOS ONE 2020 (Viscaino et al.) với ENT specialist validate → dùng Figshare làm phụ lục đối chứng.
+Figshare có paper PLOS ONE 2020 (Viscaino et al.) với ENT specialist validate → dùng làm external validation, không phải tập train chính.
 3. **Dataset là ảnh dẫn xuất, không phải ảnh lâm sàng độc lập.** 484 ảnh gốc nhân 6 bản dihedral. Mọi con số "3000 ảnh" trong tài liệu cũ **phải bỏ**.
 4. **Không cluster theo bệnh nhân.** Không có metadata bệnh nhân → cùng bệnh nhân khác phiên chụp vẫn có thể nằm khác split nếu MAD ≥ 6.0.
 5. **16 cụm kích thước 12** có thể là 2 ảnh gốc bị gộp nhầm — cần soi tay.
-6. **Ngưỡng 6.0 chưa được chứng minh độc lập ngưỡng.** Cần ablation 4.0 / 8.0.
+Cần ablation MAD=4.0/8.0 đã được bổ sung bằng 6 ngưỡng 1..6; dùng `logs/backup/figshare_all_mad_all_models.csv`.
 7. **AOM là lớp mới** không có trong Figshare. Thuộc phổ bệnh tai giữa → chấp nhận, nhưng ghi rõ trong mục "phạm vi".
 
 ## 7. Trả lời nhanh nếu thầy hỏi
@@ -93,7 +93,7 @@ Gộp mạnh nhất ở Cerumen (100 → 66) và Normal (100 → 50) do cụm 12
 
 > **"F1 0.98 có phải overfit hay leak?"** — Là **leak**. Split cũ để 99.1% ảnh test có bản sao dihedral trong train. Đã sửa: split mới 288/62/62, verify 0 cặp leak ở MAD < 6.0 bằng phép kiểm độc lập.
 
-> **"Kaggle không có paper gốc, sao dùng?"** — Dùng làm dataset chính vì 5 lớp + resolution đồng nhất; giữ Figshare (có paper + ENT validate) làm phụ lục so sánh kiến trúc trên tập nhỏ. Kết quả Figshare ở phụ lục, kết quả Kaggle là kết quả chính.
+> **"Kaggle không có paper gốc, sao dùng?"** — Dùng làm dataset chính vì 5 lớp + resolution đồng nhất; Figshare (có paper + ENT validate) dùng làm external validation 160 ảnh / 4 lớp. Kết quả Kaggle vẫn là kết quả chính; Figshare chỉ kiểm chứng tổng quát hoá.
 
 > **"Near-dup xử lý thế nào?"** — MD5 → 2922; MAD trên thumbnail 64×64 **so qua 6 biến đổi dihedral**, lấy MAD nhỏ nhất, union-find → 412 nhóm; split theo nhóm. 0 nhóm xung đột nhãn, 0 cặp leak xuyên split.
 

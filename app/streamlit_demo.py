@@ -142,13 +142,13 @@ else:
         col_img, col_prob, col_attn = st.columns(3)
         with col_img:
             st.write("**Ảnh gốc**")
-            st.image(rgb, use_container_width=True)
+            st.image(rgb, width="stretch")
         with col_prob:
             st.write("**Xác suất**")
-            st.bar_chart(pd.Series(probs, index=CLASSES), use_container_width=True)
+            st.bar_chart(pd.Series(probs, index=CLASSES), width="stretch")
         with col_attn:
             st.write("**Attention map**")
-            st.image(overlay, use_container_width=True)
+            st.image(overlay, width="stretch")
 
         st.caption(
             "Attention map chỉ cho thấy vùng mô hình chú ý; "
@@ -156,4 +156,4 @@ else:
         )
 
         st.write("**Xác suất từng lớp**")
-        st.dataframe(_prob_table(probs), hide_index=True, use_container_width=True)
+        st.dataframe(_prob_table(probs), hide_index=True, width="stretch")

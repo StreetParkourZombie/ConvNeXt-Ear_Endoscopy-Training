@@ -95,3 +95,5 @@ python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggl
 ## Trạng thái data/run hiện tại
 
 Run artifacts xác nhận dataset root `data/processed_kaggle/images`, split 2.100/468/432. Các hướng dẫn cũ trỏ `data/processed_kaggle_v2` với 288/62/62 là thông tin lịch sử, không khớp các run hiện tại. Kiểm tra `config.json` của từng run trước khi tái lập.
+
+Figshare là bộ kiểm chứng ngoài nguồn, 160 ảnh / 4 lớp trong `datasets/Figshare/Testing`. Kết quả A–F theo MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv`; script tương ứng là `scripts/eval_figshare_all_mad_all_models.py`.

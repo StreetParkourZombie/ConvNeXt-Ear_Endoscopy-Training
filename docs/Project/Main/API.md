@@ -150,6 +150,16 @@ Mở `http://localhost:8501`. Chi tiết: [app/README.md](file:///D:/Master%20Ex
 
 - Chế độ **Ảnh mẫu từ tập test** quét `data/processed_kaggle/images/test/<class>`; chế độ **Upload ảnh** nhận JPG/JPEG/PNG.
 - Module `app.inference_d` cung cấp `load_model()`, `predict_with_attention(model, device, image)`, `make_attention_overlay(image, attn)`, `list_sample_images()`, `load_metrics()`.
-- KPI lấy từ `runs/d_42_d_42_spatial_attention_test/metrics.json`. Không train lại, không tải pretrained/network.
+- KPI lấy từ `logs/backup/mad_1/d_42_d_42_spatial_attention_test/metrics.json` (MAD=1, khớp slide/README). Không train lại, không tải pretrained/network.
+- Transform app dùng `src.common.transforms.eval_transforms(224)` (Resize 256 + CenterCrop 224), khớp evaluation. Không dùng `T.Resize((224,224))` như notebook cũ.
+- Chạy nhanh: `app\run_demo.bat` hoặc `.venv\Scripts\python.exe -m streamlit run app\streamlit_demo.py --server.port 8501`.
+- Đã smoke test bằng `AppTest`: không exception, 432 ảnh mẫu, model nạp CUDA, projection 5 lớp + attention 14×14.
+
+## Figshare evaluation scripts (2026-12-05)
+
+- `scripts/eval_figshare_mad1_all.py`: đánh giá A–F tại MAD=1.
+- `scripts/eval_figshare_all_mad_all_models.py`: đánh giá A–F cho MAD=1..6 (checkpoint có sẵn).
+- Output: `logs/backup/figshare_mad1_all_models.csv`, `logs/backup/figshare_all_mad_all_models.csv`, `runs/local_reports/figshare_all_mad_all_models.json`.
+- Cả hai script **không ghi đè** `figshare_bestpt_metrics_mad_1_to_6.csv` cũ; script slide đọc cả CSV mới để điền bảng kết quả.
 - Attention map chỉ thể hiện vùng model chú ý; **không** được diễn giải là vị trí tổn thương đã xác nhận.
 

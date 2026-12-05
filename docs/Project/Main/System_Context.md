@@ -15,7 +15,7 @@
 - **Mô hình gốc:** ConvNeXt-Tiny **from scratch** (`pretrained=False`; timm 1.0.30). `--pretrained` là opt-in, **không** dùng cho kết quả chính.
 - **Cải tiến:** Lấy đặc trưng từ stage 2, 3, 4 → GAP → LayerNorm → chiếu → fusion → classifier 5 lớp.
 - **Câu hỏi nghiên cứu:** Fusion đa tỉ lệ có cải thiện so với đặc trưng tầng cuối không?
-- **Dataset chính:** Kaggle Otoscopic Image Dataset; Figshare chỉ giữ làm lịch sử/phụ lục.
+- **Dataset chính:** Kaggle Otoscopic Image Dataset; Figshare là external validation 160 ảnh / 4 lớp, không dùng train.
 - **Snapshot lịch sử:** mô tả 3.000 file / 484 ảnh gốc / 412 ảnh sau cluster và split 288/62/62. Run hiện tại đã xác minh dùng 2.100/468/432 tại `data/processed_kaggle/images`; không suy diễn snapshot khác nhau là cùng dataset.
 
 ## 2. Workflow
@@ -67,7 +67,7 @@ docs/Project/Main/Report/  (báo cáo)
 | Colab workflow | ✅ notebook clone branch `feature/colab-reproducible` |
 | Run reproducibility | ✅ log/config/checkpoint/metrics theo từng run |
 | Split run hiện tại | ✅ `data/processed_kaggle/images` 2.100/468/432 theo log/config; không áp kết luận audit snapshot khác nếu chưa đối chiếu manifest |
-| Train/evaluate | ✅ Có train artifacts A/B/C/D/E/F; E đã evaluate, F mới train; xem `Metrics.md` và `runs/*/config.json` |
+| Train/evaluate | ✅ Có train artifacts A/B/C/D/E/F; E/F đã evaluate; xem `Metrics.md` và `runs/*/config.json` |
 | Report | ⏳ Viết sau khi có test metrics + bootstrap CI |
 
 ## 6. Rules & conventions
@@ -88,4 +88,4 @@ docs/Project/Main/Report/  (báo cáo)
 
 ## Cập nhật trạng thái
 
-Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A–F có artifacts train trong `runs/`; E đã có test metrics, F chưa evaluate. Inference demo trả dự đoán cấp ảnh; attention map không xác nhận localization tổn thương.
+Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A–F có artifacts train/test trong `logs/backup/mad_1`; external validation Figshare A–F theo MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv`. Inference demo chính là app Streamlit; attention map không xác nhận localization tổn thương.

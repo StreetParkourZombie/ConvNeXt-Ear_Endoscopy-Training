@@ -4,7 +4,7 @@
 
 
 **Cập nhật:** 2026-11-12
-**Trạng thái tại 2026-12-02:** Model A/B/C/D/E/F đã có run artifacts (E/F train xong; E đã evaluate, F chưa evaluate). Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
+**Trạng thái tại 2026-12-05:** Model A/B/C/D/E/F đều đã train và evaluate. Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
 
 ---
 
@@ -153,7 +153,7 @@ Params: 28,035,046 (chỉ tăng ~0.7% tham số so với Baseline, Latency ~8.35
 |---|---|
 | Dataset chỉ 412 ảnh gốc → overfit | Early stop, theo dõi train/val gap, augmentation mạnh (không vflip); báo cáo trung thực + bootstrap CI |
 | Fusion không cải thiện | Chấp nhận được — phân tích nguyên nhân (dữ liệu nhỏ, đặc trưng nông ít giá trị) |
-| Near-dup còn sót (MAD 6–12) | Nâng/giảm ngưỡng, ablation 4.0 / 8.0; ghi chú giới hạn |
+| Near-dup còn sót (MAD 6–12) | Đã chạy ablation MAD=1..6; báo cáo cả internal + Figshare, không chọn ngưỡng theo điểm test |
 | Test chỉ 62 ảnh | 1 dự đoán sai = 1.6% macro-F1; **bắt buộc** bootstrap 95% CI, không báo điểm rời |
 | Kết quả cũ bị leak nhiễm | Không trích dẫn run sinh từ split cũ; archive sang `runs/_archive_leaky_split/` |
 
@@ -161,6 +161,8 @@ Params: 28,035,046 (chỉ tăng ~0.7% tham số so với Baseline, Latency ~8.35
 
 ## Cập nhật triển khai và kết quả (2026-11-14)
 
-Sáu mô hình A/B/C/D/E/F đã có run artifacts. Split được dùng: `data/processed_kaggle/images` — 2.100/468/432 (train/validation/test). Tham số trainable: A 27,823,973; B 28,008,229; C 28,006,952; D 28,035,046; E 27,870,341; F 28,206,727. Model D dùng `stem`, `stage_blocks`, `cross_attn`; Model F dùng thêm `proj_query`, `proj_shallow`, `gate`, `alpha`; cả hai không có thuộc tính `backbone`. F best val macro-F1 `0.9515` ở epoch 27; test chưa evaluate.
+Sáu mô hình A/B/C/D/E/F đã có run artifacts và test metrics. Split được dùng: `data/processed_kaggle/images` — 2.100/468/432 (train/validation/test). Tham số trainable: A 27,823,973; B 28,008,229; C 28,006,952; D 28,035,046; E 27,870,341; F 28,206,727. Model D dùng `stem`, `stage_blocks`, `cross_attn`; Model F dùng thêm `proj_query`, `proj_shallow`, `gate`, `alpha`; cả hai không có thuộc tính `backbone`. F best val macro-F1 `0.9515` ở epoch 27; test macro-F1 `0.9228`.
 
-Notebook demo trích attention từ `model.cross_attn`; bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box. E/F đều from scratch; E đã evaluate test macro-F1 `0.9120`, F mới có artifact train. E/F đều from scratch; E đã evaluate test macro-F1 `0.9120`, F mới có artifact train.
+Slide/Hình: A–D dùng shape trong `scripts/generate_presentation_slides.py`; E/F dùng figure từ `scripts/generate_presentation_architecture_figures.py` trong `docs/Project/Main/Presentation/Slides/figures/`. Kết quả Figshare MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv` và đã được script slide đọc.
+
+Demo inference chính là app Streamlit `app/streamlit_demo.py` (checkpoint MAD=1 của D). Bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box. E/F đều from scratch; E test macro-F1 `0,9120`, F test macro-F1 `0,9228`.
