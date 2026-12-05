@@ -25,7 +25,7 @@ D:\Master Exers\Deep Learning\
 │   └── augmented_10k\            offline augmentation (chưa dùng: USE_AUGMENTED_10K=False)
 ├── datasets\
 │   ├── Kaggle\Otoscopic Image Dataset\ raw dataset chính (3000 file = 484 ảnh gốc × 6 dihedral)
-│   ├── FigShare\                 lịch sử/phụ lục
+│   ├── FigShare\                 external validation (160 test ảnh, 4 lớp)
 │   └── References.md             danh sách dataset tham khảo
 ├── docs\
 │   └── Project\
@@ -59,7 +59,7 @@ D:\Master Exers\Deep Learning\
 > Repo đã public trên GitHub: `StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training`.
 > Chi tiết ignore policy xem [`.gitignore`](../../../../.gitignore) — model checkpoints `*.pt` (100–318MB) không push, metadata JSON/CSV/PNG giữ lại.
 
-> ⚠️ **`data/processed_kaggle` (split cũ) và `data/processed_kaggle_v2` (split sạch) cùng tồn tại.** Mọi lệnh train/evaluate phải trỏ `data/processed_kaggle_v2/images`. Trỏ nhầm về bản cũ sẽ tái tạo đúng lỗi leak 99.1%. Lý do: [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
+> ⚠️ **Hiện tại:** run đã xác minh dùng `data/processed_kaggle/images` (2.100/468/432). `data/processed_kaggle_v2` (288/62/62) là snapshot lịch sử. Không trộn kết quả giữa hai dataset; xem [MetErrors/datasets.md mục 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral).
 
 ## 2. Conventions
 
@@ -90,17 +90,17 @@ D:\Master Exers\Deep Learning\
 - [ ] Tái sinh `notebooks/jupiter/01_preprocessing_and_split.ipynb` từ `generate_jupiter_notebooks.py` (bản trên đĩa còn logic pixel thô)
 - [ ] Chuẩn hóa manifest/provenance giữa snapshot dữ liệu và các run trước khi đổi tên hoặc xóa dữ liệu
 - [ ] Archive run split cũ → `runs/_archive_leaky_split/`
-- [x] Train artifacts A/B/C/D/E/F đã tồn tại; E/F train from scratch, E đã evaluate, F chưa evaluate; đối chiếu `Metrics.md`
+- [x] Train artifacts A/B/C/D/E/F; E/F train from scratch, cả hai đã evaluate; đối chiếu `Metrics.md`
+- [x] Ablation ngưỡng MAD 1..6 + external validation Figshare A–F; xem `figshare_all_mad_all_models.csv`
 - [ ] Bootstrap 95% CI cho test macro-F1
-- [ ] Ablation ngưỡng MAD 4.0 / 8.0
 - [ ] Sửa `logs/05_compare_runs.log` (đang trộn run leak với run sạch)
 - [ ] Thêm cột `dihedral_cluster` vào `splits.csv`
-- [ ] Điền `Metrics.md` từ artifact thật
-- [ ] Confusion matrix, loss curves, report
+- [x] Điền `Metrics.md` từ artifact thật
+- [x] Confusion matrix, loss curves, report
 - [x] Push branch `feature/colab-reproducible` và notebook Colab
 - [ ] Hoàn thiện Explaination 00–0B
 - [ ] Viết báo cáo cuối kỳ
 
 ## Demo inference
 
-Notebook `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` minh họa inference và attention của Model D. Đây là demo phân loại ảnh và trực quan hóa, không phải API dịch vụ hay công cụ localization đã kiểm chứng.
+App Streamlit `app/streamlit_demo.py` là demo inference chính (checkpoint MAD=1 của D). Notebook `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` chỉ là bản lịch sử. Cả hai là phân loại ảnh/trực quan hóa attention, không phải localization đã kiểm chứng.

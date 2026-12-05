@@ -101,3 +101,10 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 - **Không có baseline chuẩn của Kaggle** trong literature → so sánh nội bộ A/B/C là chính.
 - **Test 62 ảnh:** không thể giảm độ bất định bằng cách nào ngoài bootstrap CI; không đủ mẫu để khẳng định chênh lệch nhỏ giữa A/B/C.
 - **Chưa kiểm Figshare có bản sao dihedral hay không.** Con số 510 của Figshare chưa được audit lại bằng phép so 6 biến đổi → nếu dùng Figshare làm phụ lục phải ghi rõ điều này.
+
+## Cập nhật 2026-12-05
+
+- Đã chạy ablation MAD=1..6 cho A–F; internal + Figshare nằm trong `Metrics.md` và `logs/backup/figshare_all_mad_all_models.csv`.
+- Tối ưu ở mức pipeline đã chuyển từ "đề xuất/chưa chạy" sang "đo và lưu artifact": `scripts/eval_figshare_all_mad_all_models.py`, `scripts/generate_presentation_slides.py`, `scripts/generate_presentation_architecture_figures.py`.
+- Figure D/F dùng cột dọc cho tail `LayerNorm → Classifier → Output`; PNG lưu DPI `320`, không cắt khối output.
+- Slide generator đọc CSV Figshare mới; không dùng thủ công các ô `—` cho E/F MAD=6 nữa.

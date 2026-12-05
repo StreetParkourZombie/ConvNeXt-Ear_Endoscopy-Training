@@ -19,19 +19,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.common.dataset import CLASSES  # noqa: E402
+from src.common.transforms import eval_transforms  # noqa: E402
 from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion  # noqa: E402
 
-RUN_DIR = ROOT / "runs" / "d_42_d_42_spatial_attention_test"
+RUN_DIR = ROOT / "logs" / "backup" / "mad_1" / "d_42_d_42_spatial_attention_test"
 CKPT = RUN_DIR / "best.pt"
 METRICS_PATH = RUN_DIR / "metrics.json"
 TEST_DIR = ROOT / "data" / "processed_kaggle" / "images" / "test"
 
-TRANSFORM = T.Compose([
-    T.Resize((224, 224)),
-    T.ToTensor(),
-    T.Normalize(mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225]),
-])
+TRANSFORM = eval_transforms(224)
 
 ATTN_SHAPE = (14, 14)
 _IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}

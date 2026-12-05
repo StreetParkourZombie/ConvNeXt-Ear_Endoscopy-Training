@@ -5,13 +5,14 @@ Chuong 1 Gioi thieu | Chuong 2 Co so ly thuyet | Chuong 3 Phuong phap |
 Chuong 4 Hien thuc ket qua | Chuong 5 Ket luan | Tai lieu tham khao.
 
 So lieu chot: MAD=1 tu logs/backup/mad_1. Figshare chi de kiem chung, khong dung chon nguong.
-Kien truc A/B/C/D ve bang pptx shapes (S22-S25).
+Kien truc A-F: A/B/C/D ve bang pptx shapes (S22-S25), E/F chen figure sinh tu script.
 
 Run:  python scripts/generate_presentation_slides.py
 Out:  docs/Project/Main/Presentation/slides_thuyet_trinh_de_tai6.pptx
 """
 from pathlib import Path
 import csv
+import json
 from decimal import Decimal, ROUND_HALF_UP
 
 from pptx import Presentation
@@ -56,24 +57,28 @@ PAPER_CONVNEXT_T = {
     "setting": "ImageNet-1K, 224x224, train tu dau",
 }
 INTERNAL = {
-    # Nguon: logs/04_evaluate_a.log .. logs/04_evaluate_d.log (test noi bo, 5 lop).
-    # A/B/C/D deu lay tu file JSON/log do notebook 04 chay lai; latency lay tu metrics.json.
-    # logs/05_compare_runs.log giu so cu cua B/C (0,912037 / 0,916667) -> khong dung o day.
-    "a": {"accuracy": 0.904444, "macro_f1": 0.905875, "myringo_f1": 0.909091, "latency": "7.79 ms", "params": "27,82M", "best_epoch": 26},
-    "b": {"accuracy": 0.864444, "macro_f1": 0.868587, "myringo_f1": 0.790419, "latency": "33.73 ms", "params": "28,01M", "best_epoch": 22},
-    "c": {"accuracy": 0.864444, "macro_f1": 0.868393, "myringo_f1": 0.800000, "latency": "37.59 ms", "params": "28,01M", "best_epoch": 21},
-    "d": {"accuracy": 0.942222, "macro_f1": 0.942972, "myringo_f1": 0.896552, "latency": "9.62 ms", "params": "28,04M", "best_epoch": 27},
+    # Nguon: logs/backup/mad_1/figures/clinical_metrics_evaluate_{a..f}.json
+    # (test noi bo 450 anh, 5 lop, cung mot split MAD=1). Latency tu metrics.json.
+    # B/C test_evaluation.json cu chi co 432 anh -> dung clinical JSON 450 anh cho dong bo.
+    "a": {"accuracy": 0.904444, "macro_f1": 0.905875, "myringo_f1": 0.909091, "latency": "7,79 ms", "params": "27,82M", "best_epoch": 26},
+    "b": {"accuracy": 0.864444, "macro_f1": 0.868587, "myringo_f1": 0.790419, "latency": "33,73 ms", "params": "28,01M", "best_epoch": 22},
+    "c": {"accuracy": 0.864444, "macro_f1": 0.868393, "myringo_f1": 0.800000, "latency": "37,59 ms", "params": "28,01M", "best_epoch": 21},
+    "d": {"accuracy": 0.942222, "macro_f1": 0.942972, "myringo_f1": 0.896552, "latency": "10,33 ms", "params": "28,04M", "best_epoch": 27},
+    "e": {"accuracy": 0.911111, "macro_f1": 0.912045, "myringo_f1": 0.908046, "latency": "17,01 ms", "params": "27,87M", "best_epoch": 30},
+    "f": {"accuracy": 0.922222, "macro_f1": 0.922844, "myringo_f1": 0.890173, "latency": "chưa đo", "params": "28,21M", "best_epoch": 27},
 }
 
 # So lieu huan luyen tu logs/03_train_*.log (val macro-F1 tot nhat, khong phai test).
 TRAIN_VAL = {
-    "a": {"best_f1": 0.9353, "epoch": 26, "ep1_f1": 0.2148, "params": 27823973},
-    "b": {"best_f1": 0.9235, "epoch": 22, "ep1_f1": 0.2860, "params": 28008229},
-    "c": {"best_f1": 0.9289, "epoch": 21, "ep1_f1": 0.2211, "params": 28006952},
-    "d": {"best_f1": 0.9666, "epoch": 27, "ep1_f1": None, "params": 28035046},
+    "a": {"best_f1": 0.935272, "epoch": 26, "ep1_f1": 0.2148, "params": 27823973},
+    "b": {"best_f1": 0.923481, "epoch": 22, "ep1_f1": 0.2860, "params": 28008229},
+    "c": {"best_f1": 0.928931, "epoch": 21, "ep1_f1": 0.2211, "params": 28006952},
+    "d": {"best_f1": 0.966616, "epoch": 27, "ep1_f1": None, "params": 28035046},
+    "e": {"best_f1": 0.946661, "epoch": 30, "ep1_f1": None, "params": 27870341},
+    "f": {"best_f1": 0.951511, "epoch": 27, "ep1_f1": None, "params": 28206727},
 }
 
-# Chi so y khoa mo rong A/B/C/D (logs/04_evaluate_a..d.log + logs/figures/clinical_metrics_evaluate_*.json).
+# Chi so y khoa mo rong A-F (logs/backup/mad_1/figures/clinical_metrics_evaluate_*.json).
 CLINICAL = {
     "a": {"accuracy": 0.904444, "macro_f1": 0.905875, "balanced_accuracy": 0.904444,
           "macro_precision": 0.913166, "macro_recall": 0.904444, "macro_specificity": 0.976111,
@@ -87,6 +92,12 @@ CLINICAL = {
     "d": {"accuracy": 0.942222, "macro_f1": 0.942972, "balanced_accuracy": 0.942222,
           "macro_precision": 0.945769, "macro_recall": 0.942222, "macro_specificity": 0.985556,
           "mcc": 0.928351, "kappa": 0.927778, "roc_auc": 0.982438, "pr_auc": 0.939130},
+    "e": {"accuracy": 0.911111, "macro_f1": 0.912045, "balanced_accuracy": 0.911111,
+          "macro_precision": 0.918986, "macro_recall": 0.911111, "macro_specificity": 0.977778,
+          "mcc": 0.890578, "kappa": 0.888889, "roc_auc": 0.989722, "pr_auc": 0.973886},
+    "f": {"accuracy": 0.922222, "macro_f1": 0.922844, "balanced_accuracy": 0.922222,
+          "macro_precision": 0.927275, "macro_recall": 0.922222, "macro_specificity": 0.980556,
+          "mcc": 0.903810, "kappa": 0.902778, "roc_auc": 0.988889, "pr_auc": 0.983922},
 }
 
 # Preattenuation proxy: attention localization co san (runs/localization_eval/localization_metrics.json).
@@ -102,6 +113,8 @@ INTERNAL_F1_4 = {
     "b": 0.8357341362582611,
     "c": 0.8354913075289683,
     "d": 0.9287153059068014,
+    "e": 0.8980504552918346,
+    "f": 0.9143890069468105,
 }
 
 
@@ -115,33 +128,85 @@ page_no = 0
 
 ATTN_DIR = ROOT / "runs" / "localization_eval" / "attention_maps"
 FIGSHARE_METRICS_CSV = ROOT / "logs" / "backup" / "figshare_bestpt_metrics_mad_1_to_6.csv"
+FIGSHARE_ALL_CSV = ROOT / "logs" / "backup" / "figshare_mad1_all_models.csv"
+FIGSHARE_ALL_MAD_CSV = ROOT / "logs" / "backup" / "figshare_all_mad_all_models.csv"
 
 
 def load_figshare_metrics():
     """Đọc kết quả kiểm chứng từ CSV đo bằng checkpoint tốt nhất (Figshare, 4 lớp)."""
-    if not FIGSHARE_METRICS_CSV.is_file():
-        return {}
-    with FIGSHARE_METRICS_CSV.open(encoding="utf-8-sig", newline="") as fh:
-        rows = list(csv.DictReader(fh))
-    return {(int(r["threshold"]), r["model"]): r for r in rows}
+    result = {}
+    if FIGSHARE_METRICS_CSV.is_file():
+        with FIGSHARE_METRICS_CSV.open(encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                result[(int(r["threshold"]), r["model"])] = r
+    if FIGSHARE_ALL_CSV.is_file():
+        with FIGSHARE_ALL_CSV.open(encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                result[(int(r["threshold"]), r["model"])] = r
+    if FIGSHARE_ALL_MAD_CSV.is_file():
+        with FIGSHARE_ALL_MAD_CSV.open(encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                result[(int(r["threshold"]), r["model"])] = r
+    return result
 
 
 FIGSHARE_METRICS = load_figshare_metrics()
+MAD_BACKUP_DIR = ROOT / "logs" / "backup"
+
+
+def load_mad_internal_metrics():
+    """Đọc test nội bộ 5 lớp của A–F cho từng ngưỡng MAD từ logs/backup."""
+    result = {}
+    for thr in range(1, 7):
+        for key in "abcdef":
+            clinical = MAD_BACKUP_DIR / f"mad_{thr}" / "figures" / f"clinical_metrics_evaluate_{key}.json"
+            if clinical.is_file():
+                data = json.loads(clinical.read_text(encoding="utf-8"))
+                metrics = data.get("metrics", {})
+                per_class = metrics.get("per_class_f1") or []
+                result[(thr, key)] = {
+                    "accuracy": metrics.get("accuracy"),
+                    "macro_f1": metrics.get("macro_f1"),
+                    "myringo_f1": per_class[3] if len(per_class) > 3 else None,
+                    "n": data.get("n_samples"),
+                }
+                continue
+            # mad_6 không có figures/: dùng test_evaluation.json của run.
+            runs = [p for p in (MAD_BACKUP_DIR / f"mad_{thr}").glob(f"{key}_*") if p.is_dir()]
+            eval_path = runs[0] / "test_evaluation.json" if runs else None
+            if eval_path and eval_path.is_file():
+                data = json.loads(eval_path.read_text(encoding="utf-8"))
+                per_class = data.get("per_class_f1") or []
+                if isinstance(per_class, dict):
+                    myringo = per_class.get("Myringosclerosis")
+                else:
+                    myringo = per_class[3] if len(per_class) > 3 else None
+                matrix = data.get("confusion_matrix") or []
+                result[(thr, key)] = {
+                    "accuracy": data.get("accuracy"),
+                    "macro_f1": data.get("macro_f1"),
+                    "myringo_f1": myringo,
+                    "n": sum(sum(row) for row in matrix) if matrix else None,
+                }
+    return result
+
+
+MAD_INTERNAL = load_mad_internal_metrics()
 
 
 def fmt_pct(x):
     pct = Decimal(str(float(x) * 100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return f"{pct}%"
+    return f"{pct}%".replace(".", ",")
 
 
 def fmt_f1(x):
     val = Decimal(str(float(x))).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
-    return f"{val}"
+    return f"{val}".replace(".", ",")
 
 
 def fmt_f4(x):
     val = Decimal(str(float(x))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-    return f"{val}"
+    return f"{val}".replace(".", ",")
 
 
 # ---------------- Helpers ----------------
@@ -445,7 +510,7 @@ s = add_slide(); add_header(s, "1.2 Mục tiêu và nội dung đề tài")
 add_two_col(s,
     [(0, "Nội dung nghiên cứu"),
      (1, "Tiền xử lý: dedupe, MAD clustering chống leak"),
-     (1, "Thiết kế & cải tiến mô hình: 3 biến thể Fusion (B/C/D)"),
+     (1, "Thiết kế & cải tiến mô hình: 5 biến thể (B/C/D fusion + E/F backbone V2)"),
      (1, "Hậu xử lý / đánh giá: vùng chú ý, độ trùng mask, ảnh khác nguồn"),
      (1, "Demo dự đoán + bản đồ chú ý")],
     [(0, "Mục tiêu nghiên cứu"),
@@ -464,7 +529,7 @@ add_bullets(s, [
     (1, "1 dataset nội bộ: Kaggle Otoscopic (5 lớp, 3000 file từ ~484 ảnh gốc, mỗi ảnh có 6 bản xoay/lật)"),
     (1, "Thêm 1 bộ ảnh khác nguồn: Figshare (4 lớp — không có AOM, 160 ảnh test)"),
     (0, "Phạm vi kỹ thuật"),
-    (1, "So sánh 4 mô hình nội bộ A/B/C/D; có slide đối chiếu riêng với mô hình ConvNeXt-T trong bài báo gốc"),
+    (1, "So sánh 6 mô hình nội bộ A–F; có slide đối chiếu riêng với mô hình ConvNeXt-T trong bài báo gốc"),
     (1, "Image-level classification — KHÔNG phải phát hiện (detection) hay phân vùng (segmentation)"),
     (0, "Ngoài phạm vi"),
     (1, "Không phân tích yếu tố lâm sàng, di truyền, phác đồ điều trị"),
@@ -478,15 +543,15 @@ add_table(s, [
     ["Chương", "Nội dung", "Slides"],
     ["1. Giới thiệu", "Động cơ, mục tiêu, giới hạn, cấu trúc", "S1–S5"],
     ["2. Cơ sở lý thuyết", "ConvNeXt, depthwise/pointwise, khối ConvNeXt, nhiều tỉ lệ, metric, leakage", "S6–S12"],
-    ["3. Phương pháp", "Yêu cầu, pipeline 5 bước, tiền xử lý, chia tập, tăng dữ liệu, train/đánh giá, A/B/C/D, đối chiếu bài báo", "S14–S26"],
-    ["4. Hiện thực kết quả", "Hệ thống, kết quả nội bộ, metric lâm sàng, ảnh khác nguồn, định vị", "S28–S34"],
-    ["5. Kết luận", "Kết quả đạt được, ưu nhược, hướng mở rộng", "S36–S38"],
-    ["Tài liệu tham khảo + Q&A", "", "S39–S40"],
+    ["3. Phương pháp", "Yêu cầu, pipeline 5 bước, tiền xử lý, chia tập, tăng dữ liệu, train/đánh giá, A–F, đối chiếu bài báo", "S14–S28"],
+    ["4. Hiện thực kết quả", "Hệ thống, kết quả nội bộ, metric lâm sàng, ảnh khác nguồn, định vị", "S30–S38"],
+    ["5. Kết luận", "Kết quả đạt được, ưu nhược, hướng mở rộng", "S40–S42"],
+    ["Tài liệu tham khảo + Q&A", "", "S43–S44"],
 ], y=1.5, fs=14, col_w=[3, 7.5, 1.7], hl_last=False)
 add_page_number(s)
 
 # =============================================================================
-# CHƯƠNG 2 — CƠ SỞ LÝ THUYẾT  (chỉ nền tảng, KHÔNG nói mô hình A/B/C/D)
+# CHƯƠNG 2 — CƠ SỞ LÝ THUYẾT  (chỉ nền tảng, KHÔNG nói mô hình A–F)
 # =============================================================================
 section_divider("CHƯƠNG 2", "Cơ sở lý thuyết")
 
@@ -613,7 +678,7 @@ add_card(s, "Cách đề tài gom nhóm (MAD) và chọn ngưỡng → xem chi t
 add_page_number(s)
 
 # =============================================================================
-# CHƯƠNG 3 — PHƯƠNG PHÁP  (làm cụ thể: tiền xử lý, tăng dữ liệu, split, A/B/C/D)
+# CHƯƠNG 3 — PHƯƠNG PHÁP  (làm cụ thể: tiền xử lý, tăng dữ liệu, split, A–F)
 # =============================================================================
 section_divider("CHƯƠNG 3", "Phương pháp")
 
@@ -740,10 +805,10 @@ add_table(s, [
     ["Giảm tốc độ học", "warmup 5, cosine", "Vào học ổn định rồi học chậm dần."],
     ["Dừng sớm", "patience 10", "10 lượt không tốt hơn thì dừng."],
     ["Chọn mô hình", "macro-F1 cao nhất trên val", "Chọn theo F1, không theo accuracy."],
-    ["So sánh", "A, B, C, D", "Cùng seed, cùng cách chia tập."],
-    ["Epoch tốt nhất", "A 26 · B 22 · C 21 · D 27", "Lấy checkpoint F1 cao nhất trên val (log 03)."],
+    ["So sánh", "A–F", "Cùng seed, cùng cách chia tập."],
+    ["Epoch tốt nhất", "A 26 · B 22 · C 21 · D 27 · E 30 · F 27", "Lấy checkpoint F1 cao nhất trên val (log 03)."],
 ], y=1.35, h=4.7, fs=11, col_w=[2.8, 3.6, 5.8])
-add_card(s, "Val macro-F1 tốt nhất (log 03): A 0,9353 · B 0,9235 · C 0,9289 · D 0,9666. Cấu hình lưu trong config.json của mad_1.",
+add_card(s, "Val macro-F1 tốt nhất (log 03): A 0,9353 · B 0,9235 · C 0,9289 · D 0,9666 · E 0,9467 · F 0,9515. Cấu hình lưu trong config.json của mad_1.",
          0.7, 6.25, 11.9, 0.7, bg=LIGHT, fg=NAVY_DARK, size=11.5, bold=False)
 add_page_number(s)
 
@@ -793,9 +858,9 @@ abox(s, 11.6, 2.75, 1.6, 0.45, [("5 lớp bệnh lý", 11, True, WHITE)], NAVY_D
 connect(s, 12.4, 2.30, 12.4, 2.73)
 note(s, 0.45, 3.5, 12.3, "Diễn giải: A chỉ lấy tầng cuối (stage 4) → GAP (gộp toàn bản đồ thành 1 vector 768 chiều) → bộ phân lớp. Thông tin vị trí bị mất ở bước gộp.", size=14)
 add_bullets(s, [
-    (0, "Vai trò: mốc so sánh — mọi cải tiến B/C/D đối chiếu lại đây"),
+    (0, "Vai trò: mốc so sánh — mọi cải tiến B–F đối chiếu lại đây"),
     (0, f"27,82 triệu tham số | Test nội bộ: {fmt_pct(INTERNAL['a']['accuracy'])} · macro-F1 {fmt_f1(INTERNAL['a']['macro_f1'])}"),
-], top=4.5, size=16)
+], top=4.5, size=16, height=1.2)
 add_page_number(s)
 
 # S23 — 3.3 Mô hình B (diagram) — README-style branches
@@ -883,6 +948,34 @@ note(s, 0.5, 6.5, 11.7, "Diễn giải: giữ nguyên stem + 4 stage của ConvN
 note(s, 0.5, 6.95, 11.7, f"Test nội bộ: {fmt_pct(INTERNAL['d']['accuracy'])} · macro-F1 {fmt_f1(INTERNAL['d']['macro_f1'])} · Myringo F1 {fmt_f1(INTERNAL['d']['myringo_f1'])} · {INTERNAL['d']['latency']}", size=12, color=NAVY_DARK, bold=True)
 add_page_number(s)
 
+# S25b — 3.3 Mô hình E (diagram)
+s = add_slide(); add_header(s, "3.3 Mô hình E — ConvNeXt-V2 Baseline")
+add_image(s, ROOT / "docs" / "Project" / "Main" / "Presentation" / "Slides" / "figures" / "architecture_e_v2_baseline.png", 0.5, 1.3, h=4.3)
+note(s, 8.2, 1.25, 4.6, "Backbone V2 thay LayerScale bằng GRN; giữ nguyên stem + 4 stage, head GAP → Dropout → Linear.", size=12.5, bold=True, color=NAVY_DARK)
+add_bullets(s, [
+    (0, "27,87M tham số · train from scratch (pretrained bị chặn)"),
+    (0, f"Test nội bộ: {fmt_pct(INTERNAL['e']['accuracy'])} · macro-F1 {fmt_f1(INTERNAL['e']['macro_f1'])}"),
+    (0, f"Myringo F1 {fmt_f1(INTERNAL['e']['myringo_f1'])} · latency {INTERNAL['e']['latency']}/ảnh"),
+    (0, f"ROC-AUC {fmt_f1(CLINICAL['e']['roc_auc'])} · PR-AUC {fmt_f1(CLINICAL['e']['pr_auc'])}"),
+    (1, "Mục đích: kiểm tra backbone V2 có tốt hơn V1 trên cùng split hay không"),
+], left=8.2, top=2.35, width=4.6, height=3.6, size=12.5)
+note(s, 0.5, 6.0, 12.3, "Nguồn: src/models/convnextv2_baseline.py · logs/backup/mad_1/figures/clinical_metrics_evaluate_e.json.", size=9.5)
+add_page_number(s)
+
+# S25c — 3.3 Mô hình F (diagram)
+s = add_slide(); add_header(s, "3.3 Mô hình F — ConvNeXt-V2 Multi-Scale Spatial Fusion", accent=GREEN)
+add_image(s, ROOT / "docs" / "Project" / "Main" / "Presentation" / "Slides" / "figures" / "architecture_f_v2_msf.png", 0.5, 1.3, h=4.3)
+note(s, 8.2, 1.25, 4.6, "V2 + skip Stage 2 + cross-attention (Q Stage 4, K/V Stage 3) + fusion z = u + α·(f2 + f4).", size=12.5, bold=True, color=NAVY_DARK)
+add_bullets(s, [
+    (0, "28,21M tham số · train from scratch"),
+    (0, f"Test nội bộ: {fmt_pct(INTERNAL['f']['accuracy'])} · macro-F1 {fmt_f1(INTERNAL['f']['macro_f1'])}"),
+    (0, f"Myringo F1 {fmt_f1(INTERNAL['f']['myringo_f1'])} · PR-AUC {fmt_f1(CLINICAL['f']['pr_auc'])} (cao nhất A–F)"),
+    (1, "So với D: thêm nhánh Stage 2 và hệ số α; chưa đo latency"),
+    (1, "F thấp hơn D về macro-F1 nhưng cao hơn A/B/C/E"),
+], left=8.2, top=2.35, width=4.6, height=3.6, size=12.5)
+note(s, 0.5, 6.0, 12.3, "Nguồn: src/models/convnextv2_msf.py · logs/backup/mad_1/figures/clinical_metrics_evaluate_f.json.", size=9.5)
+add_page_number(s)
+
 # S26 — 3.4 Đối chiếu với mô hình trong bài báo gốc
 s = add_slide(); add_header(s, "3.4 Đối chiếu với mô hình trong bài báo gốc", accent=PURPLE)
 note(s, 0.5, 1.15, 12.3,
@@ -898,22 +991,22 @@ add_table(s, [
      "Ảnh tai: 5 lớp; cùng split với B/C/D"],
     ["D — SGA-Fusion (đề tài)", "Cải tiến từ A",
      "Giữ backbone; thay head bằng cross-attention Q(S4) → K,V(S3) + gate",
-     "Ảnh tai: 5 lớp; macro-F1 cao nhất trong A/B/C/D"],
+     "Ảnh tai: 5 lớp; macro-F1 cao nhất trong A–F"],
 ], y=1.65, fs=12, col_w=[3.1, 2.7, 3.7, 3.6])
 add_pill(s, 10.15, 1.12, 2.7, "Khác task, khác dataset", PURPLE)
 add_bullets(s, [
     (0, "Không so trực tiếp 82,1% (ImageNet) với macro-F1 (ảnh tai) — bài báo gốc không có bộ ảnh tai này."),
     (0, "Cách nói đúng: dựng lại ConvNeXt-T như bài báo, rồi giữ nguyên backbone và sửa phần đầu ra."),
     (0, "Không đổi stem, không đổi khối conv, không đổi 4 stage bên trong — thay đổi nằm ở head/fusion."),
-    (0, "Bài báo gốc dùng ImageNet-1K; đề tài train từ đầu trên Kaggle ảnh nội soi tai, cùng split A/B/C/D."),
-], top=5.05, size=13)
+    (0, "Bài báo gốc dùng ImageNet-1K; đề tài train từ đầu trên Kaggle ảnh nội soi tai, cùng split A–F."),
+], top=5.05, size=13, height=1.3)
 note(s, 0.55, 6.55, 12.2,
      "Nguồn: Liu2022_ConvNet_2020s_CVPR.pdf, tr. 6–7 (Table 1); docs/Project/Main/Architecture.md mục 4.4; src/models/attention_fusion.py.",
      size=10)
 add_page_number(s)
 
 # =============================================================================
-# CHƯƠNG 4 — HIỆN THỰC KẾT QUẢ (S28–S34)
+# CHƯƠNG 4 — HIỆN THỰC KẾT QUẢ (S28–S35)
 # =============================================================================
 section_divider("CHƯƠNG 4", "Hiện thực & kết quả")
 
@@ -930,101 +1023,142 @@ add_table(s, [
 ], y=1.5, fs=13, col_w=[3, 9.2])
 add_page_number(s)
 
-# S28 — 4.2 (1) So sánh A/B/C/D nội bộ
-s = add_slide(); add_header(s, "4.2 Kết quả (1) — So sánh A/B/C/D trên test nội bộ", accent=TEAL)
+# S28 — 4.2 (1) So sánh A–F nội bộ
+s = add_slide(); add_header(s, "4.2 Kết quả (1) — So sánh A–F trên test nội bộ", accent=TEAL)
 add_table(s, [
     ["Model", "Params", "Val F1 (best)", "Accuracy", "Macro-F1", "Myringo F1", "Latency"],
     ["A Baseline", INTERNAL['a']['params'], fmt_f4(TRAIN_VAL['a']['best_f1']), fmt_pct(INTERNAL['a']['accuracy']), fmt_f1(INTERNAL['a']['macro_f1']), fmt_f1(INTERNAL['a']['myringo_f1']), INTERNAL['a']['latency']],
     ["B Concat", INTERNAL['b']['params'], fmt_f4(TRAIN_VAL['b']['best_f1']), fmt_pct(INTERNAL['b']['accuracy']), fmt_f1(INTERNAL['b']['macro_f1']), fmt_f1(INTERNAL['b']['myringo_f1']), INTERNAL['b']['latency']],
     ["C Weighted", INTERNAL['c']['params'], fmt_f4(TRAIN_VAL['c']['best_f1']), fmt_pct(INTERNAL['c']['accuracy']), fmt_f1(INTERNAL['c']['macro_f1']), fmt_f1(INTERNAL['c']['myringo_f1']), INTERNAL['c']['latency']],
     ["D SGA (ours)", INTERNAL['d']['params'], fmt_f4(TRAIN_VAL['d']['best_f1']), fmt_pct(INTERNAL['d']['accuracy']), fmt_f1(INTERNAL['d']['macro_f1']), fmt_f1(INTERNAL['d']['myringo_f1']), INTERNAL['d']['latency']],
-], y=1.45, fs=11.5, col_w=[2.2, 1.4, 1.8, 1.7, 1.6, 1.7, 1.6], hl_last=True)
-add_kpi(s, 0.55, 4.05, 3.9, 0.85, fmt_pct(INTERNAL['d']['accuracy']), "D — đúng cao nhất", GREEN)
-add_kpi(s, 4.6, 4.05, 3.9, 0.85, fmt_f1(INTERNAL['d']['macro_f1']), "D — macro-F1 cao nhất", TEAL)
-add_kpi(s, 8.65, 4.05, 4.1, 0.85, INTERNAL['d']['latency'], "D — thời gian dự đoán/ảnh", PURPLE)
+    ["E V2 Baseline", INTERNAL['e']['params'], fmt_f4(TRAIN_VAL['e']['best_f1']), fmt_pct(INTERNAL['e']['accuracy']), fmt_f1(INTERNAL['e']['macro_f1']), fmt_f1(INTERNAL['e']['myringo_f1']), INTERNAL['e']['latency']],
+    ["F V2 MSF", INTERNAL['f']['params'], fmt_f4(TRAIN_VAL['f']['best_f1']), fmt_pct(INTERNAL['f']['accuracy']), fmt_f1(INTERNAL['f']['macro_f1']), fmt_f1(INTERNAL['f']['myringo_f1']), INTERNAL['f']['latency']],
+], y=1.45, h=2.95, fs=10.5, col_w=[2.3, 1.35, 1.65, 1.55, 1.5, 1.55, 1.5], hl_rows={4})
+add_kpi(s, 0.55, 4.62, 3.9, 0.8, fmt_pct(INTERNAL['d']['accuracy']), "D — đúng cao nhất", GREEN)
+add_kpi(s, 4.6, 4.62, 3.9, 0.8, fmt_f1(INTERNAL['d']['macro_f1']), "D — macro-F1 cao nhất", TEAL)
+add_kpi(s, 8.65, 4.62, 4.1, 0.8, fmt_f1(INTERNAL['f']['macro_f1']), "F — macro-F1 cao thứ hai", PURPLE)
 add_bullets(s, [
-    (0, "Cùng seed 42, cùng split theo cụm, cùng cách đo → so sánh công bằng"),
-    (0, "D cao nhất: accuracy 94,22% · macro-F1 0,943 · 9,62 ms/ảnh"),
-    (0, "Val F1 lấy từ log 03 (A–C) và run.log của D; test lấy từ log 04/05"),
+    (0, "Cùng seed 42, cùng split MAD=1, cùng cách đo → so sánh công bằng"),
+    (0, "D cao nhất: accuracy 94,22% · macro-F1 0,943 · 10,33 ms/ảnh"),
+    (0, "F đứng thứ hai (0,923) nhưng PR-AUC 0,984 — cao nhất A–F"),
     (1, "Myringo F1 = F1 riêng của Myringosclerosis — lớp khó nhất"),
-    (1, "Bảng này dùng 5 lớp; slide (2) bỏ AOM nên F1 khác."),
-], top=5.02, size=13)
-note(s, 0.55, 6.6, 12.2, "Nguồn: logs/01–05 + logs/figures/clinical_metrics_evaluate_*.json. Test 450 ảnh / 5 lớp. Macro-F1 = trung bình 5 lớp (có AOM); slide (2) dùng 4 lớp.", size=10)
+    (1, "Bảng dùng 5 lớp; slide (2) bỏ AOM nên F1 khác. F chưa đo latency."),
+], top=5.55, size=12, height=1.1)
+note(s, 0.55, 6.78, 12.2, "Nguồn: logs/backup/mad_1/figures/clinical_metrics_evaluate_{a..f}.json (test 450 ảnh / 5 lớp) + best_meta.json. Val F1 = macro-F1 tốt nhất trên val. Slide (2) dùng 4 lớp.", size=9)
 add_page_number(s)
 
-# S29 — 4.2 (1b) Bộ metric lâm sàng A/B/C/D (chỉ bảng)
-s = add_slide(); add_header(s, "4.2 Kết quả (1b) — Bộ metric lâm sàng A/B/C/D", accent=TEAL)
-add_pill(s, 10.05, 1.08, 2.7, "Đã chạy · log 04", GREEN)
+# S29 — 4.2 (1b) Bộ metric lâm sàng A–F (chỉ bảng)
+s = add_slide(); add_header(s, "4.2 Kết quả (1b) — Bộ metric lâm sàng A–F", accent=TEAL)
+add_pill(s, 9.95, 1.08, 2.8, "Đã chạy · MAD = 1", GREEN)
 _clin_keys = ["accuracy", "macro_f1", "balanced_accuracy", "macro_precision", "macro_recall",
               "macro_specificity", "mcc", "kappa", "roc_auc", "pr_auc"]
 _clin_labels = ["Accuracy", "Macro-F1", "Balanced acc", "Macro precision", "Macro recall",
                 "Macro specificity", "MCC", "Cohen kappa", "ROC-AUC (macro)", "PR-AUC (macro)"]
-_clin_rows = [["Chỉ số", "A", "B", "C", "D"]]
+_clin_models = [("a", "A"), ("b", "B"), ("c", "C"), ("d", "D"), ("e", "E"), ("f", "F")]
+_clin_rows = [["Chỉ số"] + [_label for _, _label in _clin_models]]
 for _label, _key in zip(_clin_labels, _clin_keys):
-    _val = fmt_pct(CLINICAL["a"][_key]) if _key == "accuracy" else fmt_f1(CLINICAL["a"][_key])
-    _clin_rows.append([_label, _val, fmt_f1(CLINICAL["b"][_key]), fmt_f1(CLINICAL["c"][_key]), fmt_f1(CLINICAL["d"][_key])])
-_clin_rows[1] = ["Accuracy", fmt_pct(CLINICAL["a"]["accuracy"]), fmt_pct(CLINICAL["b"]["accuracy"]),
-                 fmt_pct(CLINICAL["c"]["accuracy"]), fmt_pct(CLINICAL["d"]["accuracy"])]
-add_table(s, _clin_rows, y=1.45, h=5.0, fs=12, col_w=[3.8, 2.1, 2.1, 2.1, 2.1], hl_col=4)
-note(s, 0.55, 6.55, 6.7, "Nguồn: logs/04_evaluate_a..d.log · logs/figures/clinical_metrics_evaluate_*.json", size=9)
-note(s, 7.4, 6.55, 5.35, "Cột D = mô hình đề xuất.", size=9)
+    _row = [_label]
+    for _key_model, _ in _clin_models:
+        _row.append(fmt_pct(CLINICAL[_key_model][_key]) if _key == "accuracy" else fmt_f1(CLINICAL[_key_model][_key]))
+    _clin_rows.append(_row)
+add_table(s, _clin_rows, y=1.45, h=4.8, fs=10.5, col_w=[3.2, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5], hl_col=4)
+note(s, 0.55, 6.45, 12.2, "Nguồn: logs/backup/mad_1/figures/clinical_metrics_evaluate_{a..f}.json — test nội bộ 450 ảnh / 5 lớp. Cột D = mô hình đề xuất; E/F là backbone V2 train from scratch.", size=9)
 add_page_number(s)
 
-# S30 — 4.2 (1c) Hình ảnh đánh giá (chỉ hình, không bảng)
-s = add_slide(); add_header(s, "4.2 Kết quả (1c) — Ma trận nhầm & đường ROC", accent=PURPLE)
-note(s, 0.55, 1.08, 12.2, "Trực quan hoá dari model D (mô hình đề xuất). Ảnh A/B/C cùng loại cũng có trong logs/figures.",
+# S30 — 4.2 (1c) Hình ảnh đánh giá D (chỉ hình, không bảng)
+s = add_slide(); add_header(s, "4.2 Kết quả (1c) — Ma trận nhầm & đường cong của D", accent=PURPLE)
+note(s, 0.55, 1.08, 12.2, "Trực quan hoá model D (mô hình đề xuất, MAD = 1). Bộ ảnh A–F cùng loại nằm trong logs/backup/mad_1/figures.",
      size=12, bold=True, color=NAVY_DARK)
-add_image(s, ROOT / "logs" / "figures" / "confusion_matrix_normalized_evaluate_d.png", 2.1, 1.55, h=2.3)
-add_image(s, ROOT / "logs" / "figures" / "roc_curve_evaluate_d.png", 8.43, 1.55, h=2.3)
-add_image(s, ROOT / "logs" / "figures" / "precision_recall_curve_evaluate_d.png", 2.3, 4.2, h=2.0)
-add_image(s, ROOT / "logs" / "figures" / "per_class_metrics_evaluate_d.png", 7.75, 4.2, h=2.0)
+add_image(s, MAD_BACKUP_DIR / "mad_1" / "figures" / "confusion_matrix_normalized_evaluate_d.png", 2.1, 1.55, h=2.3)
+add_image(s, MAD_BACKUP_DIR / "mad_1" / "figures" / "roc_curve_evaluate_d.png", 8.43, 1.55, h=2.3)
+add_image(s, MAD_BACKUP_DIR / "mad_1" / "figures" / "precision_recall_curve_evaluate_d.png", 2.3, 4.2, h=2.0)
+add_image(s, MAD_BACKUP_DIR / "mad_1" / "figures" / "per_class_metrics_evaluate_d.png", 7.75, 4.2, h=2.0)
 note(s, 1.4, 3.95, 4.2, "Ma trận nhầm (đã chuẩn hoá)", size=10, align=PP_ALIGN.CENTER)
 note(s, 7.7, 3.95, 4.2, "Đường ROC một-vs-rest", size=10, align=PP_ALIGN.CENTER)
 note(s, 1.4, 6.3, 4.2, "Đường Precision–Recall", size=10, align=PP_ALIGN.CENTER)
 note(s, 7.7, 6.3, 4.2, "F1 / Precision / Recall / Specificity từng lớp", size=10, align=PP_ALIGN.CENTER)
 add_page_number(s)
 
+# S30b — 4.2 (1d) Ma trận nhầm A–F
+s = add_slide(); add_header(s, "4.2 Kết quả (1d) — Ma trận nhầm của A–F", accent=PURPLE)
+note(s, 0.55, 1.05, 12.2, "Cùng test nội bộ 450 ảnh / 5 lớp, MAD = 1. Hàng trên A–C, hàng dưới D–F.",
+     size=11, bold=True, color=NAVY_DARK)
+_cm_models = [("a", "A Baseline"), ("b", "B Concat"), ("c", "C Weighted"),
+              ("d", "D SGA"), ("e", "E V2 Baseline"), ("f", "F V2 MSF")]
+for _i, (_key, _label) in enumerate(_cm_models):
+    _x = 0.85 + (_i % 3) * 4.05
+    _y = 1.55 + (_i // 3) * 2.75
+    add_image(s, MAD_BACKUP_DIR / "mad_1" / "figures" / f"confusion_matrix_normalized_evaluate_{_key}.png", _x, _y, h=2.15)
+    note(s, _x - 0.29, _y + 2.2, 3.2, _label, size=10.5, bold=True, align=PP_ALIGN.CENTER, color=NAVY_DARK)
+add_page_number(s)
+
 # S31 — 4.2 (2) Kiểm chứng Figshare
 s = add_slide(); add_header(s, "4.2 Kết quả (2) — Kiểm chứng trên bộ ảnh khác (Figshare)", accent=AMBER)
-_model_cols = [("a", "A Baseline"), ("b", "B Concat"), ("c", "C Weighted"), ("d", "D SGA")]
+_model_cols = [("a", "A Baseline"), ("b", "B Concat"), ("c", "C Weighted"), ("d", "D SGA"),
+               ("e", "E V2 Baseline"), ("f", "F V2 MSF")]
 _ext_rows = [["Model", "Macro-F1 nội bộ (4 lớp)", "Macro-F1 Figshare", "Giảm"]]
 for _key, _label in _model_cols:
     _in = INTERNAL_F1_4[_key]
     _out = float(FIGSHARE_METRICS[(MAD_THRESHOLD, _key)]['macro_f1'])
     _drop = (_in - _out) * 100
-    _ext_rows.append([_label, fmt_f1(_in), fmt_f1(_out), f"{_drop:.2f} điểm"])
-add_table(s, _ext_rows, y=1.45, fs=13, col_w=[3, 4.0, 3.6, 2.6], hl_rows={4})
-add_kpi(s, 0.55, 3.95, 3.9, 0.85, fmt_f1(INTERNAL_F1_4['d']), "D — nội bộ, 4 lớp", TEAL)
-add_kpi(s, 4.6, 3.95, 3.9, 0.85, fmt_f1(float(FIGSHARE_METRICS[(MAD_THRESHOLD, 'd')]['macro_f1'])), "D — Figshare, 4 lớp", GREEN)
-add_kpi(s, 8.65, 3.95, 4.1, 0.85, f"{(INTERNAL_F1_4['d'] - float(FIGSHARE_METRICS[(MAD_THRESHOLD, 'd')]['macro_f1'])) * 100:.2f} điểm", "D — mức giảm", AMBER)
+    _ext_rows.append([_label, fmt_f1(_in), fmt_f1(_out), f"{_drop:.2f} điểm".replace(".", ",")])
+add_table(s, _ext_rows, y=1.45, fs=11, col_w=[3, 4.0, 3.6, 2.6], hl_rows={4})
+add_kpi(s, 0.55, 5.05, 3.9, 0.8, fmt_f1(INTERNAL_F1_4['d']), "D — nội bộ, 4 lớp", TEAL)
+add_kpi(s, 4.6, 5.05, 3.9, 0.8, fmt_f1(float(FIGSHARE_METRICS[(MAD_THRESHOLD, 'd')]['macro_f1'])), "D — Figshare, 4 lớp", GREEN)
+add_kpi(s, 8.65, 5.05, 4.1, 0.8, f"{(INTERNAL_F1_4['d'] - float(FIGSHARE_METRICS[(MAD_THRESHOLD, 'd')]['macro_f1'])) * 100:.2f} điểm".replace(".", ","), "D — mức giảm", AMBER)
 add_bullets(s, [
     (0, "Cùng 4 lớp: bỏ AOM ở test nội bộ. Slide (1) giữ 5 lớp nên F1 khác."),
-    (0, "Figshare chỉ có 4 lớp; phần giảm còn lại do khác máy chụp / nguồn bệnh viện"),
-    (0, "D: 0,929 → 0,907, giảm 2,17 điểm; A giảm 1,26; B 2,71; C 4,96"),
-    (0, "D trên Figshare: Myringo F1 0,833 · Normal F1 0,846 (40 ảnh/lớp)"),
-    (1, "D có F1 Figshare cao nhất; B/C nội bộ từ log 04 mới, Figshare từ backup cũ → so sánh có thể lệch."),
-], top=5.0, size=14)
-note(s, 0.55, 6.6, 12.2, "Nguồn: figshare_bestpt_metrics_mad_1_to_6.csv (dòng MAD=1) + ma trận nhầm trong logs/figures/clinical_metrics_evaluate_*.json. F1 nội bộ tính lại trên 4 lớp chung (Cerumen, COM, Myringo, Normal); slide (1)/(1b) dùng 5 lớp (thêm AOM). 160 ảnh Figshare, 40 ảnh/lớp.", size=10)
+    (0, "D Figshare 0,907 — cao nhất A–F; E 0,852 · F 0,844."),
+    (0, "D: 0,929 → 0,907, giảm 2,17 điểm; E giảm 4,57; F giảm 7,05 điểm."),
+    (1, "A–F cùng checkpoint MAD=1; 160 ảnh Figshare, 40 ảnh/lớp."),
+], top=6.05, size=11, height=0.65)
+note(s, 0.55, 6.8, 12.2, "Nguồn: figshare_all_mad_all_models.csv (A–F theo ngưỡng) + ma trận nhầm MAD=1; F1 nội bộ 4 lớp lấy từ logs/backup/mad_1.", size=8.5)
 add_page_number(s)
 
-# S32 — 4.2 (2b) Figshare theo ngưỡng MAD (checkpoint tốt nhất)
-s = add_slide(); add_header(s, "4.2 Kết quả (2b) — Figshare theo ngưỡng MAD (checkpoint tốt nhất)", accent=AMBER)
-_model_cols = [("a", "A Baseline"), ("b", "B Concat"), ("c", "C Weighted"), ("d", "D SGA")]
-_fig_rows = [["MAD", "A Baseline", "B Concat", "C Weighted", "D SGA"]]
+# S32 — 4.2 (2b) Figshare theo ngưỡng MAD (A–F)
+s = add_slide(); add_header(s, "4.2 Kết quả (2b) — Figshare theo ngưỡng MAD (A–F)", accent=AMBER)
+_mad_keys = [("a", "A"), ("b", "B"), ("c", "C"), ("d", "D"), ("e", "E"), ("f", "F")]
+_fig_rows = [["MAD"] + [f"{_l} Acc / F1" for _, _l in _mad_keys]]
 for _thr in range(1, 7):
     _row = [str(_thr)]
-    for _key, _label in _model_cols:
+    for _key, _ in _mad_keys:
         _m = FIGSHARE_METRICS.get((_thr, _key))
         _row.append(f"{fmt_pct(_m['accuracy'])} / {fmt_f1(_m['macro_f1'])}" if _m else "—")
     _fig_rows.append(_row)
-add_table(s, _fig_rows, y=1.45, fs=12, col_w=[1.2, 2.8, 2.8, 2.8, 2.8], hl_rows={1})
-add_pill(s, 10.2, 1.06, 2.55, "Đã chọn MAD = 1", GREEN)
-note(s, 0.55, 4.7, 12.2, "Mỗi ô = đúng / macro-F1 trên 160 ảnh Figshare (4 lớp, 40 ảnh/lớp). 24 checkpoint tốt nhất từ logs/backup/mad_1..mad_6.", size=12, bold=True, color=NAVY_DARK)
+add_table(s, _fig_rows, y=1.45, fs=10, col_w=[0.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9], hl_rows={1})
+add_pill(s, 9.85, 1.06, 2.9, "Đã chọn MAD = 1", GREEN)
+note(s, 0.55, 4.7, 12.2, "Mỗi ô = đúng / macro-F1 trên 160 ảnh Figshare (4 lớp, 40 ảnh/lớp). A–F đủ cho MAD=1..6.", size=11, bold=True, color=NAVY_DARK)
 add_bullets(s, [
-    (0, "Hàng vàng = ngưỡng đã chọn. D ở MAD=1: F1 0,907 — cao nhất bảng (đúng 90,63%)"),
-    (0, "Không có ngưỡng thắng ở mọi mô hình; MAD=6 làm A tụt còn F1 0,625 / đúng 63,13%"),
+    (0, "Hàng vàng = ngưỡng đã chọn. D ở MAD=1: F1 0,907 — cao nhất A–F (đúng 90,63%)"),
+    (0, "MAD=2: F 0,857 cao nhất; MAD=5: D 0,881, A 0,837; thứ hạng đổi theo ngưỡng."),
+    (0, "MAD=6: A tụt còn F1 0,625; E 0,816 · F 0,779."),
     (0, "Bảng chỉ để kiểm chứng — KHÔNG dùng Figshare để chọn ngưỡng; ngưỡng chọn từ leakage audit trên Kaggle"),
-], top=5.15, size=13)
+], top=5.15, size=11.5, height=1.5)
+add_page_number(s)
+
+# S32b — 4.2 (2c) Test nội bộ theo ngưỡng MAD (A–F)
+s = add_slide(); add_header(s, "4.2 Kết quả (2c) — Test nội bộ theo ngưỡng MAD (A–F)", accent=AMBER)
+_mad_keys = [("a", "A"), ("b", "B"), ("c", "C"), ("d", "D"), ("e", "E"), ("f", "F")]
+_mad_rows = [["MAD"] + [f"{_l} Acc / F1" for _, _l in _mad_keys]]
+for _thr in range(1, 7):
+    _row = [str(_thr)]
+    for _key, _ in _mad_keys:
+        _m = MAD_INTERNAL.get((_thr, _key))
+        if _m and _m.get("accuracy") is not None:
+            _row.append(f"{fmt_pct(_m['accuracy'])} / {fmt_f1(_m['macro_f1'])}")
+        else:
+            _row.append("—")
+    _mad_rows.append(_row)
+add_table(s, _mad_rows, y=1.45, fs=10, col_w=[0.9, 1.9, 1.9, 1.9, 1.9, 1.9, 1.9], hl_rows={1})
+add_pill(s, 9.85, 1.06, 2.9, "Ngưỡng chốt: MAD = 1", GREEN)
+note(s, 0.55, 4.75, 12.2, "Mỗi ô = accuracy / macro-F1 trên test nội bộ 5 lớp. A–F cùng split theo từng ngưỡng; dấu — = không có run.", size=11.5, bold=True, color=NAVY_DARK)
+add_bullets(s, [
+    (0, "MAD=1: D 0,943 > F 0,923 > E 0,912 > A 0,906 > B 0,869 ≈ C 0,868"),
+    (0, "MAD=4: D đạt 1,000; A 0,993; E/F 0,980 — nhưng đây là ngưỡng gộp mạnh, dễ lọt ảnh cùng nguồn"),
+    (0, "MAD=5: D tụt còn 0,890; A 0,988; F 0,936 — thứ hạng đổi theo ngưỡng"),
+    (0, "MAD=6: chỉ A–C có test 5 lớp; D–F không có → không so"),
+    (0, "Ngưỡng chốt vẫn là MAD=1 vì audit leakage, không chọn theo điểm test"),
+], top=5.2, size=12.5, height=1.5)
 add_page_number(s)
 
 # S33 — 4.2 (3) Attention & IoU/Dice
@@ -1044,7 +1178,7 @@ add_bullets(s, [
 add_page_number(s)
 
 # =============================================================================
-# CHƯƠNG 5 — KẾT LUẬN (S36–S38)
+# CHƯƠNG 5 — KẾT LUẬN (S36–S39)
 # =============================================================================
 section_divider("CHƯƠNG 5", "Kết luận")
 
@@ -1057,16 +1191,16 @@ add_kpi(s, 8.65, 1.5, 4.1, 1.0, "0,943 / 0,907", "F1 của D: nội bộ / Figsh
 abox(s, 0.55, 2.8, 3.9, 1.5, [("1. Sửa dữ liệu", 15, True, WHITE),
                                ("Gộp ảnh sinh đôi, chia theo nhóm → không lọt sang test", 12, False, WHITE)], NAVY_DARK)
 connect(s, 4.45, 3.55, 4.58, 3.55, color=TEAL)
-abox(s, 4.6, 2.8, 3.9, 1.5, [("2. Thử 4 mô hình", 15, True, WHITE),
-                             ("A làm mốc; B/C/D thử các cách gộp thông tin", 12, False, WHITE)], TEAL)
+abox(s, 4.6, 2.8, 3.9, 1.5, [("2. Thử 6 mô hình", 15, True, WHITE),
+                             ("A làm mốc; B/C/D thử fusion, E/F thử backbone V2", 11.5, False, WHITE)], TEAL)
 connect(s, 8.5, 3.55, 8.63, 3.55, color=TEAL)
 abox(s, 8.65, 2.8, 4.1, 1.5, [("3. Kiểm chứng", 15, True, WHITE),
                               ("Test nội bộ + ảnh Figshare + bản đồ chú ý", 12, False, WHITE)], GREEN)
 abox(s, 0.55, 4.55, 6.0, 1.45, [("4. Đo thêm metric y khoa", 15, True, WHITE),
-                                ("D: ROC-AUC 0,982 · PR-AUC 0,939 · MCC 0,928 (log 04)", 12, False, WHITE)], PURPLE)
+                                ("D: ROC-AUC 0,982 · PR-AUC 0,939 · MCC 0,928; F: PR-AUC 0,984", 11.5, False, WHITE)], PURPLE)
 abox(s, 6.75, 4.55, 6.0, 1.45, [("5. Chạy lại được", 15, True, WHITE),
                                 ("Seed 42, notebook + script + log đầy đủ → cùng kết quả", 12, False, WHITE)], AMBER)
-note(s, 0.55, 6.35, 12.2, "Con số chính lấy từ MAD = 1. Figshare chỉ để kiểm chứng, không dùng để chọn ngưỡng.", size=12, bold=True, color=NAVY_DARK)
+note(s, 0.55, 6.35, 12.2, "Con số chính lấy từ MAD = 1. Figshare chỉ để kiểm chứng, không dùng để chọn ngưỡng. F/E: macro-F1 0,923 / 0,912 nội bộ; 0,844 / 0,852 Figshare.", size=11, bold=True, color=NAVY_DARK)
 add_page_number(s)
 
 # S37 — 5.2 Ưu và nhược điểm
@@ -1084,12 +1218,12 @@ abox(s, 0.55, 5.25, 5.9, 1.05, [("Nhìn được nhiều mặt", 14, True, WHITE
 abox(s, 6.75, 1.65, 6.0, 1.05, [("Ảnh gốc còn ít", 14, True, WHITE),
                                 ("Chỉ ~484 ảnh thật → đổi tập là kết quả đổi khá nhiều", 12, False, WHITE)], AMBER)
 abox(s, 6.75, 2.85, 6.0, 1.05, [("Figshare thiếu AOM", 14, True, WHITE),
-                                ("Bộ này chỉ có 4 lớp, so được 4/5 lớp nội bộ", 12, False, WHITE)], RED)
+                                ("Bộ này chỉ có 4 lớp; so được 4/5 lớp nội bộ", 12, False, WHITE)], RED)
 abox(s, 6.75, 4.05, 6.0, 1.05, [("Chưa có mask GT y khoa", 14, True, WHITE),
                                 ("Mới có proxy attention; cần bác sĩ khoanh vùng", 12, False, WHITE)], AMBER)
 abox(s, 6.75, 5.25, 6.0, 1.05, [("Khác máy chụp vẫn khó", 14, True, WHITE),
-                                ("D: 0,929 → 0,907, giảm 2,17 điểm khi sang Figshare", 12, False, WHITE)], RED)
-note(s, 0.55, 6.55, 12.2, "Điểm mạnh / yếu lấy từ kết quả MAD = 1; số Figshare là kiểm chứng sau khi đã chốt ngưỡng.", size=11, color=NAVY_DARK)
+                                ("D: 0,929 → 0,907, giảm 2,17 điểm khi sang Figshare", 11.5, False, WHITE)], RED)
+note(s, 0.55, 6.55, 12.2, "Điểm mạnh / yếu lấy từ kết quả MAD = 1; số Figshare là kiểm chứng sau khi đã chốt ngưỡng (A–F cùng checkpoint MAD=1).", size=10.5, color=NAVY_DARK)
 add_page_number(s)
 
 # S38 — 5.3 Hướng mở rộng tương lai
@@ -1097,7 +1231,7 @@ s = add_slide(); add_header(s, "5.3 Việc tiếp theo", accent=PURPLE)
 add_pill(s, 0.55, 1.08, 2.2, "Làm ngay", GREEN)
 add_pill(s, 8.65, 1.08, 2.4, "Làm sau", PURPLE)
 abox(s, 0.55, 1.65, 3.9, 1.55, [("Chạy thêm seed", 14, True, WHITE),
-                                ("Giữ MAD = 1, thử nhiều lần để chắc không phụ thuộc seed", 12, False, WHITE)], TEAL)
+                                ("Giữ MAD = 1, thử nhiều lần cho cả A–F", 11.5, False, WHITE)], TEAL)
 connect(s, 4.45, 2.42, 4.58, 2.42, color=TEAL)
 abox(s, 4.6, 1.65, 3.9, 1.55, [("Thêm ảnh khác máy", 14, True, WHITE),
                                ("Tăng ảnh màu, đưa thêm ảnh Figshare vào lúc huấn luyện", 12, False, WHITE)], GREEN)

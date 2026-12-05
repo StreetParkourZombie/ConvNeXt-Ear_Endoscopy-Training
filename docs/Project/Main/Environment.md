@@ -4,7 +4,7 @@
 
 
 **Cap nhat:** 2026-11-12
-**Trang thai:** Moi truong local va Colab san sang. Dataset sach (412 anh) da co; train lai tren split sach chua chay.
+**Trạng thái:** Môi trường local và Colab sẵn sàng. Run hiện hành dùng `data/processed_kaggle/images` (2.100/468/432); A–F đã train/evaluate.
 
 ---
 
@@ -30,6 +30,7 @@
 | ipykernel | 7.4.0 (kernel `venv-dl`) |
 | scikit-learn | 1.9.1 |
 | pandas | 3.1.0 |
+| streamlit | đã cài trong `.venv`; app chạy cổng 8501 |
 | matplotlib | 3.11.2 |
 | Pillow | 12.3.0 |
 | numpy | 2.4.6 |
@@ -38,8 +39,7 @@
 
 ## 4. Chi tiet training va reproducibility
 
-- Dataset chinh: Kaggle Otoscopic Image Dataset (**484 anh goc × 6 bien doi dihedral = 3000 file**); sau lam sach con **412 anh**.
-- Raw data khong commit; processed data nam trong `data/processed_kaggle_v2/` (288 train / 62 val / 62 test).
+- Dataset chính cho run hiện tại: `data/processed_kaggle/images` (2.100 train / 468 val / 432 test). Đường dẫn `data/processed_kaggle_v2` (288/62/62) là snapshot lịch sử.
 - **Init: from scratch** — `pretrained=False` la mac dinh cua `src/train.py`; `--pretrained` la opt-in, khong dung cho ket qua chinh.
 - Moi run phai ghi `run.log`, `config.json`, checkpoint va metrics vao `runs/<model>_<seed>/`.
 - Thoi gian train: do lai tren may that; khong dung so lieu Figshare cu lam estimate.

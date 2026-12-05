@@ -3,15 +3,15 @@
 > **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
-**Cap nhat:** 2026-11-12
-**Trang thai:** Chua co ket qua train/evaluate hop le. Moi ket qua sinh tu split CU (con leak) da bi vo hieu.
+**Cập nhật:** 2026-12-05
+**Trạng thái:** Đã có kết quả train/evaluate A–F trên run hiện hành; external validation Figshare MAD=1..6 đã chạy.
 
-> Moi ket qua chinh phai duoc sinh tu **`data/processed_kaggle_v2/`** (412 anh: 288 train / 62 val / 62 test) va luu trong `runs/`. So lieu Figshare cu va moi run sinh tu `data/processed_kaggle` (split cu) khong dung lam ket qua chinh.
+> Mọi kết quả chính phải đối chiếu với `runs/*/config.json`. Run hiện hành dùng `data/processed_kaggle/images` (2.100/468/432). Các số liệu cũ từ `data/processed_kaggle_v2` 288/62/62 là snapshot lịch sử, không trộn vào bảng hiện hành.
 
 > [!WARNING]
 > **F1 ~0.98-0.99 lich su la DATA LEAKAGE, khong phai overfit.** Split cu de 441/445 (99.1%) anh test co ban sao dihedral nam trong train. Chi tiet: [MetErrors/datasets.md muc 13](MetErrors/datasets.md#13-rò-rỉ-tầng-sâu-hơn-dataset-chỉ-có-484-ảnh-gốc-mỗi-ảnh-nhân-6-bản-dihedral). Khong duoc trich dan bat ky F1 > 0.9 nao tu `runs/a_42_baseline_seed42`, `b_42_concat_seed42`, `c_42_weighted_seed42`, `a_42_pilot_gate_g4`.
 
-## 1. Giao thuc danh gia
+## 1. Giao thức đánh giá — snapshot lịch sử 288/62/62
 
 - Dataset: Kaggle Otoscopic Image Dataset, 5 lop, **412 anh goc that** (484 anh goc x 6 bien doi dihedral, da gop cum).
 - Split: group-aware train/val/test = 288/62/62, seed 42.
@@ -31,9 +31,9 @@
 | F - ConvNeXt-V2 MSF | V2 + f2/f4 skip + cross-attention | Cai tien V2, from scratch |
 | D - SGA-Fusion | Cross-attention stage 4 Q / stage 3 K,V | Baseline cai tien tren ConvNeXt-T |
 
-## 3. Bang ket qua chinh
+## 3. Bảng kết quả lịch sử — snapshot 288/62/62, không dùng cho báo cáo hiện hành
 
-Dien tu `runs/<model>_<seed>/test_result.json` sau khi chay:
+Bảng dưới là snapshot lịch sử. Số liệu hiện hành nằm ở mục **Cập nhật kết quả chạy** và mục **Figshare external validation**.
 
 | Model | Params | Val macro-F1 | Test accuracy | Test macro-F1 | Myringosclerosis F1 | Latency |
 |---|---:|---:|---:|---:|---:|---:|
@@ -87,11 +87,27 @@ Các artifacts hiện tại xác nhận split `data/processed_kaggle/images`: 2.
 
 | Model | Params | Test accuracy | Test macro-F1 | Myringosclerosis F1 | Latency artifact |
 |---|---:|---:|---:|---:|---:|
-| A | 27,823,973 | 0.9167 | 0.9121 | 0.8000 | 7.79 ms |
-| B | 28,008,229 | 0.9120 | 0.9079 | 0.8163 | 33.73 ms |
-| C | 28,006,952 | 0.9167 | 0.9122 | 0.8000 | 37.59 ms |
-| D (spatial cross-attention) | 28,035,046 | 0.9537 | 0.9521 | 0.9412 | 10.03 ms |
-| E (ConvNeXt-V2 baseline) | 27,870,341 | 0.9111 | 0.9120 | 0.9080 | 17.01 ms |
-| F (ConvNeXt-V2 MSF) | 28,206,727 | chưa evaluate | chưa evaluate | chưa evaluate | chưa evaluate |
+| A | 27,823,973 | 90,44% | 0,906 | 0,909 | 7,79 ms |
+| B | 28,008,229 | 86,44% | 0,869 | 0,790 | 33,73 ms |
+| C | 28,006,952 | 86,44% | 0,868 | 0,800 | 37,59 ms |
+| D (spatial cross-attention) | 28,035,046 | 94,22% | 0,943 | 0,897 | 10,33 ms |
+| E (ConvNeXt-V2 baseline) | 27,870,341 | 91,11% | 0,912 | 0,908 | 17,01 ms |
+| F (ConvNeXt-V2 MSF) | 28,206,727 | 92,22% | 0,923 | 0,890 | chưa đo |
 
-F có artifact train hoàn chỉnh: best val macro-F1 `0.9515` ở epoch 27, `pretrained=false`, `epochs=30`, `batch=8`. Chưa có `metrics.json` test nên không ghi test accuracy/F1 cho F. Latency phụ thuộc thiết bị và protocol; không so trực tiếp nếu môi trường đo khác. Kết quả là phân loại ảnh mức lớp, không phải bằng chứng định vị tổn thương. Dataset không có bbox/mask; attention map trong `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` chỉ trực quan hóa trọng số chú ý, chưa được xác thực localization. Bootstrap CI, multi-seed, external validation và localization evaluation vẫn cần làm.
+Nguồn hiện hành: `logs/backup/mad_1/figures/clinical_metrics_evaluate_{a..f}.json`, `best_meta.json`, `metrics.json`. F có best val macro-F1 `0,9515` ở epoch 27; `pretrained=false`, `epochs=30`, `batch=8`. Kết quả là phân loại ảnh mức lớp, không phải bằng chứng định vị tổn thương. Dataset không có bbox/mask; attention map trong app Streamlit chỉ trực quan hóa trọng số chú ý.
+
+## Figshare external validation (2026-12-05)
+
+Script: `scripts/eval_figshare_all_mad_all_models.py`.
+Artifacts: `logs/backup/figshare_all_mad_all_models.csv`, `runs/local_reports/figshare_all_mad_all_models.json`. Ảnh: `datasets/Figshare/Testing` — 160 ảnh / 4 lớp (Cerumen, COM, Myringosclerosis, Normal), bỏ AOM bằng cách lấy argmax trong 4 lớp được map.
+
+| MAD | A Acc / F1 | B Acc / F1 | C Acc / F1 | D Acc / F1 | E Acc / F1 | F Acc / F1 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 86,88% / 0,870 | 80,63% / 0,809 | 78,13% / 0,786 | 90,63% / 0,907 | 85,00% / 0,852 | 84,38% / 0,844 |
+| 2 | 84,38% / 0,845 | 81,25% / 0,814 | 83,75% / 0,840 | 90,00% / 0,900 | 82,50% / 0,825 | 85,63% / 0,857 |
+| 3 | 84,38% / 0,839 | 79,38% / 0,798 | 78,75% / 0,790 | 83,75% / 0,838 | 81,88% / 0,821 | 81,25% / 0,812 |
+| 4 | 88,13% / 0,882 | 76,88% / 0,771 | 81,88% / 0,821 | 87,50% / 0,876 | 81,88% / 0,822 | 84,38% / 0,844 |
+| 5 | 83,75% / 0,837 | 85,00% / 0,852 | 86,88% / 0,869 | 88,13% / 0,881 | 85,00% / 0,849 | 81,25% / 0,812 |
+| 6 | 63,13% / 0,625 | 83,13% / 0,833 | 85,00% / 0,852 | 80,63% / 0,809 | 81,88% / 0,816 | 78,75% / 0,779 |
+
+Kết luận ngắn: D thắng ở MAD=1; F thắng ở MAD=2; A tụt mạnh ở MAD=6. Không dùng Figshare để chọn ngưỡng; ngưỡng chốt vẫn MAD=1 từ audit leakage nội bộ.

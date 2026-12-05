@@ -3,17 +3,17 @@
 > **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
-**Cập nhật:** 2026-11-12 00:10 GMT+7
+**Cập nhật:** 2026-12-05
 
 ## docs/Project/Main/
 
 | File | Mô tả |
 |---|---|
-| [System_Context.md](System_Context.md) | Ngữ cảnh hệ thống, workflow, dataset specs (412 ảnh), status |
-| [Architecture.md](Architecture.md) | 4 lớp pipeline, shapes backbone, 3 models, training protocol, sửa lỗi nền dihedral |
+| [System_Context.md](System_Context.md) | Ngữ cảnh hệ thống, workflow, dataset specs, trạng thái A–F |
+| [Architecture.md](Architecture.md) | 4 lớp pipeline, shapes backbone, 6 models (A–F), training protocol, sửa lỗi nền dihedral |
 | [API.md](API.md) | CLI + module public, tham số, gotcha |
-| [Metrics.md](Metrics.md) | Giao thức đánh giá + anti-leakage audit + yêu cầu bootstrap CI (kết quả chưa có) |
-| [Dataset_Selection.md](Dataset_Selection.md) | Giải trình chọn dataset, **sửa số liệu quy mô 2.244 → 412** |
+| [Metrics.md](Metrics.md) | Giao thức đánh giá, anti-leakage audit, kết quả A–F nội bộ + Figshare MAD=1..6 |
+| [Dataset_Selection.md](Dataset_Selection.md) | Giải trình chọn dataset, sửa số liệu 2.244 → 412; Figshare là external validation |
 | [Environment.md](Environment.md) | Môi trường chạy thật (venv, GPU, versions, kernel `venv-dl`) |
 | [ConnectionInformation.md](ConnectionInformation.md) | Đường dẫn, cách chạy lại pipeline (`processed_kaggle`) |
 | [Optimization.md](Optimization.md) | Log tối ưu: dedupe 6-dihedral, split chống leak, block-vectorized MAD, fusion design |
@@ -43,6 +43,7 @@
 | [datasets.md](MetErrors/datasets.md) | Lỗi + xử lý dataset. **Mục 13 = lỗi leak dihedral, đọc trước tiên** |
 | [io.md](MetErrors/io.md) | Lỗi + xử lý I/O (encoding, path, Jupyter cwd) |
 | [python.md](MetErrors/python.md) | Lỗi Python/torch/timm. Mục 17 = chọn nhầm checkpoint; 18 = O(N²) treo; 19 = `[:, ::-1]` = rot180; 20 = assert rỗng |
+| [presentation_app.md](MetErrors/presentation_app.md) | Lỗi slide/figure/app đã sửa: output bị cắt, PPT bị khóa, checkpoint app sai, metrics path, transform, `use_container_width` |
 
 > Đọc theo thứ tự nếu mới vào project: `datasets.md` mục 13 → `Metrics.md` mục 5 → `Planning.md` mục 0 → `python.md` mục 18–20.
 
@@ -57,4 +58,8 @@
 | `Report/` | Báo cáo (giữa kỳ/cuối kỳ) |
 
 | `app/README.md` | App demo Streamlit cho Model D — chạy local, chọn ảnh mẫu/upload, hiện dự đoán + xác suất + attention map |
+| `scripts/eval_figshare_mad1_all.py` | Đánh giá A–F trên Figshare tại MAD=1 |
+| `scripts/eval_figshare_all_mad_all_models.py` | Đánh giá A–F trên Figshare cho MAD=1..6 |
+| `scripts/generate_presentation_architecture_figures.py` | Sinh figure kiến trúc A–F (PNG/SVG) cho slide |
+| `scripts/generate_presentation_slides.py` | Sinh deck thuyết trình, đọc kết quả Figshare MAD=1..6 |
 | `notebooks/jupiter/test/04_demo_inference_visualization.ipynb` | Demo inference ảnh đơn và attention map Model D; visualization không phải localization đã xác thực |

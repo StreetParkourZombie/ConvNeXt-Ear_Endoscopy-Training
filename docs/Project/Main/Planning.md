@@ -55,8 +55,8 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 - [ ] Train A (baseline) trên split sạch
 - [ ] Train B (concat)
 - [ ] Train C (weighted)
-- [x] Train/evaluate A/B/C/D đã có artifacts; bootstrap CI trên run hiện hành vẫn cần hoàn thành
-- [ ] Ablation ngưỡng MAD: 4.0 / 6.0 / 8.0 — chứng minh kết luận không phụ thuộc ngưỡng
+- [x] Train/evaluate A/B/C/D/E/F đã có artifacts; kết quả nằm trong `Metrics.md`
+- [x] Ablation ngưỡng MAD=1..6 cho A–F; kết quả nội bộ + Figshare nằm trong `Metrics.md`
 - [ ] (Nếu còn thời gian) 3 seed × 3 model → mean ± std
 
 ### Giai đoạn 5 - Bao cao
@@ -86,9 +86,8 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 
 ## Trạng thái cập nhật 2026-11-14
 
-- [x] Huấn luyện và lưu artifacts cho Model A/B/C/D.
-- [x] Tạo inference visualization demo cho Model D.
-- [ ] Multi-seed, bootstrap CI trên test hiện hành, external validation.
-- [ ] Localization: thu thập bbox/mask, đánh giá định lượng; không tuyên bố định vị từ attention map hiện tại.
+- [x] Train artifacts A/B/C/D/E/F; E/F from scratch
+- [x] Đã evaluate A–F, điền `Metrics.md`; Figshare MAD=1..6 đã chạy
+- [x] Slides + figure A–F + app Streamlit Model D
 
 Split trong run hiện hành là 2.100/468/432 tại `data/processed_kaggle/images`; các mốc 288/62/62 là snapshot cũ.

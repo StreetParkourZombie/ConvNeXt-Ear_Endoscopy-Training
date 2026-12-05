@@ -38,7 +38,7 @@ Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ
   - Làm giảm kích thước dữ liệu độc lập khả dụng trong các tập chia K-Fold và Test.
 
 ### 2.3. Thiếu thực nghiệm độ nhạy đa ngưỡng (Sensitivity Analysis on MAD)
-- Chưa tiến hành huấn luyện so sánh song song toàn diện mô hình trên nhiều bộ split tạo bởi các ngưỡng MAD khác nhau (ví dụ: ablation tại MAD = 2.0, 4.0, 8.0) do chi phí tính toán và yêu cầu cố định split để so sánh công bằng các kiến trúc.
+Đã chạy ablation MAD=1..6 cho A–F. Kết quả nội bộ và Figshare nằm trong `Metrics.md`; MAD=1 vẫn là ngưỡng chốt từ audit leakage, không chọn theo điểm test.
 
 ---
 
@@ -57,11 +57,10 @@ Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ
 
 ## 4. Kiểm Thử Ngoại Kiểm (External Validation)
 
-- Mô hình mới chỉ được xác thực chéo (5-fold Cross-Validation) nội bộ trên dữ liệu Kaggle đã được khử rò rỉ.
-- Chưa có thử nghiệm ngoại kiểm tiền cứu (Prospective External Clinical Validation) trực tiếp tại bệnh viện với luồng video nội soi thực tế theo thời gian thực từ các dòng máy soi khác nhau (Karl Storz, Olympus, máy soi cầm tay di động).
+- Đã có external validation trên Figshare: 160 ảnh / 4 lớp, A–F theo MAD=1..6. Chưa có prospective clinical validation trên luồng video bệnh viện thực tế.
 
 
 
 ## Hạn chế đã xác nhận sau demo inference
 
-Inference demo trả nhãn lớp và xác suất; attention map chỉ cho biết trọng số chú ý của mô hình. Chưa có ground truth bbox/mask hoặc đánh giá IoU/pointing-game, nên không được kết luận mô hình xác định được vị trí, kích thước hay hình thái tổn thương nhỏ. Cần localization dataset và đánh giá độc lập trước khi đưa ra output vị trí tổn thương. Kết quả cũng chưa có multi-seed, bootstrap CI hiện hành hoặc external validation.
+Inference demo trả nhãn lớp và xác suất; attention map chỉ cho biết trọng số chú ý của mô hình. Chưa có ground truth bbox/mask hoặc đánh giá IoU/pointing-game, nên không được kết luận mô hình xác định được vị trí, kích thước hay hình thái tổn thương nhỏ. Cần localization dataset và đánh giá độc lập trước khi đưa ra output vị trí tổn thương. Kết quả cũng chưa có multi-seed, bootstrap CI cho tất cả model; external validation Figshare đã có trong `logs/backup/figshare_all_mad_all_models.csv`, nhưng localization vẫn chưa có mask GT.
