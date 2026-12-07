@@ -1,6 +1,6 @@
 # Hạn Chế Và Thách Thức Dự Án (Project Drawbacks & Limitations)
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ liệu và kiến trúc trong hệ thống phân loại bệnh học màng nhĩ qua ảnh nội soi tai (Otoscopic Image Classification).
@@ -64,3 +64,12 @@ Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ
 ## Hạn chế đã xác nhận sau demo inference
 
 Inference demo trả nhãn lớp và xác suất; attention map chỉ cho biết trọng số chú ý của mô hình. Chưa có ground truth bbox/mask hoặc đánh giá IoU/pointing-game, nên không được kết luận mô hình xác định được vị trí, kích thước hay hình thái tổn thương nhỏ. Cần localization dataset và đánh giá độc lập trước khi đưa ra output vị trí tổn thương. Kết quả cũng chưa có multi-seed, bootstrap CI cho tất cả model; external validation Figshare đã có trong `logs/backup/figshare_all_mad_all_models.csv`, nhưng localization vẫn chưa có mask GT.
+
+## 5. Hạn chế riêng của Model G (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Train không hoàn tất 30 epoch: server restart và CUDA/CUDNN crash; dùng checkpoint epoch 9.
+- ECE classifier gần như không giảm sau temperature scaling; gate ECE không đổi.
+- Chưa có bootstrap CI, Figshare, ablation gate/no-JS, hoặc `prior_art_matrix.md`.
+- Gate/uncertainty là thích nghi từ UAGF/Panicker; không được trình bày là phát minh mới.

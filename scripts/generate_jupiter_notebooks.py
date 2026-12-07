@@ -1,4 +1,4 @@
-"""Sinh 6 notebook trong notebooks/jupiter/ (bản đã chú thích chi tiết).
+"""Sinh 19 notebook trong notebooks/jupiter/ (bản đã chú thích chi tiết).
 
 Mỗi notebook gồm 3 loại cell:
   1. Markdown "tổng quan"  — mục tiêu + bảng nội dung + điều kiện tiên quyết.
@@ -1093,7 +1093,7 @@ print("Created 02_data_augmentation.ipynb")
 # =============================================================================
 nb03 = [
     md_cell(
-        """# 03 — TRAIN (A/B/C/D/E/F)
+        """# 03 — TRAIN (A/B/C/D/E/F/G)
 
 **Mục tiêu:** huấn luyện **from scratch** (không dùng pretrained ImageNet) trên
 local RTX 4050 6GB. Mỗi notebook 03_<model>_train.ipynb có `MODEL_CHOICE` cố định.
@@ -1119,6 +1119,7 @@ local RTX 4050 6GB. Mỗi notebook 03_<model>_train.ipynb có `MODEL_CHOICE` c�
 | `d` | SGA-Fusion | ConvNeXt-T, stage 3 K/V + stage 4 Q, cross-attention + gate |
 | `e` | ConvNeXt-V2 Baseline | ConvNeXt-V2-Tiny, GAP → Linear; GRN, từ đầu |
 | `f` | ConvNeXt-V2 MSF | V2-Tiny + stage-2 skip + K/V stage 3 + Q/f4 stage 4 |
+| `g` | Uncertainty Fusion | ConvNeXt-Tiny + ResNet-18, uncertainty gate + JS, từ đầu |
 
 **Câu hỏi nghiên cứu:** hợp nhất đặc trưng nông + sâu có cải thiện phân loại ảnh
 nội soi tai so với chỉ dùng đặc trưng tầng cuối?
@@ -1167,10 +1168,10 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 # ----------------- THAM SỐ THỰC NGHIỆM (sửa ở đây) ---------------------------
-MODEL_CHOICE = "__MODEL_CHOICE__"  # sinh tự động: a/b/c/d/e/f
+MODEL_CHOICE = "__MODEL_CHOICE__"  # sinh tự động: a/b/c/d/e/f/g
 EPOCHS = 30                 # số epoch tối đa (early stop có thể dừng sớm hơn)
 BATCH_SIZE = 8              # giữ 8 để khớp MAD-threshold ablation; restart kernel nếu CUDA lỗi
-USE_AUGMENTED_10K = False   # True: dùng data/augmented_10k | False: dùng data gốc
+USE_AUGMENTED_10K = __USE_AUGMENTED_10K__   # True: dùng data/augmented_10k | False: dùng data gốc
 SEED = 42                   # seed cố định -> tái lập kết quả
 LR = 1e-4                   # learning rate cho AdamW
 # -----------------------------------------------------------------------------
@@ -1227,21 +1228,29 @@ loaders, classes = make_loaders(...)
 
 from src.common.dataset import make_loaders
 
-# --- 2.1 Quyết định dùng dataset gốc hay dataset augment 10k -----------------
-if USE_AUGMENTED_10K and (PROJECT_ROOT / "data" / "augmented_10k" / "train").is_dir():
-    DATA_ROOT = str(PROJECT_ROOT / "data" / "augmented_10k")
-    print(f"✓ Sử dụng Dataset Augment 10k: {DATA_ROOT}")
-else:
-    DATA_ROOT = None   # None -> dùng mặc định data/processed_kaggle/images
-    print("✓ Sử dụng Dataset chuẩn: data/processed_kaggle")
-
-# --- 2.2 Tạo loaders ---------------------------------------------------------
+# --- 2.1 Luôn lấy val/test MAD=1 từ processed_kaggle/images ------------------
+VAL_DATA_ROOT = str(PROJECT_ROOT / "data" / "processed_kaggle" / "images")
 loaders, classes = make_loaders(
     batch_size=BATCH_SIZE,
     num_workers=0,      # BẮT BUỘC 0 trên Windows để tránh rò rỉ RAM (xem markdown)
-    img_size=224,       # kích thước chuẩn của ConvNeXt-Tiny
-    root=DATA_ROOT,     # None -> module tự dùng DATA_ROOT mặc định
+    img_size=224,
+    root=VAL_DATA_ROOT,
 )
+
+# --- 2.2 Train root: augment 10k (model G) hoặc val root (A–F) -----------------
+TRAIN_DATA_ROOT = VAL_DATA_ROOT
+if USE_AUGMENTED_10K and (PROJECT_ROOT / "data" / "augmented_10k" / "train").is_dir():
+    TRAIN_DATA_ROOT = str(PROJECT_ROOT / "data" / "augmented_10k")
+    from torchvision.datasets import ImageFolder
+    from torch.utils.data import DataLoader
+    from src.common.transforms import train_transforms
+    train_ds_g = ImageFolder(f"{TRAIN_DATA_ROOT}/train", transform=train_transforms(224))
+    assert train_ds_g.classes == classes, f"class mismatch: {train_ds_g.classes} != {classes}"
+    loaders["train"] = DataLoader(train_ds_g, batch_size=BATCH_SIZE, shuffle=True,
+                                  num_workers=0, drop_last=False)
+    print(f"✓ Train: augment 10k | Val/Test: MAD=1 processed_kaggle/images")
+else:
+    print(f"✓ Train/Val/Test: MAD=1 processed_kaggle/images")
 
 print(f"✓ Số batch Train: {len(loaders['train'])} | Val: {len(loaders['val'])} | Test: {len(loaders['test'])}")
 print(f"✓ Danh sách 5 lớp: {classes}")"""
@@ -1285,6 +1294,7 @@ from src.models.weighted_fusion import ConvNeXtWeightedFusion
 from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion
 from src.models.convnextv2_baseline import ConvNeXtV2Baseline
 from src.models.convnextv2_msf import ConvNeXtV2MsfFusion
+from src.models.model_g import ConvNeXtResNetUncertaintyFusion
 
 # Khởi tạo mô hình mẫu dựa trên cấu hình MODEL_CHOICE đã chọn ở Bước 1
 model_map = {
@@ -1294,6 +1304,7 @@ model_map = {
     "d": ConvNeXtSpatialAttentionFusion,
     "e": ConvNeXtV2Baseline,
     "f": ConvNeXtV2MsfFusion,
+    "g": ConvNeXtResNetUncertaintyFusion,
 }
 sample_model = model_map[MODEL_CHOICE](num_classes=len(classes), pretrained=False)
 sample_model.eval()
@@ -1307,7 +1318,23 @@ print("=" * 85)
 print(f"{'TẦNG / GIAI ĐOẠN':<32} | {'OUTPUT TENSOR SHAPE':<22} | {'Ý NGHĨA ĐẶC TRƯNG'}")
 print("-" * 85)
 
-if MODEL_CHOICE in ("a", "e"):
+if MODEL_CHOICE == "g":
+    # Model G: ConvNeXt-Tiny semantic + ResNet-18 texture -> gate -> classifier
+    import torch.nn.functional as F
+    feat_sem = sample_model.semantic.forward_features(dummy_x)
+    feat_tex = sample_model.texture.forward_features(dummy_x)
+    print(f"{'1. ConvNeXt-Tiny (semantic)':<42} | {str(list(feat_sem.shape)):<22} | feature map stage 4")
+    print(f"{'2. ResNet-18 (texture)':<42} | {str(list(feat_tex.shape)):<22} | feature map stage 4")
+    f_sem = sample_model.proj_semantic(feat_sem)
+    f_tex = sample_model.proj_texture(feat_tex)
+    print(f"{'3. GAP -> LN -> Linear -> LN -> Linear':<42} | {str(list(f_sem.shape)):<22} | semantic -> 256-D")
+    print(f"{'4. GAP -> LN -> Linear -> LN -> Linear':<42} | {str(list(f_tex.shape)):<22} | texture -> 256-D")
+    with torch.no_grad():
+        logits_g, aux = sample_model(dummy_x, return_aux=True)
+    print(f"{'5. uncertainty [entropy,max_prob,margin]':<42} | {str(list(aux['uncertainty_sem'].shape)):<22} | từ 2 branch head")
+    print(f"{'6. JS disagreement + gate (518 -> 128 -> 2)':<42} | {str(list(aux['gate_weights'].shape)):<22} | per-sample weights")
+    print(f"{'7. Weighted sum + LayerNorm + classifier':<42} | {str(list(logits_g.shape)):<22} | 5 lớp")
+elif MODEL_CHOICE in ("a", "e"):
     # Baseline A/E: ConvNeXt-T/V2 backbone -> GAP -> head
     feat = sample_model.backbone.forward_features(dummy_x)
     print(f"{'1. Backbone (Stem + 4 Stages)':<32} | {str(list(feat.shape)):<22} | Đặc trưng sâu tầng cuối (Stage 4)")
@@ -1374,7 +1401,16 @@ else:
 print("=" * 85)
 
 # In chi tiết cấu tạo giải phẫu của 1 Block tiêu chuẩn bên trong Stage 1
-if MODEL_CHOICE in ("a", "e"):
+if MODEL_CHOICE == "g":
+    print("\\n[CHI TIẾT MODEL G — KHÔNG DÙNG stage_blocks]")
+    print("  ├── ConvNeXt-Tiny: timm.create_model('convnext_tiny', pretrained=False, num_classes=0)")
+    print("  ├── ResNet-18    : timm.create_model('resnet18', pretrained=False, num_classes=0)")
+    print("  ├── Projector    : GAP -> LayerNorm -> Linear -> LayerNorm -> Linear(256)")
+    print("  ├── Gate         : concat(f_sem,f_tex,u_sem,u_tex)=518 -> ReLU -> Dropout -> 2 softmax weights")
+    print("  ├── JS modulator : w = normalize(w * (1 + 0.25 * JS(p_sem,p_tex)))")
+    print("  └── Classifier   : LayerNorm -> Dropout -> Linear(256 -> 5), from scratch")
+    sample_b0 = sample_model.semantic.stages[0].blocks[0]
+elif MODEL_CHOICE in ("a", "e"):
     sample_b0 = sample_model.backbone.stages[0].blocks[0]
 elif hasattr(sample_model.stage_blocks[0], "blocks"):
     sample_b0 = sample_model.stage_blocks[0].blocks[0]
@@ -1439,8 +1475,8 @@ cmd = [
 ]
 # Truyền cấu hình allocator sang subprocess (có thể đã bị đặt ở môi trường Jupyter).
 env = os.environ.copy()
-if DATA_ROOT:
-    cmd.extend(["--data-root", DATA_ROOT])
+if TRAIN_DATA_ROOT:
+    cmd.extend(["--data-root", VAL_DATA_ROOT, "--train-root", TRAIN_DATA_ROOT])
 
 print("=" * 70)
 print(f"CHẠY COMMAND: {' '.join(cmd)}")
@@ -1552,7 +1588,9 @@ def write_train_notebook(model_key):
     cells = []
     for cell in nb03:
         cell = dict(cell)
+        augmented = "True" if model_key == "g" else "False"
         cell["source"] = [line.replace("__MODEL_CHOICE__", model_key)
+                              .replace("__USE_AUGMENTED_10K__", augmented)
                           for line in cell["source"]]
         cells.append(cell)
     filename = f"03_{model_key}_train.ipynb"
@@ -1561,7 +1599,7 @@ def write_train_notebook(model_key):
     print("Created", filename)
 
 
-for model_key in ("a", "b", "c", "d", "e", "f"):
+for model_key in ("a", "b", "c", "d", "e", "f", "g"):
     write_train_notebook(model_key)
 
 
@@ -1652,8 +1690,9 @@ from src.models.weighted_fusion import ConvNeXtWeightedFusion
 from src.models.attention_fusion import ConvNeXtSpatialAttentionFusion
 from src.models.convnextv2_baseline import ConvNeXtV2Baseline
 from src.models.convnextv2_msf import ConvNeXtV2MsfFusion
+from src.models.model_g import ConvNeXtResNetUncertaintyFusion
 
-# Ánh xạ mã model -> class, hỗ trợ A/B/C/D/E/F
+# Ánh xạ mã model -> class, hỗ trợ A/B/C/D/E/F/G
 MODEL_MAP = {
     "a": ConvNeXtBaseline,
     "b": ConvNeXtConcatFusion,
@@ -1661,6 +1700,7 @@ MODEL_MAP = {
     "d": ConvNeXtSpatialAttentionFusion,
     "e": ConvNeXtV2Baseline,
     "f": ConvNeXtV2MsfFusion,
+    "g": ConvNeXtResNetUncertaintyFusion,
 }
 
 # --- 1.3 Chọn model cần đánh giá ---------------------------------------------
@@ -1760,11 +1800,24 @@ F1 = 2 * (P * R) / (P + R)
 all_preds = []      # nhãn dự đoán (argmax logits)
 all_targets = []    # nhãn thật
 all_probs = []      # xác suất softmax - cần cho ROC/PR AUC
+gate_rows = []      # chỉ dùng cho Model G
 
 with torch.no_grad():
     for x, y in test_loader:
         x = x.to(device)
-        out = model(x)
+        if EVAL_MODEL_TYPE == "g":
+            out, aux = model(x, return_aux=True)
+            for i in range(x.size(0)):
+                gate_rows.append({
+                    "gate_conv": float(aux["gate_weights"][i, 0]),
+                    "gate_res": float(aux["gate_weights"][i, 1]),
+                    "js": float(aux["js_disagreement"][i, 0]),
+                    "entropy_sem": float(aux["uncertainty_sem"][i, 0]),
+                    "entropy_tex": float(aux["uncertainty_tex"][i, 0]),
+                    "true_label": classes[int(y[i])],
+                })
+        else:
+            out = model(x)
         preds = out.argmax(dim=1).cpu().numpy()
         all_preds.extend(preds)
         all_targets.extend(y.numpy())
@@ -1785,6 +1838,15 @@ metrics, fig_paths = metric_visuals.save_clinical_evaluation(
 print("✓ Đã lưu vào logs/figures:")
 for fp in fig_paths:
     print(f"  • {fp.name}")
+
+if gate_rows:
+    import csv
+    gate_csv = RUN_DIR / "gate_examples.csv"
+    with open(gate_csv, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(gate_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(gate_rows[:20])
+    print(f"✓ Đã lưu gate examples: {gate_csv}")
 
 print("=" * 70)
 print(f"KẾT QUẢ ĐÁNH GIÁ TRÊN TẬP TEST (MODEL {EVAL_MODEL_TYPE.upper()}):")
@@ -1933,162 +1995,205 @@ print("✓ Đã định nghĩa hàm compute_segmentation_metrics(pred_mask, gt_m
     code_cell(
         """# =============================================================================
 # BƯỚC 6.2 — TRÍCH XUẤT ATTENTION MAP & ĐÁNH GIÁ TRỰC QUAN ĐỊNH VỊ
-# =============================================================================
-# Nạp Model D (SGA-Fusion) để trích xuất Spatial Cross-Attention Map 14x14
-model_d_candidates = [d for d in (PROJECT_ROOT / "runs").glob("d_*")
-                      if d.is_dir() and (d / "best.pt").is_file()]
-
-if not model_d_candidates:
-    print("⚠️ Chưa tìm thấy checkpoint Model D trong runs/d_*! Bỏ qua kiểm tra định vị của Model D.")
+if EVAL_MODEL_TYPE != "d":
+    print("⚠️ Attention localization hiện chỉ hỗ trợ Model D (cross-attention). "
+          f"Bỏ qua cho Model {EVAL_MODEL_TYPE.upper()}.")
 else:
-    model_d_dir = max(model_d_candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
-    ckpt_d = torch.load(model_d_dir / "best.pt", map_location=device)
-    sd_d = ckpt_d.get("state_dict", ckpt_d.get("model", ckpt_d))
-    cleaned_sd_d = {k[7:] if k.startswith("module.") else k: v for k, v in sd_d.items()}
-    
-    model_d = ConvNeXtSpatialAttentionFusion(num_classes=len(classes), pretrained=False)
-    model_d.load_state_dict(cleaned_sd_d)
-    model_d = model_d.to(device)
-    model_d.eval()
-    print(f"✓ Đã nạp checkpoint Model D từ: {model_d_dir.name}")
-    
-    # Lấy một số ảnh mẫu của lớp Myringosclerosis trong tập test
-    ms_dir = DATA_ROOT / "test" / "Myringosclerosis"
-    ms_images = list(ms_dir.glob("*.jpg")) + list(ms_dir.glob("*.jpeg")) + list(ms_dir.glob("*.png"))
-    sample_ms = ms_images[:min(3, len(ms_images))]
-    
-    from torchvision import transforms as T
-    eval_tf = T.Compose([
-        T.Resize((224, 224)),
-        T.ToTensor(),
-        T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-    ])
-    
-    results_table = []
-    
-    for img_idx, img_p in enumerate(sample_ms, 1):
-        orig_pil = Image.open(img_p).convert("RGB")
-        img_np = np.array(orig_pil.resize((224, 224)))
-        inp_tensor = eval_tf(orig_pil).unsqueeze(0).to(device)
-        
-        # Bắt attention map từ cross_attn forward hook.
-        # SpatialCrossAttention.forward trả về tuple (out, attn_map) với attn_map: [B, N]
-        captured_attn = []
-        hook_handle = model_d.cross_attn.register_forward_hook(
-            lambda mod, inp, out: captured_attn.append(out[1].detach())
-        )
-        with torch.no_grad():
-            logits_d = model_d(inp_tensor)
-        hook_handle.remove()
+    # =============================================================================
+    # Nạp Model D (SGA-Fusion) để trích xuất Spatial Cross-Attention Map 14x14
+    model_d_candidates = [d for d in (PROJECT_ROOT / "runs").glob("d_*")
+                          if d.is_dir() and (d / "best.pt").is_file()]
 
-        # attn_map shape [B=1, N=196] -> lấy batch 0 -> reshape 14x14
-        attn_map = captured_attn[0]           # [1, 196]
-        if attn_map.dim() == 2:
-            attn_map = attn_map[0]            # lấy batch đầu
-        attn_weights = attn_map.detach().float().cpu().numpy().reshape(14, 14)
-
-        # Phóng nội suy lên 224x224 (normalize attention về [0,255] trước khi tạo ảnh)
-        attn_224 = np.array(
-            Image.fromarray((attn_weights / max(attn_weights.max(), 1e-9) * 255.0).astype(np.uint8))
-            .resize((224, 224), Image.BILINEAR)
-        ).astype(np.float32) / 255.0
+    if not model_d_candidates:
+        print("⚠️ Chưa tìm thấy checkpoint Model D trong runs/d_*! Bỏ qua kiểm tra định vị của Model D.")
+    else:
+        model_d_dir = max(model_d_candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
+        ckpt_d = torch.load(model_d_dir / "best.pt", map_location=device)
+        sd_d = ckpt_d.get("state_dict", ckpt_d.get("model", ckpt_d))
+        cleaned_sd_d = {k[7:] if k.startswith("module.") else k: v for k, v in sd_d.items()}
+    
+        model_d = ConvNeXtSpatialAttentionFusion(num_classes=len(classes), pretrained=False)
+        model_d.load_state_dict(cleaned_sd_d)
+        model_d = model_d.to(device)
+        model_d.eval()
+        print(f"✓ Đã nạp checkpoint Model D từ: {model_d_dir.name}")
+    
+        # Lấy một số ảnh mẫu của lớp Myringosclerosis trong tập test
+        ms_dir = DATA_ROOT / "test" / "Myringosclerosis"
+        ms_images = list(ms_dir.glob("*.jpg")) + list(ms_dir.glob("*.jpeg")) + list(ms_dir.glob("*.png"))
+        sample_ms = ms_images[:min(3, len(ms_images))]
+    
+        from torchvision import transforms as T
+        eval_tf = T.Compose([
+            T.Resize((224, 224)),
+            T.ToTensor(),
+            T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        ])
+    
+        results_table = []
+    
+        for img_idx, img_p in enumerate(sample_ms, 1):
+            orig_pil = Image.open(img_p).convert("RGB")
+            img_np = np.array(orig_pil.resize((224, 224)))
+            inp_tensor = eval_tf(orig_pil).unsqueeze(0).to(device)
         
-        # Ground Truth Mask bán tự động (Otsu thích ứng): vùng mảng xơ nhĩ trắng sáng
-        # Otsu tự chọn ngưỡng tối ưu cho từng ảnh → khớp vùng tổn thương tốt hơn ngưỡng cứng
-        from skimage.filters import threshold_otsu
-        gray = img_np.mean(axis=2)
-        otsu_thr = threshold_otsu(gray)
-        gt_mask = (gray > otsu_thr) & (np.std(img_np, axis=2) < 45)
-        if gt_mask.sum() == 0:
-            gt_mask = gray > np.percentile(gray, 85)
+            # Bắt attention map từ cross_attn forward hook.
+            # SpatialCrossAttention.forward trả về tuple (out, attn_map) với attn_map: [B, N]
+            captured_attn = []
+            hook_handle = model_d.cross_attn.register_forward_hook(
+                lambda mod, inp, out: captured_attn.append(out[1].detach())
+            )
+            with torch.no_grad():
+                logits_d = model_d(inp_tensor)
+            hook_handle.remove()
+
+            # attn_map shape [B=1, N=196] -> lấy batch 0 -> reshape 14x14
+            attn_map = captured_attn[0]           # [1, 196]
+            if attn_map.dim() == 2:
+                attn_map = attn_map[0]            # lấy batch đầu
+            attn_weights = attn_map.detach().float().cpu().numpy().reshape(14, 14)
+
+            # Phóng nội suy lên 224x224 (normalize attention về [0,255] trước khi tạo ảnh)
+            attn_224 = np.array(
+                Image.fromarray((attn_weights / max(attn_weights.max(), 1e-9) * 255.0).astype(np.uint8))
+                .resize((224, 224), Image.BILINEAR)
+            ).astype(np.float32) / 255.0
+        
+            # Ground Truth Mask bán tự động (Otsu thích ứng): vùng mảng xơ nhĩ trắng sáng
+            # Otsu tự chọn ngưỡng tối ưu cho từng ảnh → khớp vùng tổn thương tốt hơn ngưỡng cứng
+            from skimage.filters import threshold_otsu
+            gray = img_np.mean(axis=2)
+            otsu_thr = threshold_otsu(gray)
+            gt_mask = (gray > otsu_thr) & (np.std(img_np, axis=2) < 45)
+            if gt_mask.sum() == 0:
+                gt_mask = gray > np.percentile(gray, 85)
             
-        # Predicted Mask (a): lấy top 15% năng lượng chú ý
-        tau_attn = np.percentile(attn_224, 85)
-        pred_mask = attn_224 >= tau_attn
+            # Predicted Mask (a): lấy top 15% năng lượng chú ý
+            tau_attn = np.percentile(attn_224, 85)
+            pred_mask = attn_224 >= tau_attn
 
-        # Predicted Mask (b) — AREA-MATCHED (upper bound công bằng):
-        # lấy top-k pixel attention sao cho area(pred) == area(GT)
-        k_area = int(gt_mask.sum())
-        flat = attn_224.flatten()
-        thresh_area = np.partition(flat, -k_area)[-k_area] if 0 < k_area < flat.size else flat.min()
-        pred_mask_am = attn_224 >= thresh_area
+            # Predicted Mask (b) — AREA-MATCHED (upper bound công bằng):
+            # lấy top-k pixel attention sao cho area(pred) == area(GT)
+            k_area = int(gt_mask.sum())
+            flat = attn_224.flatten()
+            thresh_area = np.partition(flat, -k_area)[-k_area] if 0 < k_area < flat.size else flat.min()
+            pred_mask_am = attn_224 >= thresh_area
         
-        # Tính IoU, Dice, Dice Loss
-        seg_res = compute_segmentation_metrics(pred_mask, gt_mask)
-        seg_am = compute_segmentation_metrics(pred_mask_am, gt_mask)
-        results_table.append({
-            "Image": img_p.name,
-            "IoU": f"{seg_res['iou']:.4f}",
-            "Dice": f"{seg_res['dice']:.4f}",
-            "DiceLoss": f"{seg_res['dice_loss']:.4f}",
-            "IoU_AM": f"{seg_am['iou']:.4f}",
-            "Dice_AM": f"{seg_am['dice']:.4f}",
-            "DiceLoss_AM": f"{seg_am['dice_loss']:.4f}",
-        })
+            # Tính IoU, Dice, Dice Loss
+            seg_res = compute_segmentation_metrics(pred_mask, gt_mask)
+            seg_am = compute_segmentation_metrics(pred_mask_am, gt_mask)
+            results_table.append({
+                "Image": img_p.name,
+                "IoU": f"{seg_res['iou']:.4f}",
+                "Dice": f"{seg_res['dice']:.4f}",
+                "DiceLoss": f"{seg_res['dice_loss']:.4f}",
+                "IoU_AM": f"{seg_am['iou']:.4f}",
+                "Dice_AM": f"{seg_am['dice']:.4f}",
+                "DiceLoss_AM": f"{seg_am['dice_loss']:.4f}",
+            })
         
-        # Vẽ trực quan 4 khung hình: Ảnh gốc, Ground Truth Mask, Attention Heatmap, Overlay Masks
-        fig, axes = plt.subplots(1, 4, figsize=(18, 4.5))
+            # Vẽ trực quan 4 khung hình: Ảnh gốc, Ground Truth Mask, Attention Heatmap, Overlay Masks
+            fig, axes = plt.subplots(1, 4, figsize=(18, 4.5))
         
-        axes[0].imshow(img_np)
-        axes[0].set_title(f"1. Ảnh gốc ({img_p.name})", fontsize=11, fontweight="bold")
-        axes[0].axis("off")
+            axes[0].imshow(img_np)
+            axes[0].set_title(f"1. Ảnh gốc ({img_p.name})", fontsize=11, fontweight="bold")
+            axes[0].axis("off")
         
-        axes[1].imshow(gt_mask, cmap="gray")
-        axes[1].set_title("2. Ground Truth Mask (Vùng tổn thương xơ nhĩ)", fontsize=11, fontweight="bold")
-        axes[1].axis("off")
+            axes[1].imshow(gt_mask, cmap="gray")
+            axes[1].set_title("2. Ground Truth Mask (Vùng tổn thương xơ nhĩ)", fontsize=11, fontweight="bold")
+            axes[1].axis("off")
         
-        im_at = axes[2].imshow(attn_224, cmap="jet")
-        axes[2].set_title("3. Attention Heatmap (Spatial Cross-Attention)", fontsize=11, fontweight="bold")
-        axes[2].axis("off")
-        plt.colorbar(im_at, ax=axes[2], fraction=0.046, pad=0.04)
+            im_at = axes[2].imshow(attn_224, cmap="jet")
+            axes[2].set_title("3. Attention Heatmap (Spatial Cross-Attention)", fontsize=11, fontweight="bold")
+            axes[2].axis("off")
+            plt.colorbar(im_at, ax=axes[2], fraction=0.046, pad=0.04)
         
-        # Overlay: GT màu xanh lá, Pred màu đỏ, giao nhau màu vàng
-        overlay = np.zeros((224, 224, 3), dtype=np.uint8)
-        overlay[gt_mask] = [0, 255, 0]          # Xanh lá = GT
-        overlay[pred_mask] = [255, 0, 0]        # Đỏ = Pred Attention
-        intersection = np.logical_and(pred_mask, gt_mask)
-        overlay[intersection] = [255, 255, 0]  # Vàng = Trùng khớp (Intersection)
+            # Overlay: GT màu xanh lá, Pred màu đỏ, giao nhau màu vàng
+            overlay = np.zeros((224, 224, 3), dtype=np.uint8)
+            overlay[gt_mask] = [0, 255, 0]          # Xanh lá = GT
+            overlay[pred_mask] = [255, 0, 0]        # Đỏ = Pred Attention
+            intersection = np.logical_and(pred_mask, gt_mask)
+            overlay[intersection] = [255, 255, 0]  # Vàng = Trùng khớp (Intersection)
         
-        axes[3].imshow(img_np, alpha=0.5)
-        axes[3].imshow(overlay, alpha=0.6)
-        axes[3].set_title(
-            f"4. So sánh chồng lấn IoU={seg_res['iou']:.3f} | Dice={seg_res['dice']:.3f} | Loss={seg_res['dice_loss']:.3f}",
-            fontsize=11, fontweight="bold"
-        )
-        axes[3].axis("off")
+            axes[3].imshow(img_np, alpha=0.5)
+            axes[3].imshow(overlay, alpha=0.6)
+            axes[3].set_title(
+                f"4. So sánh chồng lấn IoU={seg_res['iou']:.3f} | Dice={seg_res['dice']:.3f} | Loss={seg_res['dice_loss']:.3f}",
+                fontsize=11, fontweight="bold"
+            )
+            axes[3].axis("off")
         
-        plt.tight_layout()
-        overlay_path = metric_visuals.save_figure(
-            fig, f"attention_overlay_{img_idx}_{EVAL_MODEL_TYPE.lower()}.png")
-        plt.show()
-        print(f"  ✓ Đã lưu overlay: {overlay_path.name}")
+            plt.tight_layout()
+            overlay_path = metric_visuals.save_figure(
+                fig, f"attention_overlay_{img_idx}_{EVAL_MODEL_TYPE.lower()}.png")
+            plt.show()
+            print(f"  ✓ Đã lưu overlay: {overlay_path.name}")
         
-    print("=" * 70)
-    print("BẢNG TỔNG HỢP CHỈ SỐ ĐỊNH VỊ TỔN THƯƠNG (MYRINGOSCLEROSIS SAMPLES):")
-    print("=" * 70)
-    df_seg = pd.DataFrame(results_table)
-    print(df_seg.head(10).to_string(index=False))
-    print(f"... (hiển thị 10 dòng đầu trên tổng {len(df_seg)} ảnh)")
-    print("-" * 70)
-    summary_rows = []
-    for c in ["IoU", "Dice", "DiceLoss", "IoU_AM", "Dice_AM", "DiceLoss_AM"]:
-        df_seg[c] = df_seg[c].astype(float)
-        summary_rows.append({"Metric": c, "Mean": f"{df_seg[c].mean():.4f}", "Std": f"{df_seg[c].std():.4f}"})
-    print(pd.DataFrame(summary_rows).to_string(index=False))
-    loc_payload = {
-        "model_type": EVAL_MODEL_TYPE,
-        "checkpoint": str(CHECKPOINT_PATH),
-        "n_samples": len(results_table),
-        "rows": results_table,
-        "summary": summary_rows,
+        print("=" * 70)
+        print("BẢNG TỔNG HỢP CHỈ SỐ ĐỊNH VỊ TỔN THƯƠNG (MYRINGOSCLEROSIS SAMPLES):")
+        print("=" * 70)
+        df_seg = pd.DataFrame(results_table)
+        print(df_seg.head(10).to_string(index=False))
+        print(f"... (hiển thị 10 dòng đầu trên tổng {len(df_seg)} ảnh)")
+        print("-" * 70)
+        summary_rows = []
+        for c in ["IoU", "Dice", "DiceLoss", "IoU_AM", "Dice_AM", "DiceLoss_AM"]:
+            df_seg[c] = df_seg[c].astype(float)
+            summary_rows.append({"Metric": c, "Mean": f"{df_seg[c].mean():.4f}", "Std": f"{df_seg[c].std():.4f}"})
+        print(pd.DataFrame(summary_rows).to_string(index=False))
+        loc_payload = {
+            "model_type": EVAL_MODEL_TYPE,
+            "checkpoint": str(CHECKPOINT_PATH),
+            "n_samples": len(results_table),
+            "rows": results_table,
+            "summary": summary_rows,
+        }
+        metric_visuals.save_json(
+            loc_payload, f"attention_localization_{EVAL_MODEL_TYPE.lower()}.json")
+        metric_visuals.save_json(loc_payload, "attention_localization.json")
+
+        print("=" * 70)
+        print("💡 Chú thích: cột thường = top-15% attention; cột _AM = area-matched (upper bound)"); print("💡 Overlay: [Xanh lá = GT] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")
+        print("✓ Đã lưu ảnh overlay + attention_localization.json vào logs/figures")"""
+    ),
+    code_cell(
+        """# =============================================================================
+# BƯỚC 7 — CALIBRATION CHO MODEL G (temperature + ECE)
+# =============================================================================
+if EVAL_MODEL_TYPE == "g":
+    from src.calibrate_g import collect, expected_calibration_error, fit_temperature
+
+    model.eval()
+    gate_logits, cls_logits, val_labels = collect(model, loaders["val"], device)
+    labels_np = val_labels.numpy()
+    pre_gate = torch.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+    pre_cls = torch.softmax(cls_logits, dim=1).cpu().numpy()
+
+    t_gate = fit_temperature(gate_logits.mean(dim=1), val_labels)
+    t_cls = fit_temperature(cls_logits, val_labels)
+    model.set_temperatures(t_gate, t_cls)
+    gate_logits, cls_logits, val_labels = collect(model, loaders["val"], device)
+    post_gate = torch.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+    post_cls = torch.softmax(cls_logits, dim=1).cpu().numpy()
+
+    calib = {
+        "gate_branch_temperature": t_gate,
+        "classifier_temperature": t_cls,
+        "ece_before": expected_calibration_error(post_gate, labels_np),
+        "ece_after": expected_calibration_error(pre_gate, labels_np),
+        "ece_classifier_before": expected_calibration_error(pre_cls, labels_np),
+        "ece_classifier_after": expected_calibration_error(post_cls, labels_np),
+        "fit_split": "val",
+        "bounds": [0.1, 10.0],
+        "ece_bins": 15,
     }
-    metric_visuals.save_json(
-        loc_payload, f"attention_localization_{EVAL_MODEL_TYPE.lower()}.json")
-    metric_visuals.save_json(loc_payload, "attention_localization.json")
-
-    print("=" * 70)
-    print("💡 Chú thích: cột thường = top-15% attention; cột _AM = area-matched (upper bound)"); print("💡 Overlay: [Xanh lá = GT] | [Đỏ = Vùng Model chú ý] | [Vàng = Trùng khớp]")
-    print("✓ Đã lưu ảnh overlay + attention_localization.json vào logs/figures")"""
+    (RUN_DIR / "calibration.json").write_text(
+        json.dumps(calib, indent=2), encoding="utf-8")
+    print(json.dumps(calib, indent=2))
+    print(f"✓ Đã lưu calibration.json vào {RUN_DIR}")
+else:
+    print(f"ℹ️ Bước calibration chỉ áp dụng cho Model G; bỏ qua {EVAL_MODEL_TYPE.upper()}.")
+"""
     ),
 ]
 
@@ -2105,7 +2210,7 @@ def write_evaluate_notebook(model_key):
     print("Created", filename)
 
 
-for model_key in ("a", "b", "c", "d", "e", "f"):
+for model_key in ("a", "b", "c", "d", "e", "f", "g"):
     write_evaluate_notebook(model_key)
 
 
@@ -2116,7 +2221,7 @@ nb05 = [
     md_cell(
         """# 05 — COMPARE MODEL RUNS & BENCHMARK
 
-**Mục tiêu:** tổng hợp kết quả của **tất cả** thí nghiệm (A/B/C/D/E/F — và mọi seed/tag), so sánh bằng bảng + biểu đồ, xuất CSV báo cáo.
+**Mục tiêu:** tổng hợp kết quả của **tất cả** thí nghiệm (A/B/C/D/E/F/G — và mọi seed/tag), so sánh bằng bảng + biểu đồ, xuất CSV báo cáo.
 
 ## Nội dung
 
@@ -2636,4 +2741,4 @@ with open(jupiter_dir / "06_mad_ablation.ipynb", "w", encoding="utf-8") as f:
     json.dump(create_nb(nb06), f, indent=1, ensure_ascii=False)
 print("Created 06_mad_ablation.ipynb")
 
-print("\nDone. 6 notebook da duoc sinh lai voi chu thich chi tiet.")
+print("\nDone. 19 notebook da duoc sinh lai voi chu thich chi tiet.")

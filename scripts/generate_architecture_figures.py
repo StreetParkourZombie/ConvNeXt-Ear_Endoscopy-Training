@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generate detailed UNet-style architecture figures for models A-F.
+"""Generate detailed UNet-style architecture figures for models A-G.
 
 Outputs PNG/SVG to logs/figures. Run from project root:
   .venv\Scripts\python.exe scripts/generate_architecture_figures.py
@@ -218,6 +218,73 @@ def draw_f():
     save(fig, "architecture_f_v2_msf")
 
 
+
+def draw_g():
+    """Model G: dual semantic/texture branches with uncertainty-aware gate."""
+    fig, ax = base_figure(
+        "Model G — ConvNeXt-Tiny + ResNet-18 Uncertainty Fusion",
+        "GAP → LN+Linear+LN+Linear → branch uncertainty → JS-modulated 2-way gate → classifier. From scratch.",
+        figsize=(14, 5.8),
+    )
+    ax.set_xlim(0, 13.2)
+    ax.set_ylim(0.2, 5.3)
+
+    block3d(ax, 0.25, 3.15, w=0.75, h=1.25, color=GRAY,
+            label="Input\n224²×3", fontsize=8)
+
+    # Semantic track.
+    block3d(ax, 1.35, 4.05, w=1.35, h=0.75, color=BLUE,
+            label="ConvNeXt-Tiny\n7²×768", fontsize=8)
+    block3d(ax, 3.15, 4.05, w=1.65, h=0.75, color=TEAL,
+            label="GAP→LN→Linear\nLN→Linear 256D", fontsize=7.6)
+    small_block(ax, 5.25, 4.05, "p_sem\nhead", color=BLUE, w=1.25, h=0.55)
+    small_block(ax, 6.85, 4.05, "u_sem\n[H,max,margin]", color=PURPLE, w=1.5, h=0.55)
+
+    # Texture track.
+    block3d(ax, 1.35, 2.65, w=1.35, h=0.75, color=LIGHT_BLUE,
+            label="ResNet-18\n7²×512", fontsize=8)
+    block3d(ax, 3.15, 2.65, w=1.65, h=0.75, color=GREEN,
+            label="GAP→LN→Linear\nLN→Linear 256D", fontsize=7.6)
+    small_block(ax, 5.25, 2.65, "p_tex\nhead", color=GREEN, w=1.25, h=0.55)
+    small_block(ax, 6.85, 2.65, "u_tex\n[H,max,margin]", color=PURPLE, w=1.5, h=0.55)
+
+    # Input fan-out.
+    arrow(ax, 1.0, 3.78, 1.35, 4.42)
+    arrow(ax, 1.0, 3.48, 1.35, 3.02)
+    arrow(ax, 2.7, 4.42, 3.15, 4.42)
+    arrow(ax, 4.8, 4.42, 5.25, 4.32)
+    arrow(ax, 6.5, 4.32, 6.85, 4.32)
+    arrow(ax, 2.7, 3.02, 3.15, 3.02)
+    arrow(ax, 4.8, 3.02, 5.25, 2.92)
+    arrow(ax, 6.5, 2.92, 6.85, 2.92)
+
+    # JS disagreement branch; kept below to avoid overlap with feature tracks.
+    small_block(ax, 6.85, 1.45, "JS(p_sem,p_tex)\ndisagreement", color=AMBER, w=1.5, h=0.7)
+    arrow(ax, 6.5, 4.05, 6.85, 1.85, color=GRAY, dashed=True)
+    arrow(ax, 6.5, 2.65, 7.1, 2.15, color=GRAY, dashed=True)
+
+    # Gate receives features, uncertainty and JS scalar.
+    block3d(ax, 8.75, 3.05, w=1.45, h=1.3, color=PURPLE,
+            label="Gate MLP\n518→128→2\nsoftmax weights", fontsize=7.8)
+    arrow(ax, 4.8, 4.8, 8.75, 4.32, color=GRAY, dashed=True)
+    arrow(ax, 4.8, 2.65, 8.75, 3.08, color=GRAY, dashed=True)
+    arrow(ax, 8.35, 4.42, 8.75, 4.0)
+    arrow(ax, 8.35, 3.02, 8.75, 3.4)
+    arrow(ax, 8.35, 1.8, 8.75, 3.2, color=AMBER, dashed=True)
+
+    # Weighted fusion and final head.
+    block3d(ax, 10.55, 3.05, w=1.25, h=1.3, color=GREEN,
+            label="wSem·fSem\n+wTex·fTex\nLayerNorm", fontsize=7.8)
+    arrow(ax, 10.2, 3.7, 10.55, 3.7)
+    small_block(ax, 12.05, 3.05, "Head\n5 lớp", color=BLUE, w=0.8, h=1.3)
+    arrow(ax, 11.8, 3.7, 12.05, 3.7)
+
+    text(ax, 6.7, 0.55,
+         "Gate là thích nghi có trích dẫn từ UAGF; JS modulator là trục cải tiến. Không SE/XGBoost/cross-attention/pretrained.",
+         RED, fontsize=8)
+    save(fig, "architecture_g_uncertainty_fusion")
+
+
 def main():
     draw_a()
     draw_b()
@@ -225,6 +292,7 @@ def main():
     draw_d()
     draw_e()
     draw_f()
+    draw_g()
     print("Done architecture figures.")
 
 

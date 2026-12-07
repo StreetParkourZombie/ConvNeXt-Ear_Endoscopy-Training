@@ -1,6 +1,6 @@
 # ENVIRONMENT - MOI TRUONG CHAY
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cap nhat:** 2026-11-12
@@ -66,3 +66,16 @@
 ## Dataset snapshot của các run hiện tại
 
 Artifacts ghi nhận data root `data/processed_kaggle/images`, split 2.100/468/432. Các đường dẫn v2 và split 288/62/62 trong ghi chú cũ không đại diện cho run hiện tại.
+
+## Model G — môi trường và lệnh chạy (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+```powershell
+.venv\Scripts\python.exe -m src.train --model g --seed 42 --epochs 30 --batch 8 --lr 1e-4 --wd 5e-4 --warmup 5 --patience 10 --img 224 --workers 0 --data-root 'data\processed_kaggle\images' --train-root 'data\augmented_10k' --tag local_jupyter_g
+.venv\Scripts\python.exe -m src.evaluate --model g --run-dir 'runs\g_42_local_jupyter_g' --data-root 'data\processed_kaggle\images' --batch 8 --img 224
+.venv\Scripts\python.exe -m src.calibrate_g --run-dir 'runs\g_42_local_jupyter_g' --data-root 'data\processed_kaggle\images' --batch 1 --img 224 --device cuda
+```
+
+- `--pretrained` không dùng cho G; class chặn `pretrained=True`.
+- Calibration batch 1 CUDA tránh OOM trên RTX 4050 6GB.
