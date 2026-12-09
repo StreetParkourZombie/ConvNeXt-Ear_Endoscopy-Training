@@ -1,6 +1,6 @@
 # 🏥 SYSTEM CONTEXT — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Môn:** IT252DLNA — Học sâu và ứng dụng (Thạc sĩ CNTT HUFLIT)
@@ -89,3 +89,11 @@ docs/Project/Main/Report/  (báo cáo)
 ## Cập nhật trạng thái
 
 Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432. Model A–F có artifacts train/test trong `logs/backup/mad_1`; external validation Figshare A–F theo MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv`. Inference demo chính là app Streamlit; attention map không xác nhận localization tổn thương.
+
+## Model G — trạng thái hệ thống (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Code pipeline hiện có 7 model A–G; G là biến thể đối chiếu bài báo, không thay A–F.
+- A–F có Figshare MAD 1..6; G mới có MAD=1 trên Kaggle.
+- App Streamlit hiện tại vẫn demo Model D; chưa có app G.

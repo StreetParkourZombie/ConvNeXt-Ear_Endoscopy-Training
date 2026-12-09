@@ -1,10 +1,10 @@
 # 🏗️ ARCHITECTURE — ĐỀ TÀI 6: CONVNEXT-TINY + MULTI-SCALE FEATURE FUSION
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12
-**Trạng thái tại 2026-12-05:** Model A/B/C/D/E/F đều đã train và evaluate. Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
+**Trạng thái tại 2026-12-07:** Model A/B/C/D/E/F đã train/evaluate; Model G có checkpoint tốt nhất + test MAD=1, train chưa đủ 30 epoch. Dữ liệu trong run hiện tại dùng `data/processed_kaggle/images` (2.100/468/432). Nội dung split 288/62/62 bên dưới là hồ sơ snapshot cũ, không phải run hiện tại.
 
 ---
 
@@ -57,7 +57,7 @@ Mỗi run lưu thêm `run.log`, `config.json`, checkpoint và metrics. Raw datas
 | D | SGA-Fusion | Stage 3 K/V + stage 4 Q → cross-attention + gate → classifier. |
 | E | ConvNeXt-V2 Baseline | `convnextv2_tiny` + GRN → GAP → head 5 lớp; from scratch. |
 | F | ConvNeXt-V2 MSF | V2 stage-2 skip `f2`, stage-4 semantic `f4`, stage-3 K/V, stage-4 Q, `z = LN(u + alpha*m)`. |
-| D | SGA-Fusion | Stage 3 K/V + stage 4 Q → cross-attention + gate → classifier. |
+| G | Uncertainty Fusion | ConvNeXt-Tiny semantic + ResNet-18 texture → GAP/LN/projection 256D → uncertainty gate + JS → classifier. |
 
 **RQ:** Hợp nhất đặc trưng nông + sâu có cải thiện phân loại ảnh nội soi tai so với chỉ dùng đặc trưng tầng cuối?
 
@@ -166,3 +166,14 @@ Sáu mô hình A/B/C/D/E/F đã có run artifacts và test metrics. Split đư�
 Slide/Hình: A–D dùng shape trong `scripts/generate_presentation_slides.py`; E/F dùng figure từ `scripts/generate_presentation_architecture_figures.py` trong `docs/Project/Main/Presentation/Slides/figures/`. Kết quả Figshare MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv` và đã được script slide đọc.
 
 Demo inference chính là app Streamlit `app/streamlit_demo.py` (checkpoint MAD=1 của D). Bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box. E/F đều from scratch; E test macro-F1 `0,9120`, F test macro-F1 `0,9228`.
+
+## 7. Model G — kiến trúc và trạng thái
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Shape probe: `convnext_tiny (1,768,7,7)`, `resnet18 (1,512,7,7)` @224px.
+- Projector mỗi nhánh: GAP → LayerNorm → Linear → LayerNorm → Linear(256).
+- Gate: input `2*256 + 6 = 518`, MLP `518→128→2`, softmax 2 trọng số; JS dùng làm modulator mặc định `λ=0.25`.
+- Fused feature: `w_sem*f_sem + w_tex*f_tex` → LayerNorm → classifier 5 lớp.
+- Figure: `logs/figures/architecture_g_uncertainty_fusion.png/.svg`.
+- Gate là thích nghi có trích dẫn từ UAGF 2026; không SE/XGBoost/cross-attention/pretrained.

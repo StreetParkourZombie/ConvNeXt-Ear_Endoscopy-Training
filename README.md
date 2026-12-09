@@ -15,12 +15,13 @@ Thuộc học phần **IT252DLNA — Học sâu và ứng dụng** (Chương tr�
   - **Model D (SGA-Fusion — Cải tiến độc lập):** *Spatial-Guided Cross-Attention Fusion*. Khắc phục hạn chế của việc nén GAP sớm ở tầng nông, sử dụng ngữ nghĩa toàn cục của Stage 4 làm Query để định vị và trích chọn tổn thương cục bộ trên bản đồ không gian của Stage 3.
   - **Model E (ConvNeXt-V2 Baseline):** ConvNeXt-V2-Tiny có GRN, GAP → head 5 lớp. Thử nghiệm backbone V2, from scratch.
   - **Model F (ConvNeXt-V2 MSF):** V2 + stage-2 skip + cross-attention (Q stage 4, K/V stage 3) + `alpha·(f2+f4)`. From scratch.
+  - **Model G (Uncertainty Fusion):** ConvNeXt-Tiny + ResNet-18 từ đầu; uncertainty gate 2 nhánh + JS modulator; thích nghi có trích dẫn từ Panicker/UAGF/DBCANet.
 
 ---
 
 ## 🏛️ Sơ đồ Kiến trúc Chi tiết
 
-Dưới đây là sơ đồ chi tiết từ cấu trúc **ConvNeXt Block / ConvNeXt-V2 Block** đến 6 chiến lược phân loại và hợp nhất đặc trưng (**A, B, C, D, E, F**):
+Dưới đây là sơ đồ chi tiết từ cấu trúc **ConvNeXt Block / ConvNeXt-V2 Block** đến 7 chiến lược phân loại và hợp nhất đặc trưng (**A, B, C, D, E, F, G**):
 
 ### 1. Kiến trúc Vi mô: ConvNeXt Block & Stem Cell
 
@@ -289,6 +290,7 @@ Dữ liệu được lọc chống rò rỉ triệt để bằng kiểm tra tư�
 | **SGA-Fusion Cải tiến (D)** | Spatial Cross-Attention (Stage 4 Query $\times$ 196 vị trí Stage 3) | **28.0M** | **0.9537** | **0.9521** | **0.9412 (+14.1%)** | **8.35 ms** |
 | **ConvNeXt-V2 Baseline (E)** | V2-Tiny + GRN, GAP Stage 4 → Head | 27.87M | 0.9111 | 0.9120 | 0.9080 | 17.01 ms |
 | **ConvNeXt-V2 MSF (F)** | V2 + stage-2 skip + cross-attention + `alpha·(f2+f4)` | 28.21M | 0.9222 | 0.9228 | 0.8902 | chưa đo lại |
+| **Uncertainty Fusion (G)** | ConvNeXt-Tiny + ResNet-18, uncertainty gate + JS | 39.53M | 0.9005 | 0.8947 | 0.9969 ROC-AUC | 25.00 ms |
 
 > *Ghi chú 5-Fold:* Đánh giá gộp trên 404 cụm độc lập cho Macro-F1 trung bình `0.9081 ± 0.0438` với 95% Cluster Bootstrap CI là `[0.8753, 0.9396]`. Kết quả split 70/15/15 nằm trọn vẹn trong khoảng tin cậy này, chứng minh tính vững chắc của thực nghiệm.
 > *Ý nghĩa học thuật:* Mô hình B (0.9079) và C (0.9122) không vượt được baseline do GAP sớm cào bằng vị trí tổn thương vi mô. Mô hình D giữ lại bản đồ không gian $14 \times 14$ giúp tăng vọt khả năng nhận diện các tổn thương nhỏ (Myringosclerosis đạt 0.9412).
@@ -356,3 +358,13 @@ src/
 runs/                                    # Lưu trữ checkpoint (best.pt, last.pt), progress.json, metrics.json
 docs/Project/Main/                       # Toàn bộ tài liệu kỹ thuật, kiến trúc, metrics, nhật ký lỗi (MetErrors)
 ```
+
+## Model G — trạng thái triển khai (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Notebook: `notebooks/jupiter/03_g_train.ipynb`, `04_g_evaluate.ipynb`; `05_compare_runs.ipynb` gồm A–G.
+- Figure: `logs/figures/architecture_g_uncertainty_fusion.png/.svg`.
+- Metrics MAD=1: accuracy 0.9005, macro-F1 0.8947, ROC-AUC macro 0.9969.
+- Calibration: classifier ECE 0.049901 → 0.049853; không khẳng định calibration cải thiện.
+- Chưa có Figshare MAD 1..6, ablation, prior-art matrix cho G.

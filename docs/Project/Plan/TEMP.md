@@ -1,249 +1,234 @@
-# Plan thử ConvNeXt-V2 Tiny — model E
+# Plan triển khai Model G — ConvNeXt-Tiny + ResNet-18 Uncertainty-Aware Fusion
 
-**Mục tiêu:** thêm một baseline mới để so sánh với A (ConvNeXt-T gốc) và D (SGA-Fusion). Chạy thử, không đổi kết quả A/B/C/D hiện có.
+**Trạng thái:** plan triển khai. Chưa tạo code model, chưa train, chưa sửa A–F.
+**Cập nhật 2026-12-07:** đã audit full text/code các bài trong `docs/References/Papers/`. Plan chuyển từ tông "cải tiến riêng" sang **thích nghi có trích dẫn, có đối chiếu trùng lặp**.
 
-**Phạm vi:** thêm model id `e` = `ConvNeXtV2Baseline`: ConvNeXt-V2-Tiny, GAP + head 5 lớp. Không fusion, không attention mới. Giữ nguyên split MAD=1, seed 42, transform, epochs/batch/lr/warmup/patience như A để so sánh công bằng.
+## 1. Mục tiêu & phạm vi
 
----
+- Xây Model G theo [Paper_Comparision.md](file:///d:/Master%20Exers/Deep%20Learning/docs/Project/Plan/Paper_Comparision.md): `ConvNeXt-Tiny + ResNet-18 texture branch`, fusion có `uncertainty-aware gate`.
+- Huấn luyện **from scratch**. Không dùng trọng số pretrained. `src/train.py` vẫn truyền `pretrained=args.pretrained`; Model G phải từ chối khi tham số này bật.
+- Giữ nguyên protocol A–F: split theo nhóm, MAD=1 làm cấu hình chính, seed cố định, cùng `make_loaders`, cùng tiền xử lý 224×224. Audit dihedral leak và near-duplicate theo từng split; ghi số liệu vào artifact. Không dùng split image-level của `15_PLOS_ONE_2026_Reliable_Otitis_Media_Bias_Data_Quality.pdf` (paper đó giữ duplicate và báo 52% test có near-duplicate trong train, p5–6 Table 7).
+- Dataset chính: Kaggle 5 lớp. Dataset ngoại kiểm chứng: Figshare 4 lớp, đo ở MAD 1..6 theo script hiện có của project.
+- Không ghi số liệu của bài báo vào bảng kết quả slide. Bảng slide chỉ dùng kết quả đo được trong project A–F/G.
+- Không đổi artifact của A–F. Mọi file mới nằm ở run tag riêng hoặc file mới.
+- **Không nhận "kiến trúc mới/first/dynamic fusion mới".** Các thành phần sau đã có prior art và phải trích ngay khi nhắc tới: ConvNeXt-T + GAP/LN (Liu2022); dual ConvNeXt+ResNet, GAP→projection→per-sample softmax weights (Panicker 2026 ADAF); dual-branch AFF + GAP/LN head (Hao2023); entropy/max_prob/margin + validation temperature + MLP gate (UAGF 2026 code, `models/fusion_module.py:1-7,61-93,112-130`, `models/temperature.py:14-68`, `train.py:40-147`); dual-branch C=256, 7×7 + ECE before/after temperature fit val (DBCANet 2026 code, `src/models/dbcanet.py:24-47,74-167`, `src/models/cross_attention.py:26-45`).
+- Contribution được phép nói: **kết hợp có kiểm soát** semantic ConvNeXt-T + texture ResNet-18 **from scratch**, gate 2 nhánh dùng uncertainty đã trích nguồn, JS-divergence disagreement term làm hệ số điều hòa gate, calibration/classifier tách riêng, group-split sạch + Figshare external + ECE/CI trên otoscopy. Đây là cải tiến có kiểm soát, không phải phát minh cơ chế.
 
-## 1. Kiểm tra trước khi code
+## 2. Thiết kế Model G
 
-| Mục | Giá trị đã kiểm | Nguồn |
-|---|---|---|
-| timm trong `.venv` | `1.0.30` | lệnh `import timm; print(timm.__version__)` |
-| Model khả dụng | `convnextv2_tiny` nằm trong `timm.list_models("*convnextv2*")` | cùng lệnh trên |
-| Cấu hình tiny | `depths=[3,3,9,3]`, `dims=[96,192,384,768]` | [convnextv2.py](file:///d:/Master%20Exers/Deep%20Learning/docs/References/Github/FacebookResearch/ConvNeXt-V2/models/convnextv2.py#L124-L126) |
-| Khác biệt chính | block có `GRN` (Global Response Normalization), huấn luyện FCMAE | [README.md](file:///d:/Master%20Exers/Deep%20Learning/docs/References/Github/FacebookResearch/ConvNeXt-V2/README.md#L5-L9) |
-| Pretrained trong timm | Có sẵn nhưng **KHÔNG dùng**. Mọi lần chạy `pretrained=False`. | default_cfg + yêu cầu người dùng |
-| Params từ `create_model("convnextv2_tiny", pretrained=False, num_classes=0)` | `27,866,496` backbone; model E dự kiến ~27,87M + head | lệnh kiểm tra local |
-| `forward_features` trả | tensor `[B,768,7,7]` | lệnh kiểm tra local |
-| Có GRN | `stages[0].blocks[0].mlp.grn` tồn tại (`GlobalResponseNorm`) | lệnh kiểm tra local |
-
-> **Quy tắc bắt buộc: KHÔNG dùng pretrained.** Lần chạy nào cũng `pretrained=False`; model class chặn `pretrained=True`. Không dùng weight official, không dùng `--pretrained`.
-
-> Model E là baseline V2: chỉ đo backbone khác. Nếu muốn "V2 + cải tiến D", tạo model F riêng ở bước 6, sau khi E chạy xong.
-
----
-
-## 2. Thiết kế model E
-
-File mới: `src/models/convnextv2_baseline.py`.
-
-```python
-"""Model E — baseline ConvNeXt-V2-Tiny (GAP → classifier)."""
-from __future__ import annotations
-import torch
-from torch import nn
-from timm import create_model
-
-BACKBONE = "convnextv2_tiny"
-
-class ConvNeXtV2Baseline(nn.Module):
-    def __init__(self, num_classes: int = 5, dropout: float = 0.2,
-                 pretrained: bool = False):
-        super().__init__()
-        self.backbone = create_model(
-            BACKBONE, pretrained=pretrained, num_classes=0)
-        self.head = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(self.backbone.num_features, num_classes),
-        )
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.backbone.forward_features(x)   # [B,768,7,7]
-        x = x.mean(dim=(2, 3))                   # [B,768]
-        return self.head(x)
-```
-
-Smoke test trước khi train:
-
-```powershell
-Set-Location 'D:\Master Exers\Deep Learning'
-.venv\Scripts\python.exe -c "from src.models.convnextv2_baseline import ConvNeXtV2Baseline; import torch; m=ConvNeXtV2Baseline(num_classes=5); print(m(torch.randn(2,3,224,224)).shape); print(sum(p.numel() for p in m.parameters()))"
-```
-
-Kỳ vọng: `(2,5)` và ~27,9M params. Luôn random-from-scratch; model class ném lỗi nếu `pretrained=True`.
-
----
-
-## 3. Đăng ký vào train/evaluate
-
-`src/train.py`:
-- thêm `from models.convnextv2_baseline import ConvNeXtV2Baseline`
-- `MODELS["e"] = ConvNeXtV2Baseline`
-- đổi docstring đầu: `3 thí nghiệm` → `các thí nghiệm A–E`.
-
-`src/evaluate.py`:
-- thêm cùng import
-- `MODELS["e"] = ConvNeXtV2Baseline`
-- docstring: thêm ví dụ `--model e`.
-
-Không đổi `src/common/*`, không đổi data/transforms.
-
----
-
-## 4. Lệnh chạy thử
-
-Từ `D:\Master Exers\Deep Learning`:
-
-```powershell
-$env:PYTHONIOENCODING='utf-8'
-.venv\Scripts\python.exe -m src.train --model e --seed 42 --epochs 30 --batch 8 --lr 1e-4 --wd 5e-4 --warmup 5 --patience 10 --img 224 --workers 0 --tag local_jupyter_e
-```
-
-Ghi log:
-
-```powershell
-Get-Content runs\e_42_local_jupyter_e\run.log | Tee-Object -FilePath logs\03_train_e.log
-.venv\Scripts\python.exe -m src.evaluate --model e --seed 42 --run-dir runs\e_42_local_jupyter_e | Tee-Object -FilePath logs\04_evaluate_e.log
-```
-
-Nếu OOM: giữ split/lr/epochs 30, đổi `--batch 4`, ghi rõ vào `config.json` và slide. Không đổi ngưỡng MAD hay tập test. A–D dùng `epochs=30`, `batch=8`, `lr=1e-4`, `warmup=5`. E dùng cùng cấu hình để so sánh công bằng.
-
-Không dùng `--pretrained`. Model E luôn random-from-scratch.
-
----
-
-## 5. Notebook 03 / 04 / 05
-
-`scripts/generate_jupiter_notebooks.py` cần sửa tối thiểu:
-
-1. `MODEL_CHOICE` comment dòng ~1169: thêm `"e": ConvNeXt-V2 Tiny Baseline`. Notebook hiện đã `EPOCHS = 30`, `BATCH_SIZE = 8` — giữ nguyên; generator dòng ~1170/1171 cũng đã 30/8.
-2. `model_map` trong cell "GIẢI PHẪU..." (~1282): thêm `"e": ConvNeXtV2Baseline`, import class. Nhánh visualize E đi theo nhánh `a` (`sample_model.backbone.forward_features` + GAP + head). Giải phẫu block phải chỉ GRN: `sample_model.backbone.stages[0].blocks[0].mlp.grn`.
-3. `MODEL_MAP` trong notebook 04 (~1604): thêm `"e": ConvNeXtV2Baseline`.
-4. `EVAL_MODEL_TYPE = "e"` để evaluate E; file sinh `logs/04_evaluate_e.log` và `logs/figures/*_evaluate_e.png/json`.
-5. `05_compare_runs.ipynb` tự quét `runs/*` + file evaluate → E tự vào bảng so sánh. Kiểm tra cột "Model" hiển thị `E`; nếu parser lấy prefix tên run thì `e_42_...` vẫn ra `E`.
-
-Không cần sinh lại notebook nếu chạy train/evaluate trực tiếp bằng lệnh ở mục 4. Chỉ sinh lại khi muốn notebook hiển thị đúng architecture E.
-
----
-
-## 6. Cập nhật slide so sánh (sau khi có số liệu)
-
-`scripts/generate_presentation_slides.py`:
-- thêm `INTERNAL["e"]`, `TRAIN_VAL["e"]`, `CLINICAL["e"]` từ `logs/04_evaluate_e.log`.
-- slide `4.2 (1)`: thêm dòng `E ConvNeXt-V2` vào bảng A/B/C/D/E và KPI. Chú thích nguồn logs.
-- slide `4.2 (1b)`: thêm cột E. Table 11×6, vẫn fit 13.333 inch.
-- slide `3.3`: thêm một slide cấu trúc E (patch 4×4 → stem → 4 stage có GRN → GAP → head 5 lớp). Không vẽ attention.
-- slide `3.4`: cập nhật "bài báo gốc" thành 2 dòng: ConvNeXt-T (Liu 2022) và ConvNeXt-V2-T (Woo 2023), kèm khác biệt GRN/FCMAE. Không so trực tiếp top-1 ImageNet với F1 ảnh tai.
-- slide `5.x`: chỉ đổi khi có số liệu E thật.
-
----
-
-## 7. Tiêu chí dừng / quyết định
-
-| Kết quả E | Hành động |
-|---|---|
-| Macro-F1 E < D | Giữ D là mô hình chính. Báo cáo E là baseline mạnh hơn A/B/C hay không. |
-| Macro-F1 E ≥ D | Cần chạy thêm seed 42→123/2024 trước khi đổi kết luận. Không đổi slide khi chỉ thắng 1 seed. |
-| E pretrained | Không áp dụng. Yêu cầuscratch-only. |
-| Muốn cải tiến hơn nữa | Tạo model F = ConvNeXt-V2 + SGA head (thay `convnext_tiny` bằng `convnextv2_tiny` trong `attention_fusion.py`), train cùng split. Chỉ làm sau khi E xong. |
-
----
-
-## 8. Thứ tự thực hiện
-
-1. Tạo `src/models/convnextv2_baseline.py`.
-2. Smoke test shapes/params.
-3. Đăng ký `MODELS["e"]` trong `src/train.py` và `src/evaluate.py`.
-4. Train E từ scratch, seed 42, cùng hyperparameter A/D.
-5. Evaluate E, lưu `logs/03_train_e.log`, `logs/04_evaluate_e.log`, figures.
-6. So sánh A/B/C/D/E; quyết định giữ D hay đổi.
-7. Chỉ sau khi có số liệu: sửa notebook generator và slide generator.
-
----
-
-## 9. Rủi ro
-
-- `timm 1.0.30` dùng kiến trúc V2 có GRN. Model E luôn gọi `create_model(..., pretrained=False)`; `--pretrained` bị chặn.
-- `--batch 8`, `epochs 30`, `lr 1e-4`, `warmup 5` khớp cấu hình A–D trên RTX 4050 6GB. Chạy E với cấu hình này để so sánh công bằng. Nếu OOM, giảm batch và ghi rõ.
-- Model E luôn gọi `create_model(..., pretrained=False)`; `--pretrained` bị chặn.
-- ConvNeXt repo gốc (`docs/References/.../ConvNeXt`) chỉ là bản V1; không copy code từ đó cho V2.
-- Không tải weight official; tránh vướng license CC-BY-NC.
-
-
----
-
-# Đề xuất kiến trúc mới — ConvNeXt-V2 + Multi-Scale Spatial Fusion (MSF)
-
-## 1. Chẩn đoán từ kết quả D và E
-
-| Mô hình | Đúng | Macro-F1 | Lỗi chính |
-|---|---:|---:|---|
-| D (ConvNeXt-T + SGA) | `0,9422` | `0,9430` | Myringo → Normal `12`, Normal → Myringo `6`, COM → Normal `6` |
-| E (ConvNeXt-V2-T baseline) | `0,9111` | `0,9120` | COM → Normal `15`, Myringo → Normal `11`, Cerumen → COM `5` |
-
-- D và E cùng sai `20/450` ảnh. D sai `26` ảnh, E sai `40` ảnh; E đúng `6` ảnh D sai, D đúng `20` ảnh E sai → lỗi có phần bổ trợ. Hợp nhất có cơ sở.
-- E có ROC-AUC `0,9897`, PR-AUC `0,9739`, cao hơn D (`0,9824`, `0,9391`) dù F1 thấp hơn → E xếp hạng mẫu tốt nhưng ngưỡng/classifier yếu ở lớp khó.
-- Lỗi tập trung ở cặp Myringosclerosis ↔ Normal và COM → Normal. Đây là lớp tổn thương nhỏ, dễ nhầm với màng nhĩ bình thường/có vết mờ.
-- ConvNeXt-V2 có GRN tăng cường cạnh tranh kênh; SGA của D dùng K/V không gian stage 3 và Q từ stage 4. Giữ cơ chế đó, bổ sung thông tin đa tỉ lệ từ stage 2.
-
-## 2. Kiến trúc đề xuất — Model F (khuyến nghị)
-
-Tên: `ConvNeXtV2MsfFusion`. Backbone `convnextv2_tiny`, **from scratch**.
+### 2.1 Kiến trúc
 
 ```text
-Ảnh 224×224
-  → stem (patch 4×4) → stage 1
-  → stage 2: (192,28,28) → GAP → LN → Linear 192→128      = f2
-  → stage 3: (384,14,14) → Conv1×1+BN → K,V (196×128)     = K,V
-  → stage 4: (768,7,7)   → GAP+LN+Linear → Q (1×128)       = Q
-                         → GAP+LN+Linear 768→128          = f4
+ảnh 224×224
+├── ConvNeXt-Tiny backbone  → feature map [B,768,7,7]  → GAP → f_c [B,768] → LayerNorm → Linear → LayerNorm → Linear project → f_c' [B,256]
+└── ResNet-18 texture branch → feature map [B,512,7,7]  → GAP → f_r [B,512] → LayerNorm → Linear → LayerNorm → Linear project → f_r' [B,256]
 
-Spatial cross-attention: A = softmax(QKᵀ/√d) V            = [B,128]
-Gated residual:          g = σ(learned_gate)
-                         u = Q + g·A
+f_c' ─┬─→ branch head C → logits_c → softmax → p_c
+      └─→ feature cho gate
+f_r' ─┬─→ branch head R → logits_r → softmax → p_r
+      └─→ feature cho gate
 
-Multi-scale context:     m = LayerNorm(f2 + f4)            = [B,128]
-Final fusion:            z = LayerNorm(u + α·m)              = [B,128]
-Classifier:              Dropout(0.2) → Linear(128→5)
+uncertainty_c = [entropy(p_c), max_prob(p_c), margin(p_c)]
+uncertainty_r = [entropy(p_r), max_prob(p_r), margin(p_r)]
+
+gate_input = concat(f_c', f_r', uncertainty_c, uncertainty_r)  # 2*DIM + 6 = 518
+j_s = JS_divergence(p_c, p_r)                              # disagreement giữa 2 nhánh
+gate = MLP(gate_input) → softmax 2 chiều → w_c, w_r
+w = normalize(w * (1 + λ * j_s))                           # λ trong config, mặc định 0.25
+
+fused = w[:, 0:1] * f_c' + w[:, 1:2] * f_r'
+logits = classifier(LayerNorm(fused))                         # 5 lớp Kaggle
 ```
 
-### Thành phần mới so với D/E
+- `DIM = 256`. Shape đã probe bằng `.venv\Scripts\python.exe` với `timm` 224×224: `convnext_tiny (1, 768, 7, 7)`, `resnet18 (1, 512, 7, 7)`. Vẫn probe lại trong smoke test của run; nếu khác, ghi shape thực tế vào `run.log`, không giả định.
+- C=256 + spatial 7×7 + GAP + ECE trước/sau temperature fit val cũng xuất hiện ở DBCANet (code `src/models/dbcanet.py:34,42,77-78`, `configs/default.yaml:55-56,90`; paper p6 Table1, p18 Table12). Không dùng các con số đó làm bằng chứng mới.
+- Branch head là `Linear(DIM, num_classes)` sau `Dropout`. Branch head chỉ tạo uncertainty cho gate; không cộng trực tiếp vào logits cuối. Tránh dùng y hệt tên `head_c/head_r` của UAGF; dùng `uncertainty_head_conv`, `uncertainty_head_res`.
+- **Gate là partial adaptation của UAGF 2026, không phải thiết kế độc lập.** Code UAGF `models/fusion_module.py` lines 1–7, 61–64, 66–81, 83–93, 112–129 đã có branch head, `[entropy,max_prob,margin]`, gate MLP và weighted fusion. Giữ formula nhưng ghi `adapted from UAGF 2026` trong code/doc.
+- **Code-level chống copy UAGF:** không dùng tên `AdaptiveFusionModule`, `se_c/se_s/se_e`, `head_c/head_s/head_e`, `gate_mlp`, `T_c/T_s/T_e`, `set_branch_temps`, `ProxyClassifier`, CSV feature loader. Dùng tên/class riêng trong `src/models/model_g.py`. Dù vậy gate vẫn là partial adaptation — bắt buộc ghi `adapted from UAGF 2026` và trích 3 file code ở mục 1.
 
-1. **Stage-2 skip (multi-scale):** D chỉ dùng stage 3 làm K/V, bỏ stage 2. Thêm f2 giúp giữ chi tiết nhỏ hơn (vôi hóa, lỗ thủng) trước khi GRN/stage sâu nén thông tin. Module nhẹ: GAP + LayerNorm + Linear `192→128`.
-2. **GRN-aware gating:** GRN trong V2 tăng cạnh tranh kênh; giữ gate học được như D để mạng tự quyết định mức dùng attention. Gate khởi tạo `0` như D → huấn luyện ổn định.
-3. **Dual query path:** dùng cả Q từ stage 4 và f4 GAP. Q phục vụ attention; f4 phục vụ residual ngữ nghĩa.
-4. `α` là tham số vô hướng học được, khởi tạo `1` để m=0 ban đầu do LayerNorm(f2+f4) có mean 0; classifier `Dropout(0.2) → Linear(128→5)`.
-5. **Không dùng pretrained.** `create_model(..., pretrained=False)`; chặn `pretrained=True` như model E.
+- Gate dùng formula uncertainty giống UAGF `models/fusion_module.py:83-93`. Copy ngắn đoạn 4 dòng này có trích dẫn; không copy phần `SEBlock`, `gate_mlp` 1024→512→128→3, `ProxyClassifier`, `LabelSmoothingCE`, `train.py` pipeline, hoặc `utils/data_loader.py` feature CSV. Model G học end-to-end từ ảnh, không extract feature CSV rồi fusion như UAGF `train.py:40-147` và `utils/data_loader.py:18-80`.
 
-## 3. Biến thể ablation (chạy sau F)
+```python
+entropy = -(probs * (probs + 1e-12).log()).sum(dim=1, keepdim=True)
+max_prob = torch.max(probs, dim=1, keepdim=True)[0]
+sorted_p = torch.topk(probs, 2, dim=1)[0]
+margin = sorted_p[:, 0:1] - sorted_p[:, 1:2]
+```
 
-| Biến thể | Thay đổi | Câu hỏi kiểm chứng |
+- Topology MLP gate phải khác UAGF: Model G dùng 2 lớp nhẹ `Linear(518,128) → ReLU → Dropout(0.2) → Linear(128,2)`, không dùng `Linear(gate_in,1024)→BN→ReLU→Dropout→Linear(1024,512)→BN→...` của UAGF `fusion_module.py:68-81`. Ghi rõ đây là rút gọn có trích dẫn, không phải thiết kế mới.
+- Gọi cơ chế là `uncertainty-aware gate`, ghi rõ `adapted from UAGF 2026` trong doc/code comment. Không gọi là confidence gate.
+- **Structural axis bổ sung để tránh trùng UAGF/ADAF:** chọn một phương án rõ ràng trong config, không làm cả hai:
+  - `js_as_feature`: gate input = `concat(f_c', f_r', u_c, u_r, JS)` → 519;
+  - `js_as_modulator` (mặc định): gate input giữ 518, `w = normalize(w * (1 + λ * JS))`, `λ=0.25`.
+  JS đo disagreement giữa hai nhánh — khác entropy/max_prob/margin nội nhánh. Ablation bắt buộc: gate không JS vs gate có JS.
+- **Code-level chống copy DBCANet:** không dùng `DimensionAligner` (`Conv2d(1x1)→BN→ReLU→interpolate`) của DBCANet `src/models/cross_attention.py:26-45`; Model G dùng `LayerNorm→Linear→LayerNorm→Linear` trên vector đã GAP, không giữ feature map 7×7 để attention. Không dùng `CrossAttentionFusion`, `UnidirectionalCrossAttentionFusion`, `FFN`, `xavier_init_module`, `ClassificationHead` (`GAP→FC512→BN→ReLU→Dropout→FC`) của `src/models/dbcanet.py:24-55,118-139`. Không dùng sigmoid gate kiểu BiFusion của `src/models/baselines.py:42-57`; gate G là 518→2 softmax weight, không phải `Conv→BN→Sigmoid` nhân feature map. Không dùng `freeze_backbones/unfreeze_backbones`, two-stage fine-tune (`src/models/dbcanet.py:169-200`, `src/training/trainer.py:45-57,95-108`) hay `ClassAwareWeightedFocalLoss` (`src/losses/cwfl.py:24-85`). Average fusion của DBCANet (`src/models/dbcanet.py:162`) bị loại; average chỉ giữ làm ablation baseline. Split group-aware của DBCANet (`src/data/dataset.py:105-138`) là prior art protocol; giữ split A–F, không nhận là mới.
+
+### 2.2 API đề xuất
+
+File mới `src/models/model_g.py`, class `ConvNeXtResNetUncertaintyFusion`:
+
+```python
+ConvNeXtResNetUncertaintyFusion(
+    num_classes=5,
+    dropout=0.2,
+    pretrained=False,
+    dim=256,
+    js_mode="js_as_modulator",
+    lambda_js=0.25,
+)
+```
+
+- `forward(x)` trả `logits`.
+- `forward(x, return_aux=True)` trả `(logits, aux)`, với:
+
+```python
+aux = {
+    "gate_weights": w,                                  # [B,2], sau JS modulator
+    "gate_weights_pre_js": torch.cat([w_c, w_r], dim=1), # [B,2]
+    "js_disagreement": j_s,                             # [B,1]
+    "p_c": p_c,
+    "p_r": p_r,
+    "uncertainty_c": uncertainty_c,                    # [B,3]
+    "uncertainty_r": uncertainty_r,                    # [B,3]
+}
+```
+
+- Nếu `pretrained` truthy: raise ngay trong `__init__`. Không âm thầm bỏ qua tham số.
+- Dùng `timm.create_model("convnext_tiny", num_classes=0)` cho semantic branch và `timm.create_model("resnet18", num_classes=0)` cho texture branch.
+
+## 3. Calibration & ECE
+
+- Fit **hai temperature riêng**: một cho branch uncertainty dùng trong gate, một cho classifier output. Gate-branch temperature mượn cơ chế UAGF `models/temperature.py:14-68` (fit NLL trên val, `bounds=(0.1,10.0)`, `minimize_scalar`); UAGF chỉ fit 3 branch temp, **không có classifier temperature** — classifier temp là phần bổ sung của project. DBCANet p18 Table12 cũng có temperature fit val; không gọi là mới.
+- Fit trên validation set, không dùng test set. Dùng NLL scalar search như UAGF reference: `bounds=(0.1, 10.0)`, `scipy.optimize.minimize_scalar`. Temperature scaling gốc: Guo et al., ICML 2017 — phải trích. ECE 15 bin + temperature fit trên val đã có trong DBCANet code `src/evaluation/calibration.py:16-38,62-77` và `experiments/run_calibration.py:4-6`; không gọi là mới.
+- Lưu `calibration.json` trong run dir:
+
+```json
+{
+  "gate_branch_temperature": 0.0,
+  "classifier_temperature": 0.0,
+  "ece_before": 0.0,
+  "ece_after": 0.0,
+  "fit_split": "val",
+  "bounds": [0.1, 10.0],
+  "lambda_js": 0.25,
+  "ece_bins": 15
+}
+```
+- 15 bin equal-width trùng DBCANet code `src/evaluation/calibration.py:16-38` và `configs/default.yaml:90`; giữ để so sánh công bằng, không gọi là thiết kế mới.
+
+- ECE dùng 15 bin equal-width, macro theo lớp hoặc overall — chọn một và ghi rõ trong file. Giữ cách tính nhất quán giữa before/after và giữa A–G.
+- Disagreement term cũng gần với multi-view disagreement benchmarks (Konrada 2026). Không gọi là mới; gọi là hệ số điều hòa gate lấy từ sự bất đồng giữa 2 nhánh.
+- Nếu `ece_after` không giảm hoặc giảm không đáng kể, vẫn giữ số liệu và ghi nhận âm; không chỉnh tay để đẹp kết quả.
+- Slide chỉ nói: cơ chế calibration được mượn có trích dẫn từ UAGF cho nhánh uncertainty; classifier temperature tách riêng do project bổ sung; áp dụng cho otoscope 2 nhánh và protocol split riêng.
+
+## 4. Files sẽ thêm/sửa
+
+### File mới
+
+- `src/models/model_g.py` — định nghĩa Model G.
+- `src/calibrate_g.py` — fit temperature, tính ECE before/after, ghi `calibration.json`.
+- `scripts/eval_figshare_g_all_mad.py` — chạy Figshare 4 lớp cho G qua MAD 1..6, xuất CSV tổng hợp.
+
+### File sửa tối thiểu
+
+- `src/train.py`:
+  - import `ConvNeXtResNetUncertaintyFusion`;
+  - thêm `"g": ConvNeXtResNetUncertaintyFusion` vào `MODELS`.
+  - Không sửa `make_loaders`, loss, scheduler, early-stop.
+- `src/evaluate.py`:
+  - import class G;
+  - thêm `"g"` vào `MODELS`;
+  - đọc `aux` khi có để lưu gate weight examples.
+- `src/common/metrics.py` — chỉ thêm helper ECE + JS divergence nếu chưa có. Không đổi hàm `compute_metrics` hiện hữu.
+- Docs cập nhật sau khi có kết quả thật: `docs/Project/Main/Architecture.md`, `Metrics.md`, `Drawbacks.md`, và bảng so sánh trong `Paper_Comparision.md`. Không cập nhật trước khi chạy.
+
+## 5. Lệnh chạy
+
+Smoke test shape + aux trước khi train:
+
+```bash
+cd "d:\Master Exers\Deep Learning"
+python -c "import torch; from src.models.model_g import ConvNeXtResNetUncertaintyFusion as G; m=G(num_classes=5,pretrained=False).eval(); x=torch.randn(2,3,224,224); logits,aux=m(x,return_aux=True); print(logits.shape, aux['gate_weights'].shape, aux['uncertainty_c'].shape)"
+```
+
+Train cấu hình chính MAD=1:
+
+```bash
+python src/train.py --model g --seed 42 --epochs 30 --batch 8 --lr 1e-4 --wd 5e-4 --warmup 5 --patience 10 --img 224 --workers 0 --tag local_jupyter_g
+```
+
+- Không truyền tham số pretrained.
+- Run dir kỳ vọng: `runs/g_42_local_jupyter_g`.
+- Nếu OOM: giữ `--batch 8`, giảm workers hoặc image size theo cấu hình đã dùng cho A–F; ghi lý do vào `run.log`. Không đổi seed giữa các lần so sánh.
+
+Evaluate Kaggle:
+
+```bash
+# Đối chiếu tên flag trong src/evaluate.py trước khi chạy; dùng run tag g_42_local_jupyter_g.
+python src/evaluate.py --model g --run g_42_local_jupyter_g
+```
+
+Calibration:
+
+```bash
+python src/calibrate_g.py --run g_42_local_jupyter_g
+```
+
+Figshare MAD 1..6:
+
+```bash
+python scripts/eval_figshare_g_all_mad.py --run g_42_local_jupyter_g --out runs/g_42_local_jupyter_g/figshare_all_mad.csv
+```
+
+Nếu flag CLI của evaluator/Figshare khác mô tả ở trên, ưu tiên argparse trong file tương ứng và ghi lệnh chạy thật vào `run.log`.
+
+## 6. Artifacts bắt buộc
+
+Trong `runs/g_42_local_jupyter_g/`:
+
+- `config.json`, `run.log`, `history.json`, `progress.json`, `best_meta.json`, `best.pt`, `last.pt`.
+- `metrics.json`, `predictions.csv`.
+- Clinical figures từ `metric_visuals.save_clinical_evaluation`: confusion matrix, ROC/PR theo lớp, clinical summary.
+- `calibration.json` với temperature và ECE before/after.
+- `gate_examples.csv`: 20 mẫu có `gate_weights`, `entropy`, `max_prob`, `margin` của hai branch, kèm nhãn thật và dự đoán.
+- `gate_weight_distribution.png` + `js_vs_no_js.png`: histogram trọng số gate và phân bố JS theo nhãn; bắt nguồn từ ý gate-weight plot của UAGF `visualize.py:116-137`, nhưng vẽ bằng `metric_visuals` của project.
+- `ablation_g.csv`: so sánh G với concat fusion, average fusion, learnable gate tĩnh, gate không JS, gate có JS (mặc định). Cùng split, cùng seed.
+- `prior_art_matrix.md`: bảng đối chiếu Panicker/UAGF/DBCANet/Hao2023/Liu2022/Li2026/Konrada2026/Shkolnikov2026 với G, kèm trích dẫn và page/line evidence đã audit. Li2026 = dual-branch local/global GAP fusion; Konrada2026 = uncertainty/split/bootstrap background; Shkolnikov2026 = seed-variance/reproducibility. Thêm DBCANet `src/models/baselines.py:42-57` = sigmoid gated dual-branch prior art; `src/evaluation/calibration.py:16-38,62-77` = 15-bin ECE + val-fitted temperature prior art. Vì `models/fusion_module.py:89-93` được copy ngắn, thêm MIT license notice của UAGF: `Copyright (c) 2026 Biomedical-lab` (`docs/References/Papers/Code/UAGF/LICENSE:1-3`).
+- `figshare_all_mad.csv`: kết quả MAD 1..6 cho G.
+- `model_g_smoke.log`: shape backbone, shape feature sau GAP, shape gate input.
+
+## 7. Bảng so sánh & slide
+
+- Bảng chính: A → B → C → D → E → F → G, MAD=1, Kaggle 5 lớp, cùng seed. Chỉ số: accuracy, macro-F1, macro-AUC nếu có, ECE, params, epochs.
+- Bảng phụ: G vs concat, G vs average, G vs learnable gate tĩnh, G vs gate không JS. Mục đích: đo đóng góp của uncertainty gate và disagreement term so với fusion đơn giản.
+- Bảng đối chiếu prior art: G chỉ claim là thích nghi có trích dẫn; Liu2022 = nền backbone; Panicker = kỹ thuật fusion; UAGF = nguồn gate/uncertainty; DBCANet = đối thủ otoscopy + calibration; Hao2023/Li2026 = dual-branch fusion; PLOS2026/Konrada2026 = split/uncertainty rationale; Shkolnikov2026 = seed variance.
+- Bảng ngoại: G trên Figshare 4 lớp, MAD 1..6. So sánh với A–F nếu đã có artifact cùng cấu hình.
+- Slide 3.4 giữ nguyên: Liu2022 là nền tảng backbone đã so sánh qua A. Không thêm G vào nhóm "backbone gốc".
+- Slide đối chiếu bài báo: nói về điểm trùng và điểm khác về method/protocol. Không chép bảng số liệu công bố vào slide kết quả.
+
+## 8. Rủi ro & tiêu chí dừng
+
+| Rủi ro | Dấu hiệu | Xử lý / dừng |
 |---|---|---|
-| F0 | V2 + SGA y hệt D (chỉ đổi backbone) | GRN có đủ thay stage-2 skip không? |
-| F1 | F0 + stage-2 skip | Stage 2 có giảm COM/Myringo → Normal không? |
-| F2 | F1 + learned α cho `m` | Cân bằng tự động có tốt hơn cố định không? |
-| F3 | F1 + ConvBlock `3×3` trên K/V | Local context có tốt hơn Conv1×1 không? |
+| OOM | CUDA out of memory ở batch 8 | Giảm batch hoặc tắt workers; nếu vẫn OOM, dừng và báo cáo, không đổi kiến trúc ngầm |
+| Shape feature khác dự kiến | smoke log không khớp `[B,768,7,7]` / `[B,512,7,7]` | Dừng train, sửa projection, chạy lại smoke test |
+| Gate collapse | `gate_weights` gần như constant trên validation | Ghi `gate_examples.csv`, chạy ablation; nếu G không hơn learnable gate tĩnh, kết luận gate không có ích |
+| Temperature overfit | ECE val giảm nhưng ECE test tăng | Giữ số liệu thật, báo cáo overfit; không tune thêm trên test |
+| Gain yếu | macro-F1 G ≤ D hoặc F trên MAD=1 | Vẫn giữ artifact; slide nói G là thích nghi có trích dẫn, không khẳng định vượt trội |
+| Trùng prior art | reviewer chỉ ra ADAF/UAGF/DBCANet đã làm cùng | Đã có `prior_art_matrix.md`; slide dùng từ "thích nghi", không claim novelty |
+| JS làm gate lệch | weight sụp về 1 nhánh trên val | Giảm `lambda_js`, ghi ablation; nếu không ổn, bỏ JS và đổi thành "replication có kiểm soát" |
+| Sai protocol | split không group-aware hoặc seed khác A–F | Dừng, xóa run tag thử, train lại từ đầu |
 
-Khuyến nghị chạy F1 trước. Nếu F1 thắng D và E trên macro-F1 ở cùng seed, đó là cải tiến đáng báo cáo. Nếu F1 chỉ thắng về ROC-AUC, giữ D làm mô hình chính, báo F1 là thử nghiệm phụ.
+## 9. Checklist nghiệm thu
 
-## 4. Phương án hybrid — không chọn làm chính
-
-Có sẵn trong timm: `swin_tiny_patch4_window7_224`, `swinv2_cr_tiny_224`, `resnet18/34/50`, `convnextv2_tiny`. Hybrid kiểu V2 + Swin hoặc V2 + ViT có thể tăng global context nhưng:
-
-- Tổng params/VRAM tăng; RTX 4050 6GB + train từ scratch với ~484 ảnh gốc dễ overfit.
-- Khác feature shape/window shift → khó giải thích bằng attention map hiện có của project.
-- Không đảm bảo thắng SGA-fusion đơn giản trên tập nhỏ.
-
-Nếu thử hybrid, chọn **ResNet18 → V2-SGA** thay vì Swin/ViT: ResNet18 nhẹ, feature `C=512, 7×7` dễ nối vào head; nhưng đây là phương án dự phòng, không phải đề xuất chính.
-
-## 5. So sánh công bằng
-
-- Split MAD=1, seed 42, same transforms.
-- `epochs=30`, `batch=8`, `lr=1e-4`, `wd=5e-4`, `warmup=5`, `patience=10`, img 224.
-- All from scratch, `pretrained=False`.
-- Evaluate cùng runner: `src.evaluate --model f --run-dir runs/f_42_...`.
-- Tiêu chí thắng: macro-F1 > D `0,9430` và accuracy > D `0,9422` trên cùng test 450 ảnh; đồng thời không tệ hơn D quá 2 điểm về myringo F1. Nếu không đạt, không đổi slide kết luận.
-
-## 6. Implementation map
-
-| Việc | File |
-|---|---|
-| Tạo model F | `src/models/convnextv2_msf.py` |
-| Đăng ký `f` | `src/train.py`, `src/evaluate.py` |
-| Train/eval | `logs/03_train_f.log`, `logs/04_evaluate_f.log` |
-| Kiểm tra chéo lỗi | so `runs/f_42_*/predictions.csv` với D/E |
-| Cập nhật slide | chỉ sau khi có số liệu F |
-
-Không sửa A/B/C/D/E. Không đổi runner, loss, split, augment.
+- [ ] Smoke test in đúng shape logits/aux, không lỗi pretrained.
+- [ ] `g` có trong `MODELS` của cả `src/train.py` và `src/evaluate.py`.
+- [ ] Train chạy xong MAD=1, seed 42, từ scratch, artifact đầy đủ.
+- [ ] Evaluate chạy xong, `metrics.json` và predictions có số liệu thật.
+- [ ] `calibration.json` có ECE before/after và temperature fit trên validation.
+- [ ] `gate_examples.csv`, `ablation_g.csv`, `figshare_all_mad.csv` có số liệu thật.
+- [ ] Có ablation gate có/không JS; weight distribution không collapse.
+- [ ] `prior_art_matrix.md` có trích dẫn rõ cho từng thành phần trùng, kể cả MIT notice cho đoạn uncertainty formula copy từ UAGF.
+- [ ] code Model G có comment `adapted from UAGF 2026` ngay tại hàm uncertainty; không dùng `AdaptiveFusionModule`, `SEBlock`, `ProxyClassifier`, XGBoost/Optuna, CSV feature loader, sigmoid BiFusion gate của DBCANet.
+- [ ] Bảng slide dùng kết quả project A–F/G, không dùng số liệu bài báo.
+- [ ] Plan này khớp `Paper_Comparision.md`; `Paper_Comparision.md` không bị sửa trong bước triển khai.

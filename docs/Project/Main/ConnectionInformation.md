@@ -1,6 +1,6 @@
 # 📁 CONNECTION INFORMATION — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -97,3 +97,11 @@ python scripts/prepare_data_kaggle.py --threshold 6.0 --out data/processed_kaggl
 Run artifacts xác nhận dataset root `data/processed_kaggle/images`, split 2.100/468/432. Các hướng dẫn cũ trỏ `data/processed_kaggle_v2` với 288/62/62 là thông tin lịch sử, không khớp các run hiện tại. Kiểm tra `config.json` của từng run trước khi tái lập.
 
 Figshare là bộ kiểm chứng ngoài nguồn, 160 ảnh / 4 lớp trong `datasets/Figshare/Testing`. Kết quả A–F theo MAD=1..6 nằm ở `logs/backup/figshare_all_mad_all_models.csv`; script tương ứng là `scripts/eval_figshare_all_mad_all_models.py`.
+
+## Model G — connection information (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Train: `data/augmented_10k/train`; val/test: `data/processed_kaggle/images/{val,test}`; 5 lớp.
+- CLI: `python -m src.train --model g --data-root data\processed_kaggle\images --train-root data\augmented_10k ...`.
+- Figshare 4 lớp: G chưa đánh giá, không ghi vào bảng external hiện tại.

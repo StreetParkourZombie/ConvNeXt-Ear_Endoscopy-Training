@@ -1,10 +1,10 @@
-# METRICS - KET QUA THUC NGHIEM A/B/C/D/E/F
+# METRICS - KET QUA THUC NGHIEM A/B/C/D/E/F/G
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-12-05
-**Trạng thái:** Đã có kết quả train/evaluate A–F trên run hiện hành; external validation Figshare MAD=1..6 đã chạy.
+**Trạng thái:** Đã có kết quả train/evaluate A–F; Model G có test MAD=1 từ checkpoint epoch 9; Figshare MAD=1..6 mới chỉ có A–F.
 
 > Mọi kết quả chính phải đối chiếu với `runs/*/config.json`. Run hiện hành dùng `data/processed_kaggle/images` (2.100/468/432). Các số liệu cũ từ `data/processed_kaggle_v2` 288/62/62 là snapshot lịch sử, không trộn vào bảng hiện hành.
 
@@ -29,6 +29,7 @@
 | D - SGA-Fusion | Cross-attention stage 4 Q / stage 3 K,V | Baseline cai tien tren ConvNeXt-T |
 | E - ConvNeXt-V2 Baseline | `convnextv2_tiny`, GAP -> head | So sanh backbone V2, from scratch |
 | F - ConvNeXt-V2 MSF | V2 + f2/f4 skip + cross-attention | Cai tien V2, from scratch |
+| G - Uncertainty Fusion | ConvNeXt-Tiny + ResNet-18 + uncertainty gate + JS | Thich nghi co trich dan, from scratch |
 | D - SGA-Fusion | Cross-attention stage 4 Q / stage 3 K,V | Baseline cai tien tren ConvNeXt-T |
 
 ## 3. Bảng kết quả lịch sử — snapshot 288/62/62, không dùng cho báo cáo hiện hành
@@ -111,3 +112,15 @@ Artifacts: `logs/backup/figshare_all_mad_all_models.csv`, `runs/local_reports/fi
 | 6 | 63,13% / 0,625 | 83,13% / 0,833 | 85,00% / 0,852 | 80,63% / 0,809 | 81,88% / 0,816 | 78,75% / 0,779 |
 
 Kết luận ngắn: D thắng ở MAD=1; F thắng ở MAD=2; A tụt mạnh ở MAD=6. Không dùng Figshare để chọn ngưỡng; ngưỡng chốt vẫn MAD=1 từ audit leakage nội bộ.
+
+## 8. Ket qua Model G (2026-12-07, MAD=1)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+| Run | Best val macro-F1 | Test accuracy | Test macro-F1 | ROC-AUC macro | Params | Latency |
+|---|---:|---:|---:|---:|---:|---:|
+| `g_42_local_jupyter_g` | 0.9373 @ epoch 9 | 0.9005 | 0.8947 | 0.9969 | 39,531,569 | 25.00 ms |
+
+- Test confusion chính: Myringosclerosis 24/72 bị đoán thành Chronic Otitis Media; Normal 13/90 → Chronic, 6/90 → Myringosclerosis.
+- Calibration val: gate T=3.9597, classifier T=1.8085; classifier ECE 0.049901 → 0.049853 (gần như không giảm); gate ECE before/after 0.198669.
+- Không báo Figshare G, ablation G, CI, hay "full 30 epoch" cho đến khi có artifact thật.

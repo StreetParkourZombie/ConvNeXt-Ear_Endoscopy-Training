@@ -1,6 +1,6 @@
 # 🔧 OPTIMIZATION — LOG TỐI ƯU & CẢI TIẾN
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -108,3 +108,12 @@ Ghi lại những gì đã tối ưu, đo được bao nhiêu, và những gì *
 - Tối ưu ở mức pipeline đã chuyển từ "đề xuất/chưa chạy" sang "đo và lưu artifact": `scripts/eval_figshare_all_mad_all_models.py`, `scripts/generate_presentation_slides.py`, `scripts/generate_presentation_architecture_figures.py`.
 - Figure D/F dùng cột dọc cho tail `LayerNorm → Classifier → Output`; PNG lưu DPI `320`, không cắt khối output.
 - Slide generator đọc CSV Figshare mới; không dùng thủ công các ô `—` cho E/F MAD=6 nữa.
+
+## Model G — tối ưu và lỗi bộ nhớ (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Dual backbone 39.5M param chạy batch 8 được trên train; ổn định bằng `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.
+- Calibration batch 8 CUDA OOM; batch 4 CPU cũng hết RAM; cấu hình chạy được: batch 1 CUDA + `empty_cache()` mỗi batch + freeze params.
+- Notebook `03_g` stream subprocess log và có `--resume`; server restart giữa chừng vẫn giữ `best.pt`/`last.pt`.
+- Chưa tối ưu thêm multi-seed/Figshare/ablation.

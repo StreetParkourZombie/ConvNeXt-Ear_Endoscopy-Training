@@ -181,3 +181,12 @@
 - **Nguyên nhân:** notebook dựa vào `model.backbone.stages[2]`, nhưng Model D không định nghĩa `backbone`; model giữ stage trong `stage_blocks` và attention tại `cross_attn`.
 - **Cách sửa:** lấy attention weights bằng forward hook trên `model.cross_attn`; bỏ hook ngay sau forward. Reshape 196 weights thành bản đồ 14×14 chỉ khi shape tương ứng.
 - **Giới hạn:** attention map là visualization, không xác nhận localization tổn thương nếu chưa có ground truth bbox/mask và metric phù hợp.
+
+## 19. Model G — CUDNN crash và OOM calibration
+
+- **Vấn đề 1:** resume train Model G crash ở epoch 13: `CUDNN_STATUS_EXECUTION_FAILED_CUDART` / `StackOverflowException`. Server restart cũng dừng tiến trình.
+- **Xử lý:** giữ `best.pt` từ epoch 9, phát lại bằng `--resume`; nếu crash lặp, dùng checkpoint tốt nhất để evaluate thay vì giả định train xong.
+- **Vấn đề 2:** `src/calibrate_g.py` batch 8 CUDA → `CUDA error: out of memory`; batch 4 CPU → `DefaultCPUAllocator: not enough memory`.
+- **Xử lý:** batch 1 CUDA, freeze params, gom logits CPU từng ảnh, `torch.cuda.empty_cache()` mỗi batch.
+- **Vấn đề 3:** notebook `03_g` lỗi `NameError: sample_b0` do nhánh G in info riêng nhưng không gán block mẫu.
+- **Xử lý:** generator set `sample_b0 = sample_model.semantic.stages[0].blocks[0]` rồi sinh lại notebook.

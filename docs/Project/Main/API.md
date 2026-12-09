@@ -1,6 +1,6 @@
 # 📚 API REFERENCE — ĐỀ TÀI 6: CONVNEXT-TINY + FUSION
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -48,14 +48,14 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 ## 4. `src/train.py` — training loop chung
 
 ```
-.venv\Scripts\python.exe -m src.train --model {a|b|c|d|e|f} [options]
+.venv\Scripts\python.exe -m src.train --model {a|b|c|d|e|f|g} [options]
 ```
 
 ### Tham số
 
 | Flag | Default | Ý nghĩa |
 |---|---|---|
-| `--model` | bắt buộc | a=baseline, b=concat, c=weighted, d=SGA, e=ConvNeXt-V2 baseline, f=ConvNeXt-V2 MSF |
+| `--model` | bắt buộc | a=baseline, b=concat, c=weighted, d=SGA, e=ConvNeXt-V2 baseline, f=ConvNeXt-V2 MSF, g=ConvNeXt-Tiny+ResNet-18 uncertainty fusion |
 | `--epochs` | 50 | số epoch tối đa |
 | `--batch` | 16 | batch size |
 | `--lr` | 1e-4 | learning rate |
@@ -67,6 +67,7 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 | `--workers` | 2 | dataloader workers |
 | `--tag` | "" | tag run |
 | `--resume` | — | tiếp tục từ `last.pt` thay vì train mới |
+| `--train-root` | — | override riêng thư mục train; val/test vẫn lấy từ `--data-root` (dùng cho G + augment 10k) |
 | `--pretrained` | **tắt** | bật ImageNet weights; mặc định **train from scratch** — không dùng cho kết quả chính |
 | `--data-root` | `data/processed_kaggle/images` | mặc định loader; xác nhận config run trước chạy |
 
@@ -117,7 +118,7 @@ Tối ưu cho tài nguyên máy trạm (RTX 4050 6GB VRAM, `num_workers=0`, kern
 | `00_setup_and_audit.ipynb` | Kiểm tra GPU/CPU/RAM, audit và cấu hình đường dẫn dataset |
 | `01_preprocessing_and_split.ipynb` | MD5 dedupe → near-dup **qua 6 biến đổi dihedral** → Union-Find → stratified group split → anti-leak audit |
 | `02_data_augmentation.ipynb` | Augment offline (Resize/Rotate ±12°/HFlip/ColorJitter — **không vflip**) → `data/augmented_10k` |
-| `03_a_train.ipynb` … `03_f_train.ipynb` | Huấn luyện từng mô hình A–F, hỗ trợ resume |
+| `03_a_train.ipynb` … `03_g_train.ipynb` | Huấn luyện từng mô hình A–G, hỗ trợ resume; `03_g` dùng augment 10k + val/test MAD=1 |
 | `04_evaluate.ipynb` | Nạp `best.pt` **mới nhất theo mtime**, confusion matrix, Accuracy, Macro-F1 |
 | `05_compare_runs.ipynb` | Bảng tổng hợp các run có artifact |
 
@@ -157,9 +158,18 @@ Mở `http://localhost:8501`. Chi tiết: [app/README.md](file:///D:/Master%20Ex
 
 ## Figshare evaluation scripts (2026-12-05)
 
-- `scripts/eval_figshare_mad1_all.py`: đánh giá A–F tại MAD=1.
-- `scripts/eval_figshare_all_mad_all_models.py`: đánh giá A–F cho MAD=1..6 (checkpoint có sẵn).
+- `scripts/eval_figshare_mad1_all.py`: đánh giá A–F tại MAD=1; G chưa có artifact Figshare.
+- `scripts/eval_figshare_all_mad_all_models.py`: đánh giá A–F cho MAD=1..6 (checkpoint có sẵn); G chưa chạy MAD 2..6.
 - Output: `logs/backup/figshare_mad1_all_models.csv`, `logs/backup/figshare_all_mad_all_models.csv`, `runs/local_reports/figshare_all_mad_all_models.json`.
 - Cả hai script **không ghi đè** `figshare_bestpt_metrics_mad_1_to_6.csv` cũ; script slide đọc cả CSV mới để điền bảng kết quả.
 - Attention map chỉ thể hiện vùng model chú ý; **không** được diễn giải là vị trí tổn thương đã xác nhận.
 
+## 9. Model G API (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Class: `src/models/model_g.py::ConvNeXtResNetUncertaintyFusion`.
+- `g` có trong `MODELS` của `src/train.py` và `src/evaluate.py`.
+- `forward(x, return_aux=True)` trả logits + `gate_weights`, `js_disagreement`, uncertainty của 2 nhánh.
+- `src/calibrate_g.py --run-dir <run> --data-root <root>` ghi `calibration.json`.
+- `pretrained=True` bị từ chối.

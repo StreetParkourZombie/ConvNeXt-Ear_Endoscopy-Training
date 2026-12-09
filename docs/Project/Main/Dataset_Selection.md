@@ -1,6 +1,6 @@
 # Dataset Selection — Chuyển sang Kaggle Otoscopic Image Dataset
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12
@@ -105,3 +105,10 @@ Cần ablation MAD=4.0/8.0 đã được bổ sung bằng 6 ngưỡng 1..6; dùn
 ## Split dùng trong run artifacts hiện tại
 
 `logs/01_preprocessing_and_split.log` ghi 3.000 ảnh sau xử lý, chia 2.100 train / 468 validation / 432 test tại `data/processed_kaggle/images`. Con số 412 ảnh và split 288/62/62 trong nội dung cũ mô tả một pipeline/dataset snapshot khác; không gán cho run hiện tại nếu chưa đối chiếu config và manifest. Dataset hiện có nhãn phân loại ảnh, không có chú giải vị trí tổn thương.
+
+## Model G — dataset selection (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- Không đổi dataset gốc. G dùng augment 10k chỉ cho train; MAD=1 val/test giữ nguyên để so sánh nội bộ.
+- Figshare vẫn là external validation; G chưa chạy Figshare.

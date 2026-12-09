@@ -30,6 +30,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common.dataset import make_loaders
+from common.transforms import train_transforms
+from torchvision.datasets import ImageFolder
+from torch.utils.data import DataLoader
 from common.metrics import compute_metrics
 from models.baseline import ConvNeXtBaseline
 from models.concat_fusion import ConvNeXtConcatFusion
@@ -37,6 +40,7 @@ from models.weighted_fusion import ConvNeXtWeightedFusion
 from models.attention_fusion import ConvNeXtSpatialAttentionFusion
 from models.convnextv2_baseline import ConvNeXtV2Baseline
 from models.convnextv2_msf import ConvNeXtV2MsfFusion
+from models.model_g import ConvNeXtResNetUncertaintyFusion
 
 MODELS = {
     "a": ConvNeXtBaseline,
@@ -45,6 +49,7 @@ MODELS = {
     "d": ConvNeXtSpatialAttentionFusion,
     "e": ConvNeXtV2Baseline,
     "f": ConvNeXtV2MsfFusion,
+    "g": ConvNeXtResNetUncertaintyFusion,
 }
 
 OUT_DIR = Path("runs")
@@ -128,6 +133,8 @@ def main():
                     help="stable run suffix; omit for a unique timestamped run")
     ap.add_argument("--resume", action="store_true",
                     help="continue from last.pt if present")
+    ap.add_argument("--train-root", type=str, default=None,
+                    help="override train root; val/test stay under --data-root")
     args = ap.parse_args()
 
     set_seed(args.seed)
@@ -138,6 +145,14 @@ def main():
     loaders, classes = make_loaders(batch_size=args.batch,
                                     num_workers=args.workers, img_size=args.img,
                                     root=args.data_root)
+    if args.train_root:
+        train_ds = ImageFolder(f"{args.train_root}/train",
+                               transform=train_transforms(args.img))
+        if train_ds.classes != classes:
+            raise SystemExit(f"class mismatch: train={train_ds.classes} val/test={classes}")
+        loaders["train"] = DataLoader(
+            train_ds, batch_size=args.batch, shuffle=True,
+            num_workers=args.workers, drop_last=False)
     model = MODELS[args.model](num_classes=len(classes),
                                pretrained=args.pretrained).to(device)
     n_params = sum(p.numel() for p in model.parameters())
@@ -163,7 +178,8 @@ def main():
     (run_dir / "config.json").write_text(json.dumps({**vars(args),
         "device": device, "classes": classes, "n_params": n_params,
         "initialization_mode": init_mode,
-        "data_root": str(args.data_root or "OTOSCOPE_DATA_ROOT/default")},
+        "data_root": str(args.data_root or "OTOSCOPE_DATA_ROOT/default"),
+        "train_root": str(args.train_root or "same as data_root")},
         indent=2), encoding="utf-8")
 
     best = {"macro_f1": -1.0}

@@ -1,6 +1,6 @@
 # 📅 PLANNING — KẾ HOẠCH & TIMELINE
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -91,3 +91,13 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 - [x] Slides + figure A–F + app Streamlit Model D
 
 Split trong run hiện hành là 2.100/468/432 tại `data/processed_kaggle/images`; các mốc 288/62/62 là snapshot cũ.
+
+## Model G — kế hoạch còn lại (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- [x] Code Model G, registry `g`, notebook 03_g/04_g, figure, smoke/eval/calibration MAD=1.
+- [ ] Train đủ 30 epoch hoặc quyết định dừng ở epoch 9.
+- [ ] Ablation concat/average/learnable gate có/không JS.
+- [ ] Figshare MAD 1..6 cho G.
+- [ ] `prior_art_matrix.md` với trích dẫn Panicker/UAGF/DBCANet/Hao2023/Liu2022.

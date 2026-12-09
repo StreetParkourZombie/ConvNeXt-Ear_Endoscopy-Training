@@ -1,6 +1,6 @@
 # 🔌 PLATFORM APIS — HF HUB & TIMM ĐÃ DÙNG
 
-> **Trạng thái đã đối chiếu (2026-12-02):** run hiện hành A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
+> **Trạng thái đã đối chiếu (2026-12-02, bổ sung G 2026-12-07):** run A/B/C/D/E/F dùng `data/processed_kaggle/images`, split 2.100/468/432; G dùng train `data/augmented_10k` và val/test MAD=1. Các mô tả `processed_kaggle_v2` / 288-62-62 bên dưới là snapshot lịch sử, không mô tả các run này. Đối chiếu từng `runs/*/config.json` trước khi tái lập.
 
 
 **Cập nhật:** 2026-11-12 00:10 GMT+7
@@ -89,3 +89,12 @@ model.forward_features(x)  # stem → stages → norm_pre, trả [B, 768, 7, 7]
 - `sklearn.metrics.f1_score(average="macro", labels=allowed)` + `confusion_matrix(..., labels=allowed)` được dùng trong `scripts/eval_figshare_all_mad_all_models.py`; `allowed` là 4 lớp chung, bỏ AOM.
 - Streamlit: thay `use_container_width=True` bằng `width="stretch"` cho `st.image`, `st.bar_chart`, `st.dataframe` (API mới).
 - Verify app headless: `streamlit.testing.v1.AppTest` + gọi trực tiếp `app.inference_d`. Chrome DevTools không khả dụng trong môi trường này (`DevToolsActivePort` thiếu).
+
+## Model G — public surface (2026-12-07)
+
+> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+
+- `ConvNeXtResNetUncertaintyFusion(num_classes=5, dropout=0.2, pretrained=False, dim=256, js_mode='js_as_modulator', lambda_js=0.25)`.
+- `forward(x)` hoặc `forward(x, return_aux=True)`.
+- `set_temperatures(gate_branch, classifier)` dùng sau calibration.
+- Không HTTP API; dùng CLI `src.train`, `src.evaluate`, `src.calibrate_g`.
