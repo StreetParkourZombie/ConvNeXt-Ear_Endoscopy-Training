@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dd_paper_uagf-title dd_paper_uagf-desc" id="dd_paper_uagf-root">
+  <title id="dd_paper_uagf-title">UAGF 2026 — Uncertainty-Guided Gate</title>
+  <desc id="dd_paper_uagf-desc">Three SE-refined backbones yield calibrated uncertainty; MLP gate outputs 3 softmax weights before fusion.</desc>
+  <defs>
+      <style>#dd_paper_uagf-root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --accent:#bf4520;
+      --font-sans:'Geist',system-ui,sans-serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #dd_paper_uagf-root { color: var(--ink); font-family: var(--font-sans); }
+      #dd_paper_uagf-root .diagram-container { width:100%; overflow-x:auto; }
+      @media print {
+#dd_paper_uagf-root .diagram-container { overflow-x:visible; }
+}</style>
+    <marker id="dd_paper_uagf-arrow-dd_paper_uagf" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+    <marker id="dd_paper_uagf-arrow-accent-dd_paper_uagf" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+    <marker id="dd_paper_uagf-arrow-link-dd_paper_uagf" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+  </defs>
+  <rect width="1280" height="720" fill="#f5f5f5"/>
+  <g class="edges"><path d="M 160,352 H 164 Q 172,352 172,344 V 168 Q 172,160 180,160 H 200" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-dd_paper_uagf)"/><path d="M 160,336 H 200" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-dd_paper_uagf)"/><path d="M 160,320 H 180 Q 188,320 188,328 V 512 Q 188,520 196,520 H 200" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-dd_paper_uagf)"/><path d="M 376,152 H 420" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-dd_paper_uagf)"/><path d="M 376,336 H 420" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-dd_paper_uagf)"/><path d="M 376,520 H 420" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-dd_paper_uagf)"/><path d="M 596,152 H 612 Q 620,152 620,160 V 312 Q 620,320 628,320 H 640" fill="none" stroke="#2e5aa8" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-link-dd_paper_uagf)"/><path d="M 596,336 H 640" fill="none" stroke="#2e5aa8" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-link-dd_paper_uagf)"/><path d="M 596,520 H 612 Q 620,520 620,512 V 360 Q 620,352 628,352 H 640" fill="none" stroke="#2e5aa8" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-link-dd_paper_uagf)"/><path d="M 840,336 H 884" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#dd_paper_uagf-arrow-accent-dd_paper_uagf)"/></g>
+  <g class="nodes">
+    <g class="node" data-node-id="input">
+      <rect x="40" y="304" width="120" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="40" y="304" width="120" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="48" y="310" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="72" y="319" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">INPUT</text>
+      <text x="100" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Input</text>
+      <text x="100" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">224×224×3</text>
+    </g>
+    <g class="node" data-node-id="c">
+      <rect x="200" y="120" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="200" y="120" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="208" y="126" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="232" y="135" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">COMPUTE</text>
+      <text x="288" y="155" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">ConvNeXt-V2</text>
+      <text x="288" y="173" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">SEBlock</text>
+    </g>
+    <g class="node" data-node-id="s">
+      <rect x="200" y="304" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="200" y="304" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="208" y="310" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="232" y="319" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">COMPUTE</text>
+      <text x="288" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Swin Transformer</text>
+      <text x="288" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">SEBlock</text>
+    </g>
+    <g class="node" data-node-id="e">
+      <rect x="200" y="488" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="200" y="488" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="208" y="494" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="232" y="503" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">COMPUTE</text>
+      <text x="288" y="523" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">EfficientNet-B3</text>
+      <text x="288" y="541" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">SEBlock</text>
+    </g>
+    <g class="node" data-node-id="hc">
+      <rect x="420" y="120" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="420" y="120" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="428" y="126" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="452" y="135" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+      <text x="508" y="155" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">head_c + T_c</text>
+      <text x="508" y="173" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">U: H, max, margin</text>
+    </g>
+    <g class="node" data-node-id="hs">
+      <rect x="420" y="304" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="420" y="304" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="428" y="310" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="452" y="319" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+      <text x="508" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">head_s + T_s</text>
+      <text x="508" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">U: H, max, margin</text>
+    </g>
+    <g class="node" data-node-id="he">
+      <rect x="420" y="488" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="420" y="488" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="428" y="494" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="452" y="503" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+      <text x="508" y="523" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">head_e + T_e</text>
+      <text x="508" y="541" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">U: H, max, margin</text>
+    </g>
+    <g class="node" data-node-id="gate">
+      <rect x="640" y="304" width="200" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="640" y="304" width="200" height="64" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+      <rect x="648" y="310" width="48" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8"/>
+      <text x="672" y="319" fill="#bf4520" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">FUSION</text>
+      <text x="740" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Gate MLP</text>
+      <text x="740" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">1024→512→128→3</text>
+    </g>
+    <g class="node" data-node-id="clf">
+      <rect x="884" y="304" width="220" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="884" y="304" width="220" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="892" y="310" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="916" y="319" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">OUTPUT</text>
+      <text x="994" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Fusion + classifier</text>
+      <text x="994" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">w·SE → Proxy/XGB</text>
+    </g></g>
+  <line x1="30" y1="640" x2="1250" y2="640" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+  <text x="30" y="684" fill="#5a6580" font-size="8" font-family="var(--font-mono)" letter-spacing="0.14em">LEGEND</text>
+  <line x1="40" y1="660" x2="76" y2="660" stroke="#2d3142" stroke-width="2"/><text x="88" y="664" fill="#5a6580" font-size="8" font-family="var(--font-mono)">SE backbone</text><line x1="340" y1="660" x2="376" y2="660" stroke="#2e5aa8" stroke-width="2"/><text x="388" y="664" fill="#5a6580" font-size="8" font-family="var(--font-mono)">Uncertainty</text><line x1="640" y1="660" x2="676" y2="660" stroke="#bf4520" stroke-width="2"/><text x="688" y="664" fill="#5a6580" font-size="8" font-family="var(--font-mono)">Fusion</text>
+</svg>

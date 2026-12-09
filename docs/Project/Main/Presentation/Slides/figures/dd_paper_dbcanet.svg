@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dd_paper_dbcanet-title dd_paper_dbcanet-desc" id="dd_paper_dbcanet-root">
+  <title id="dd_paper_dbcanet-title">DBCANet 2026 — Dual-Branch Cross-Attention</title>
+  <desc id="dd_paper_dbcanet-desc">EfficientNet-B4 and Swin-T maps align to 256-D 7×7; bidirectional MHCA fuses them before classification.</desc>
+  <defs>
+      <style>#dd_paper_dbcanet-root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --accent:#bf4520;
+      --font-sans:'Geist',system-ui,sans-serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+      #dd_paper_dbcanet-root { color: var(--ink); font-family: var(--font-sans); }
+      #dd_paper_dbcanet-root .diagram-container { width:100%; overflow-x:auto; }
+      @media print {
+#dd_paper_dbcanet-root .diagram-container { overflow-x:visible; }
+}</style>
+    <marker id="dd_paper_dbcanet-arrow-dd_paper_dbcanet" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+    <marker id="dd_paper_dbcanet-arrow-accent-dd_paper_dbcanet" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+    <marker id="dd_paper_dbcanet-arrow-link-dd_paper_dbcanet" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+  </defs>
+  <rect width="1280" height="720" fill="#f5f5f5"/>
+  <g class="edges"><path d="M 160,371 H 168 Q 176,371 176,363 V 176 Q 176,168 184,168 H 200" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/><path d="M 160,349 H 180 Q 188,349 188,357 V 512 Q 188,520 196,520 H 200" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/><path d="M 376,168 H 420" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/><path d="M 376,520 H 420" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/><path d="M 620,168 H 660" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-accent-dd_paper_dbcanet)"/><path d="M 620,520 H 660" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-accent-dd_paper_dbcanet)"/><path d="M 860,168 H 872 Q 880,168 880,176 V 317 Q 880,325 888,325 H 900" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/><path d="M 860,520 H 872 Q 880,520 880,512 V 355 Q 880,347 888,347 H 900" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/><path d="M 1060,336 H 1100" fill="none" stroke="#2d3142" stroke-width="1.6" marker-end="url(#dd_paper_dbcanet-arrow-dd_paper_dbcanet)"/></g>
+  <g class="nodes">
+    <g class="node" data-node-id="input">
+      <rect x="40" y="328" width="120" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="40" y="328" width="120" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="48" y="334" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="72" y="343" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">INPUT</text>
+      <text x="100" y="363" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Input</text>
+      <text x="100" y="381" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">224×224×3</text>
+    </g>
+    <g class="node" data-node-id="cnn">
+      <rect x="200" y="136" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="200" y="136" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="208" y="142" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="232" y="151" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">COMPUTE</text>
+      <text x="288" y="171" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">EfficientNet-B4</text>
+      <text x="288" y="189" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">1792 × 7 × 7</text>
+    </g>
+    <g class="node" data-node-id="swin">
+      <rect x="200" y="488" width="176" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="200" y="488" width="176" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="208" y="494" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="232" y="503" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">COMPUTE</text>
+      <text x="288" y="523" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Swin-T</text>
+      <text x="288" y="541" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">768 × 7 × 7</text>
+    </g>
+    <g class="node" data-node-id="ac">
+      <rect x="420" y="136" width="200" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="420" y="136" width="200" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="428" y="142" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="452" y="151" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+      <text x="520" y="171" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">DimensionAligner</text>
+      <text x="520" y="189" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">Conv1×1+BN+ReLU → 256</text>
+    </g>
+    <g class="node" data-node-id="at">
+      <rect x="420" y="488" width="200" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="420" y="488" width="200" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="428" y="494" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="452" y="503" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+      <text x="520" y="523" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">DimensionAligner</text>
+      <text x="520" y="541" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">Conv1×1+BN+ReLU → 256</text>
+    </g>
+    <g class="node" data-node-id="c2t">
+      <rect x="660" y="136" width="200" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="660" y="136" width="200" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="668" y="142" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="692" y="151" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">FUSION</text>
+      <text x="760" y="171" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">CA c→t + FFN</text>
+      <text x="760" y="189" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">Q_c, K_t, V_t · 8 heads</text>
+    </g>
+    <g class="node" data-node-id="t2c">
+      <rect x="660" y="488" width="200" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="660" y="488" width="200" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="668" y="494" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="692" y="503" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">FUSION</text>
+      <text x="760" y="523" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">CA t→c + FFN</text>
+      <text x="760" y="541" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">Q_t, K_c, V_c · 8 heads</text>
+    </g>
+    <g class="node" data-node-id="avg">
+      <rect x="900" y="304" width="160" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="900" y="304" width="160" height="64" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+      <rect x="908" y="310" width="48" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8"/>
+      <text x="932" y="319" fill="#bf4520" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">STEP</text>
+      <text x="980" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Average</text>
+      <text x="980" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">0.5(F̂c + F̂t)</text>
+    </g>
+    <g class="node" data-node-id="head">
+      <rect x="1100" y="304" width="140" height="64" rx="6" fill="#f5f5f5" stroke="none"/>
+      <rect x="1100" y="304" width="140" height="64" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+      <rect x="1108" y="310" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+      <text x="1132" y="319" fill="#5a6580" font-size="8" font-family="var(--font-mono)" text-anchor="middle" letter-spacing="0.08em">OUTPUT</text>
+      <text x="1170" y="339" fill="#2d3142" font-size="16" font-weight="600" font-family="var(--font-sans)" text-anchor="middle">Classification</text>
+      <text x="1170" y="357" fill="#5a6580" font-size="12" font-family="var(--font-mono)" text-anchor="middle">GAP→FC512→BN→ReLU</text>
+    </g></g>
+  <line x1="30" y1="640" x2="1250" y2="640" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+  <text x="30" y="684" fill="#5a6580" font-size="8" font-family="var(--font-mono)" letter-spacing="0.14em">LEGEND</text>
+  <line x1="40" y1="660" x2="76" y2="660" stroke="#2d3142" stroke-width="2"/><text x="88" y="664" fill="#5a6580" font-size="8" font-family="var(--font-mono)">Local/global</text><line x1="340" y1="660" x2="376" y2="660" stroke="#bf4520" stroke-width="2"/><text x="388" y="664" fill="#5a6580" font-size="8" font-family="var(--font-mono)">Cross-attention</text><line x1="640" y1="660" x2="676" y2="660" stroke="#4f5d75" stroke-width="2"/><text x="688" y="664" fill="#5a6580" font-size="8" font-family="var(--font-mono)">Head</text>
+</svg>
