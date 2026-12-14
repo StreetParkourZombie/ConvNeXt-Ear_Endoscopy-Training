@@ -21,6 +21,7 @@
 | [PlatformAPIs.md](PlatformAPIs.md) | timm/HF/torch API đã dùng + gotcha dihedral |
 | [Structure_Plan.md](Structure_Plan.md) | Cấu trúc thư mục + conventions |
 | [Document_Indexing.md](Document_Indexing.md) | File này |
+| [Synthesis_Matrix.md](Synthesis_Matrix.md) | Ma trận prior art D+G: bài trùng cơ chế, khoảng trống được lấp, risk, reserve papers, nguồn có PDF local |
 
 ## docs/Project/Main/Explaination/
 
@@ -66,7 +67,7 @@
 
 ## Model G — tài liệu và artifact mới (2026-12-07)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 - Code: `src/models/model_g.py`, `src/calibrate_g.py`.
 - Scripts: `scripts/generate_jupiter_notebooks.py`, `scripts/generate_architecture_figures.py`.

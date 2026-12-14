@@ -65,11 +65,11 @@ Tài liệu ghi nhận trung thực các hạn chế phương pháp luận, dữ
 
 Inference demo trả nhãn lớp và xác suất; attention map chỉ cho biết trọng số chú ý của mô hình. Chưa có ground truth bbox/mask hoặc đánh giá IoU/pointing-game, nên không được kết luận mô hình xác định được vị trí, kích thước hay hình thái tổn thương nhỏ. Cần localization dataset và đánh giá độc lập trước khi đưa ra output vị trí tổn thương. Kết quả cũng chưa có multi-seed, bootstrap CI cho tất cả model; external validation Figshare đã có trong `logs/backup/figshare_all_mad_all_models.csv`, nhưng localization vẫn chưa có mask GT.
 
-## 5. Hạn chế riêng của Model G (2026-12-07)
+## 5. Hạn chế riêng của Model G (2026-12-14)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 - Train không hoàn tất 30 epoch: server restart và CUDA/CUDNN crash; dùng checkpoint epoch 9.
-- ECE classifier gần như không giảm sau temperature scaling; gate ECE không đổi.
-- Chưa có bootstrap CI, Figshare, ablation gate/no-JS, hoặc `prior_art_matrix.md`.
-- Gate/uncertainty là thích nghi từ UAGF/Panicker; không được trình bày là phát minh mới.
+- ECE classifier gần như không giảm sau temperature scaling; gate ECE không đổi — kết quả trước sửa `src/calibrate_g.py` trên `g_42_local_jupyter_g`. Flow hiện tại: `collect` chia logits nhánh cho `gate_branch_temperature`, logits classifier cho `classifier_temperature`, fit+áp `t_gate` rồi fit `t_cls`; chưa có số liệu sau sửa được xác nhận.
+- Chưa có bootstrap CI, ablation gate/no-JS được xác nhận, hoặc ma trận prior art riêng. Figshare MAD=1..6 cho G có artifact trong `logs/test/figshare_all_mad_all_models_test.csv`.
+- Gate uncertainty thích nghi từ UAGF (3 backbone ConvNeXt-Base/Swin-Tiny/EfficientNet-B3, SE, z-score, Optuna-XGBoost, ISIC, không dùng JS); JS là mở rộng riêng của project. Model G giữ 2 backbone train từ đầu, không SE/z-score/XGBoost. Không được trình bày là phát minh mới.

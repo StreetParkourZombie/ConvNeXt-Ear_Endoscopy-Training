@@ -92,8 +92,8 @@ Run hiện hành dùng `data/processed_kaggle/images` với split 2.100/468/432.
 
 ## Model G — trạng thái hệ thống (2026-12-07)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 - Code pipeline hiện có 7 model A–G; G là biến thể đối chiếu bài báo, không thay A–F.
-- A–F có Figshare MAD 1..6; G mới có MAD=1 trên Kaggle.
+- A–F có Figshare MAD 1..6 trong `logs/backup/figshare_all_mad_all_models.csv`; G có MAD 1..6 trong `logs/test/figshare_all_mad_all_models_test.csv`.
 - App Streamlit hiện tại vẫn demo Model D; chưa có app G.

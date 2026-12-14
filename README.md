@@ -15,7 +15,9 @@ Thuộc học phần **IT252DLNA — Học sâu và ứng dụng** (Chương tr�
   - **Model D (SGA-Fusion — Cải tiến độc lập):** *Spatial-Guided Cross-Attention Fusion*. Khắc phục hạn chế của việc nén GAP sớm ở tầng nông, sử dụng ngữ nghĩa toàn cục của Stage 4 làm Query để định vị và trích chọn tổn thương cục bộ trên bản đồ không gian của Stage 3.
   - **Model E (ConvNeXt-V2 Baseline):** ConvNeXt-V2-Tiny có GRN, GAP → head 5 lớp. Thử nghiệm backbone V2, from scratch.
   - **Model F (ConvNeXt-V2 MSF):** V2 + stage-2 skip + cross-attention (Q stage 4, K/V stage 3) + `alpha·(f2+f4)`. From scratch.
-  - **Model G (Uncertainty Fusion):** ConvNeXt-Tiny + ResNet-18 từ đầu; uncertainty gate 2 nhánh + JS modulator; thích nghi có trích dẫn từ Panicker/UAGF/DBCANet.
+  - **Model G (Uncertainty Fusion):** ConvNeXt-Tiny + ResNet-18 từ đầu; uncertainty gate 2 nhánh thích nghi từ UAGF, train/run mới mặc định `js_mode='js_as_feature'`, legacy checkpoint dùng `js_as_modulator`. JS là mở rộng riêng của project; UAGF dùng 3 backbone, SE/z-score/Optuna-XGBoost, không dùng JS.
+
+> Đối chiếu prior art cho D và G (bài trùng cơ chế, khoảng trống được lấp, reserve papers): [docs/Project/Main/Synthesis_Matrix.md](docs/Project/Main/Synthesis_Matrix.md). Ma trận này chỉ định vị, không tuyên bố phát minh.
 
 ---
 
@@ -292,6 +294,8 @@ Dữ liệu được lọc chống rò rỉ triệt để bằng kiểm tra tư�
 | **ConvNeXt-V2 MSF (F)** | V2 + stage-2 skip + cross-attention + `alpha·(f2+f4)` | 28.21M | 0.9222 | 0.9228 | 0.8902 | chưa đo lại |
 | **Uncertainty Fusion (G)** | ConvNeXt-Tiny + ResNet-18, uncertainty gate + JS | 39.53M | 0.9005 | 0.8947 | 0.9969 ROC-AUC | 25.00 ms |
 
+> *Nguồn G:* số liệu trên từ legacy checkpoint `g_42_local_jupyter_g` (`js_as_modulator`, gate 518). New run `js_as_feature` dùng gate 519; chưa có số liệu mới được xác nhận.
+
 > *Ghi chú 5-Fold:* Đánh giá gộp trên 404 cụm độc lập cho Macro-F1 trung bình `0.9081 ± 0.0438` với 95% Cluster Bootstrap CI là `[0.8753, 0.9396]`. Kết quả split 70/15/15 nằm trọn vẹn trong khoảng tin cậy này, chứng minh tính vững chắc của thực nghiệm.
 > *Ý nghĩa học thuật:* Mô hình B (0.9079) và C (0.9122) không vượt được baseline do GAP sớm cào bằng vị trí tổn thương vi mô. Mô hình D giữ lại bản đồ không gian $14 \times 14$ giúp tăng vọt khả năng nhận diện các tổn thương nhỏ (Myringosclerosis đạt 0.9412).
 > *Nguồn E/F:* `logs/04_evaluate_e.log`, `logs/04_evaluate_f.log`, `runs/{e,f}_42_local_jupyter_{e,f}/test_evaluation.json`. E/F đều from scratch. F có ROC-AUC `0,9889`, PR-AUC `0,9839` nhưng macro-F1 `0,9228` — thấp hơn A/D/E; giữ D làm mô hình chính.
@@ -359,12 +363,12 @@ runs/                                    # Lưu trữ checkpoint (best.pt, last.
 docs/Project/Main/                       # Toàn bộ tài liệu kỹ thuật, kiến trúc, metrics, nhật ký lỗi (MetErrors)
 ```
 
-## Model G — trạng thái triển khai (2026-12-07)
+## Model G — trạng thái triển khai (2026-12-14)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G trong `logs/test/figshare_all_mad_all_models_test.csv`; chưa xác nhận ablation gate/no-JS.
 
 - Notebook: `notebooks/jupiter/03_g_train.ipynb`, `04_g_evaluate.ipynb`; `05_compare_runs.ipynb` gồm A–G.
 - Figure: `logs/figures/architecture_g_uncertainty_fusion.png/.svg`.
 - Metrics MAD=1: accuracy 0.9005, macro-F1 0.8947, ROC-AUC macro 0.9969.
-- Calibration: classifier ECE 0.049901 → 0.049853; không khẳng định calibration cải thiện.
-- Chưa có Figshare MAD 1..6, ablation, prior-art matrix cho G.
+- Calibration (legacy `g_42_local_jupyter_g`, trước sửa `src/calibrate_g.py`): classifier ECE 0.049901 → 0.049853; gate ECE before/after 0.198669. Hiện `collect` chia logits nhánh cho `gate_branch_temperature`, logits classifier cho `classifier_temperature`, fit và áp `t_gate` rồi fit `t_cls`; chưa có số liệu sau sửa được xác nhận.
+- Chưa có ablation và ma trận prior art riêng cho G; artifact Figshare MAD=1..6 nằm ở `logs/test/figshare_all_mad_all_models_test.csv`.

@@ -90,11 +90,11 @@ model.forward_features(x)  # stem → stages → norm_pre, trả [B, 768, 7, 7]
 - Streamlit: thay `use_container_width=True` bằng `width="stretch"` cho `st.image`, `st.bar_chart`, `st.dataframe` (API mới).
 - Verify app headless: `streamlit.testing.v1.AppTest` + gọi trực tiếp `app.inference_d`. Chrome DevTools không khả dụng trong môi trường này (`DevToolsActivePort` thiếu).
 
-## Model G — public surface (2026-12-07)
+## Model G — public surface (2026-12-14)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
-- `ConvNeXtResNetUncertaintyFusion(num_classes=5, dropout=0.2, pretrained=False, dim=256, js_mode='js_as_modulator', lambda_js=0.25)`.
+- `ConvNeXtResNetUncertaintyFusion(num_classes=5, dropout=0.2, pretrained=False, dim=256, js_mode='js_as_modulator', lambda_js=0.25)` là signature class; constructor vẫn giữ `js_as_modulator` (gate 518) để tương thích legacy. Train/run mới qua CLI dùng `--js-mode js_as_feature` mặc định (gate 519). `none` (gate 518) dùng cho ablation; `js_as_modulator` cộng `+lambda_js*JS` vào logit semantic và `-lambda_js*JS` vào logit texture trước softmax. `js_divergence` per-sample, clamp xác suất để tránh `log(0)`. `config.json` ghi rõ `js_mode`.
 - `forward(x)` hoặc `forward(x, return_aux=True)`.
-- `set_temperatures(gate_branch, classifier)` dùng sau calibration.
+- `set_temperatures(gate_branch, classifier)` dùng sau calibration. `collect` chia logits nhánh cho `gate_branch_temperature` và logits classifier cho `classifier_temperature`; fit+áp `t_gate` rồi fit `t_cls`.
 - Không HTTP API; dùng CLI `src.train`, `src.evaluate`, `src.calibrate_g`.

@@ -92,12 +92,12 @@ Hoàn thành đề tài 6: **Cải tiến ConvNeXt-Tiny bằng hợp nhất đ�
 
 Split trong run hiện hành là 2.100/468/432 tại `data/processed_kaggle/images`; các mốc 288/62/62 là snapshot cũ.
 
-## Model G — kế hoạch còn lại (2026-12-07)
+## Model G — kế hoạch còn lại (2026-12-14)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 - [x] Code Model G, registry `g`, notebook 03_g/04_g, figure, smoke/eval/calibration MAD=1.
 - [ ] Train đủ 30 epoch hoặc quyết định dừng ở epoch 9.
 - [ ] Ablation concat/average/learnable gate có/không JS.
-- [ ] Figshare MAD 1..6 cho G.
-- [ ] `prior_art_matrix.md` với trích dẫn Panicker/UAGF/DBCANet/Hao2023/Liu2022.
+- [x] Figshare MAD 1..6 cho G.
+- [ ] `docs/Project/Main/Synthesis_Matrix.md` với trích dẫn Panicker/UAGF/DBCANet/Hao2023/Liu2022.

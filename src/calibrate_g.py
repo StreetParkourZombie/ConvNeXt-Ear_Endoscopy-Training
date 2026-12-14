@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,11 +17,12 @@ import torch.nn.functional as F
 from scipy.optimize import minimize_scalar
 from torch.utils.data import DataLoader
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common.dataset import make_loaders
-from models.model_g import ConvNeXtResNetUncertaintyFusion
+from models.model_g import (
+    ConvNeXtResNetUncertaintyFusion, JS_MODES, js_mode_from_config,
+)
 
 
 @torch.no_grad()
@@ -58,10 +60,10 @@ def collect(model, loader: DataLoader, device: torch.device):
         x = x.to(device)
         fused, aux = model._gated_features(x)
         logits_gate = torch.stack([
-            model.uncertainty_head_conv[1](aux["features_sem"]),
-            model.uncertainty_head_res[1](aux["features_tex"]),
+            model.uncertainty_head_conv[1](aux["features_sem"]) / model.gate_branch_temperature,
+            model.uncertainty_head_res[1](aux["features_tex"]) / model.gate_branch_temperature,
         ], dim=1).cpu()
-        logits_cls = model.classifier(fused).cpu()
+        logits_cls = (model.classifier(fused) / model.classifier_temperature).cpu()
         gate_logits.append(logits_gate)
         cls_logits.append(logits_cls)
         labels.append(y.cpu())
@@ -77,6 +79,8 @@ def main():
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--img", type=int, default=224)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--js-mode", choices=JS_MODES, default=None,
+                     help="Model G only; default reads config.json from --run-dir")
     args = ap.parse_args()
     args.batch = 1
     print(f"[calibration] batch fixed to 1 for memory safety")
@@ -86,7 +90,10 @@ def main():
     loaders, classes = make_loaders(batch_size=args.batch, img_size=args.img,
                                     root=args.data_root)
 
-    model = ConvNeXtResNetUncertaintyFusion(num_classes=len(classes))
+    js_mode = js_mode_from_config(run_dir)
+    if args.js_mode:
+        js_mode = args.js_mode
+    model = ConvNeXtResNetUncertaintyFusion(num_classes=len(classes), js_mode=js_mode)
     ckpt = torch.load(run_dir / "best.pt", map_location=device)
     model.load_state_dict(ckpt["state_dict"])
     model.to(device)
@@ -101,7 +108,9 @@ def main():
     labels_np = labels.numpy()
 
     t_gate = fit_temperature(gate_logits.mean(dim=1), labels)
-    t_cls = fit_temperature(cls_logits, labels)
+    model.set_temperatures(t_gate, 1.0)
+    _, cls_logits_gated, _ = collect(model, loaders["val"], device)
+    t_cls = fit_temperature(cls_logits_gated, labels)
     model.set_temperatures(t_gate, t_cls)
 
     gate_logits, cls_logits, labels = collect(model, loaders["val"], device)
@@ -119,6 +128,7 @@ def main():
         "bounds": [0.1, 10.0],
         "ece_bins": 15,
         "classes": classes,
+        "js_mode": js_mode,
     }
     (run_dir / "calibration.json").write_text(
         json.dumps(result, indent=2), encoding="utf-8")

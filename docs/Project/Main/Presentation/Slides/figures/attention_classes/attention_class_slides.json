@@ -1,0 +1,221 @@
+{
+  "models": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ],
+  "classes": [
+    {
+      "slug": "aom",
+      "name": "Acute Otitis Media",
+      "source": "data/processed_kaggle/images/test/Acute Otitis Media/aom (10).jpg",
+      "models": {
+        "A": {
+          "pred": "Acute Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "GAP stage 4; saliency sau, không cross-attention native."
+        },
+        "B": {
+          "pred": "Acute Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Nối GAP stage 2/3/4; saliency dàn trên nhiều tầng."
+        },
+        "C": {
+          "pred": "Acute Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Tổng trọng số stage; saliency theo tầng được trọng số."
+        },
+        "D": {
+          "pred": "Acute Otitis Media",
+          "mode": "Cross-attention",
+          "region": "trên trái",
+          "concentration": "tập trung",
+          "how": "Q stage 4 hỏi K/V stage 3; attention native 14×14."
+        },
+        "E": {
+          "pred": "Acute Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Hai nhánh semantic/texture + gate; Grad-CAM lấy nhánh semantic."
+        }
+      }
+    },
+    {
+      "slug": "cerumen",
+      "name": "Cerumen Impaction",
+      "source": "data/processed_kaggle/images/test/Cerumen Impaction/ci (1).jpg",
+      "models": {
+        "A": {
+          "pred": "Cerumen Impaction",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "trung bình",
+          "how": "GAP stage 4; saliency sau, không cross-attention native."
+        },
+        "B": {
+          "pred": "Cerumen Impaction",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Nối GAP stage 2/3/4; saliency dàn trên nhiều tầng."
+        },
+        "C": {
+          "pred": "Cerumen Impaction",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Tổng trọng số stage; saliency theo tầng được trọng số."
+        },
+        "D": {
+          "pred": "Cerumen Impaction",
+          "mode": "Cross-attention",
+          "region": "phải",
+          "concentration": "tập trung",
+          "how": "Q stage 4 hỏi K/V stage 3; attention native 14×14."
+        },
+        "E": {
+          "pred": "Cerumen Impaction",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Hai nhánh semantic/texture + gate; Grad-CAM lấy nhánh semantic."
+        }
+      }
+    },
+    {
+      "slug": "com",
+      "name": "Chronic Otitis Media",
+      "source": "data/processed_kaggle/images/test/Chronic Otitis Media/com (10).jpg",
+      "models": {
+        "A": {
+          "pred": "Chronic Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "GAP stage 4; saliency sau, không cross-attention native."
+        },
+        "B": {
+          "pred": "Chronic Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Nối GAP stage 2/3/4; saliency dàn trên nhiều tầng."
+        },
+        "C": {
+          "pred": "Chronic Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Tổng trọng số stage; saliency theo tầng được trọng số."
+        },
+        "D": {
+          "pred": "Chronic Otitis Media",
+          "mode": "Cross-attention",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Q stage 4 hỏi K/V stage 3; attention native 14×14."
+        },
+        "E": {
+          "pred": "Chronic Otitis Media",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Hai nhánh semantic/texture + gate; Grad-CAM lấy nhánh semantic."
+        }
+      }
+    },
+    {
+      "slug": "mys",
+      "name": "Myringosclerosis",
+      "source": "data/processed_kaggle/images/test/Myringosclerosis/mys (115).jpg",
+      "models": {
+        "A": {
+          "pred": "Myringosclerosis",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "trung bình",
+          "how": "GAP stage 4; saliency sau, không cross-attention native."
+        },
+        "B": {
+          "pred": "Myringosclerosis",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Nối GAP stage 2/3/4; saliency dàn trên nhiều tầng."
+        },
+        "C": {
+          "pred": "Myringosclerosis",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Tổng trọng số stage; saliency theo tầng được trọng số."
+        },
+        "D": {
+          "pred": "Myringosclerosis",
+          "mode": "Cross-attention",
+          "region": "dưới phải",
+          "concentration": "tập trung",
+          "how": "Q stage 4 hỏi K/V stage 3; attention native 14×14."
+        },
+        "E": {
+          "pred": "Myringosclerosis",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "trung bình",
+          "how": "Hai nhánh semantic/texture + gate; Grad-CAM lấy nhánh semantic."
+        }
+      }
+    },
+    {
+      "slug": "normal",
+      "name": "Normal",
+      "source": "data/processed_kaggle/images/test/Normal/norm (104).jpg",
+      "models": {
+        "A": {
+          "pred": "Normal",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "trung bình",
+          "how": "GAP stage 4; saliency sau, không cross-attention native."
+        },
+        "B": {
+          "pred": "Normal",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Nối GAP stage 2/3/4; saliency dàn trên nhiều tầng."
+        },
+        "C": {
+          "pred": "Normal",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Tổng trọng số stage; saliency theo tầng được trọng số."
+        },
+        "D": {
+          "pred": "Normal",
+          "mode": "Cross-attention",
+          "region": "phải",
+          "concentration": "tập trung",
+          "how": "Q stage 4 hỏi K/V stage 3; attention native 14×14."
+        },
+        "E": {
+          "pred": "Normal",
+          "mode": "Grad-CAM",
+          "region": "trung tâm",
+          "concentration": "tập trung",
+          "how": "Hai nhánh semantic/texture + gate; Grad-CAM lấy nhánh semantic."
+        }
+      }
+    }
+  ]
+}

@@ -68,6 +68,8 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 | `--tag` | "" | tag run |
 | `--resume` | — | tiếp tục từ `last.pt` thay vì train mới |
 | `--train-root` | — | override riêng thư mục train; val/test vẫn lấy từ `--data-root` (dùng cho G + augment 10k) |
+| `--js-mode` | `js_as_feature` | chỉ dành cho G: `js_as_feature` (gate 519), `js_as_modulator` (legacy, gate 518), `none` (gate 518); `--resume` đọc mode từ `config.json` của run |
+| `--lambda-js` | `0.25` | hệ số JS cho `js_as_modulator`; chỉ dùng cho checkpoint legacy |
 | `--pretrained` | **tắt** | bật ImageNet weights; mặc định **train from scratch** — không dùng cho kết quả chính |
 | `--data-root` | `data/processed_kaggle/images` | mặc định loader; xác nhận config run trước chạy |
 
@@ -77,13 +79,13 @@ In shapes stem/stages/forward_features của `convnext_tiny` theo timm version �
 - `last.pt` — state mới nhất: weights + optimizer + scheduler + epoch (để `--resume`)
 - `history.json` — epoch logs
 - `progress.json` — epoch, best F1, patience_left, lr (cập nhật mỗi epoch)
-- `config.json` — hyperparams
+- `config.json` — hyperparams; với G ghi rõ `js_mode`, `lambda_js`
 - `best_meta.json` — thông tin best
 
 ## 5. `src/evaluate.py`
 
 ```
-.venv\Scripts\python.exe -m src.evaluate --model {a|b|c|d|e|f} [--seed 42]
+.venv\Scripts\python.exe -m src.evaluate --model {a|b|c|d|e|f|g} [--seed 42]
 ```
 
 Đánh giá test: accuracy, macro-F1, per-class P/R, confusion matrix, params, latency (batch 1, 100 lần). Ghi `runs/<model>_<seed>/test_result.json`.
@@ -158,18 +160,19 @@ Mở `http://localhost:8501`. Chi tiết: [app/README.md](file:///D:/Master%20Ex
 
 ## Figshare evaluation scripts (2026-12-05)
 
-- `scripts/eval_figshare_mad1_all.py`: đánh giá A–F tại MAD=1; G chưa có artifact Figshare.
-- `scripts/eval_figshare_all_mad_all_models.py`: đánh giá A–F cho MAD=1..6 (checkpoint có sẵn); G chưa chạy MAD 2..6.
-- Output: `logs/backup/figshare_mad1_all_models.csv`, `logs/backup/figshare_all_mad_all_models.csv`, `runs/local_reports/figshare_all_mad_all_models.json`.
+- `scripts/eval_figshare_mad1_all.py`: đánh giá A–F tại MAD=1; artifact G MAD=1 nằm ở `logs/test/figshare_all_mad_all_models_test.csv`.
+- `scripts/eval_figshare_all_mad_all_models.py`: đánh giá A–F cho MAD=1..6 (checkpoint có sẵn); artifact G MAD=1..6 nằm ở `logs/test/figshare_all_mad_all_models_test.csv`.
+- Output: `logs/backup/figshare_mad1_all_models.csv`, `logs/backup/figshare_all_mad_all_models.csv`, `logs/test/figshare_all_mad_all_models_test.csv`, `runs/local_reports/figshare_all_mad_all_models.json`.
 - Cả hai script **không ghi đè** `figshare_bestpt_metrics_mad_1_to_6.csv` cũ; script slide đọc cả CSV mới để điền bảng kết quả.
 - Attention map chỉ thể hiện vùng model chú ý; **không** được diễn giải là vị trí tổn thương đã xác nhận.
 
-## 9. Model G API (2026-12-07)
+## 9. Model G API (2026-12-14)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 - Class: `src/models/model_g.py::ConvNeXtResNetUncertaintyFusion`.
 - `g` có trong `MODELS` của `src/train.py` và `src/evaluate.py`.
 - `forward(x, return_aux=True)` trả logits + `gate_weights`, `js_disagreement`, uncertainty của 2 nhánh.
-- `src/calibrate_g.py --run-dir <run> --data-root <root>` ghi `calibration.json`.
+- `src/calibrate_g.py --run-dir <run> --data-root <root>` ghi `calibration.json`; đọc `js_mode` từ `config.json`, `collect` chia logits nhánh cho `gate_branch_temperature` và logits classifier cho `classifier_temperature`, fit+áp `t_gate` rồi fit `t_cls`.
+- `src/evaluate.py` và `app/inference.py` cũng đọc `js_mode` từ `config.json`; khi thiếu config, app fallback `js_as_modulator`.
 - `pretrained=True` bị từ chối.
