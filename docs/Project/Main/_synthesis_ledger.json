@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://arxiv.org/abs/2407.06673",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 2,
+      "url": "https://github.com/hosamsherif/CTRL-F",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 3,
+      "url": "https://www.nature.com/articles/s41598-026-63915-z",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 4,
+      "url": "https://arxiv.org/html/2007.09451",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 5,
+      "url": "https://arxiv.org/html/2108.00154",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 6,
+      "url": "https://arxiv.org/html/2201.04019",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 7,
+      "url": "https://arxiv.org/html/2311.04157v3",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 8,
+      "url": "https://link.springer.com/article/10.1007/s44163-026-01989-4",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 9,
+      "url": "https://link.springer.com/content/pdf/10.1007/s44163-026-01989-4.pdf",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 10,
+      "url": "https://www.sciencedirect.com/science/article/pii/S0957417426025650",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 11,
+      "url": "https://cvis.hcmute.edu.vn/News/Details/8",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 12,
+      "url": "https://github.com/Biomedical-lab/UAGF",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 13,
+      "url": "https://doi.org/10.1038/s41598-026-70158-5",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 14,
+      "url": "https://github.com/a18907052542-lang/DBCANet",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 15,
+      "url": "https://www.nature.com/articles/s41598-026-70158-5.pdf",
+      "title": "",
+      "accessed": "2026-12-09"
+    },
+    {
+      "id": 16,
+      "url": "https://doi.org/10.3390/bioengineering13090983",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 17,
+      "url": "https://www.mdpi.com/2306-5354/13/9/983",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 18,
+      "url": "https://doi.org/10.1145/3820664.3820701",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 19,
+      "url": "https://www.mdpi.com/2079-9292/10/12/1369",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 20,
+      "url": "https://www.frontiersin.org/journals/artificial-intelligence/articles/10.3389/frai.2026.1898978/full",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 21,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13572616",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 22,
+      "url": "https://api.crossref.org/works/10.1145/3820664.3820701",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 23,
+      "url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1145/3820664.3820701?fields=title,abstract,year,venue,externalIds",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 24,
+      "url": "https://www.mdpi.com/2079-9292/14/4/797",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 25,
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13603392",
+      "title": "",
+      "accessed": "2026-12-10"
+    },
+    {
+      "id": 26,
+      "url": "https://www.nature.com/articles/s41598-026-50158-1",
+      "title": "",
+      "accessed": "2026-12-10"
+    }
+  ]
+}

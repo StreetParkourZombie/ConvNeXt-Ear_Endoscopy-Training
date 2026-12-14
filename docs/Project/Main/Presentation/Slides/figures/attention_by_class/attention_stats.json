@@ -1,0 +1,382 @@
+{
+  "aom": {
+    "class": "Acute Otitis Media",
+    "image": "aom (10).jpg",
+    "models": {
+      "a": {
+        "method": "Grad-CAM tại backbone.stages.-1",
+        "center": [
+          0.432,
+          0.514
+        ],
+        "box": [
+          0.0,
+          0.161,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "b": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.381,
+          0.478
+        ],
+        "box": [
+          0.0,
+          0.143,
+          1.0,
+          0.821
+        ],
+        "focus": "trái-giữa"
+      },
+      "c": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.381,
+          0.471
+        ],
+        "box": [
+          0.0,
+          0.143,
+          1.0,
+          0.83
+        ],
+        "focus": "trái-giữa"
+      },
+      "d": {
+        "method": "cross-attention native 14×14, mean heads",
+        "center": [
+          0.331,
+          0.42
+        ],
+        "box": [
+          0.0,
+          0.116,
+          1.0,
+          0.848
+        ],
+        "focus": "trái-giữa"
+      },
+      "e": {
+        "method": "Grad-CAM tại semantic.stages.-1",
+        "center": [
+          0.375,
+          0.488
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          0.839
+        ],
+        "focus": "trái-giữa"
+      }
+    }
+  },
+  "cerumen": {
+    "class": "Cerumen Impaction",
+    "image": "ci (1).jpg",
+    "models": {
+      "a": {
+        "method": "Grad-CAM tại backbone.stages.-1",
+        "center": [
+          0.504,
+          0.388
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-trên"
+      },
+      "b": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.584,
+          0.456
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "c": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.646,
+          0.406
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "phải-giữa"
+      },
+      "d": {
+        "method": "cross-attention native 14×14, mean heads",
+        "center": [
+          0.589,
+          0.484
+        ],
+        "box": [
+          0.116,
+          0.054,
+          0.96,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "e": {
+        "method": "Grad-CAM tại semantic.stages.-1",
+        "center": [
+          0.548,
+          0.47
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          0.915
+        ],
+        "focus": "giữa-giữa"
+      }
+    }
+  },
+  "com": {
+    "class": "Chronic Otitis Media",
+    "image": "com (10).jpg",
+    "models": {
+      "a": {
+        "method": "Grad-CAM tại backbone.stages.-1",
+        "center": [
+          0.472,
+          0.483
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "b": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.463,
+          0.574
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "c": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.541,
+          0.619
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-dưới"
+      },
+      "d": {
+        "method": "cross-attention native 14×14, mean heads",
+        "center": [
+          0.467,
+          0.611
+        ],
+        "box": [
+          0.045,
+          0.054,
+          0.848,
+          0.946
+        ],
+        "focus": "giữa-dưới"
+      },
+      "e": {
+        "method": "Grad-CAM tại semantic.stages.-1",
+        "center": [
+          0.592,
+          0.436
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      }
+    }
+  },
+  "myringo": {
+    "class": "Myringosclerosis",
+    "image": "mys (115).jpg",
+    "models": {
+      "a": {
+        "method": "Grad-CAM tại backbone.stages.-1",
+        "center": [
+          0.425,
+          0.528
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "b": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.465,
+          0.505
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "c": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.47,
+          0.504
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "d": {
+        "method": "cross-attention native 14×14, mean heads",
+        "center": [
+          0.526,
+          0.572
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "e": {
+        "method": "Grad-CAM tại semantic.stages.-1",
+        "center": [
+          0.549,
+          0.467
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      }
+    }
+  },
+  "normal": {
+    "class": "Normal",
+    "image": "norm (104).jpg",
+    "models": {
+      "a": {
+        "method": "Grad-CAM tại backbone.stages.-1",
+        "center": [
+          0.439,
+          0.491
+        ],
+        "box": [
+          0.0,
+          0.0,
+          0.817,
+          0.844
+        ],
+        "focus": "giữa-giữa"
+      },
+      "b": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.558,
+          0.419
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "c": {
+        "method": "Grad-CAM tại stage_blocks.-1",
+        "center": [
+          0.516,
+          0.427
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "d": {
+        "method": "cross-attention native 14×14, mean heads",
+        "center": [
+          0.58,
+          0.445
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "focus": "giữa-giữa"
+      },
+      "e": {
+        "method": "Grad-CAM tại semantic.stages.-1",
+        "center": [
+          0.483,
+          0.471
+        ],
+        "box": [
+          0.0,
+          0.0,
+          1.0,
+          0.862
+        ],
+        "focus": "giữa-giữa"
+      }
+    }
+  }
+}

@@ -6,6 +6,9 @@ SE-refined backbones to two from-scratch branches; no SE/XGBoost/meta-classifier
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -16,6 +19,17 @@ BACKBONE_TEXTURE = "resnet18"
 PROJECT_DIM = 256
 GATE_HIDDEN = 128
 JS_MODES = ("js_as_modulator", "js_as_feature", "none")
+
+
+def js_mode_from_config(run_dir: Path, fallback: str = "js_as_modulator") -> str:
+    """Read Model G JS mode from run config; old configs used js_as_modulator."""
+    config_path = run_dir / "config.json"
+    if not config_path.is_file():
+        return fallback
+    mode = json.loads(config_path.read_text(encoding="utf-8")).get("js_mode", fallback)
+    if mode not in JS_MODES:
+        raise ValueError(f"unknown js_mode {mode!r}; expected {JS_MODES}")
+    return mode
 
 
 def uncertainty_from_probs(probs: torch.Tensor) -> torch.Tensor:
@@ -29,10 +43,13 @@ def uncertainty_from_probs(probs: torch.Tensor) -> torch.Tensor:
 
 def js_divergence(p: torch.Tensor, q: torch.Tensor) -> torch.Tensor:
     """Jensen-Shannon divergence between two per-sample categoricals."""
-    m = 0.5 * (p + q)
-    kl_p = F.kl_div(m.log(), p, reduction="batchmean", log_target=False)
-    kl_q = F.kl_div(m.log(), q, reduction="batchmean", log_target=False)
-    return (0.5 * (kl_p + kl_q)).reshape(-1, 1).expand(p.size(0), 1)
+    eps = 1e-12
+    p_s = p.clamp_min(eps)
+    q_s = q.clamp_min(eps)
+    m = 0.5 * (p_s + q_s)
+    kl_pm = (p * (p_s.log() - m.log())).sum(dim=1, keepdim=True)
+    kl_qm = (q * (q_s.log() - m.log())).sum(dim=1, keepdim=True)
+    return 0.5 * (kl_pm + kl_qm)
 
 
 def _feature_map(model: nn.Module, x: torch.Tensor) -> torch.Tensor:
@@ -117,12 +134,12 @@ class ConvNeXtResNetUncertaintyFusion(nn.Module):
         gate_parts = [f_sem, f_tex, u_sem, u_tex]
         if self.js_mode == "js_as_feature":
             gate_parts.append(j_s)
-        weights = F.softmax(self.gate_network(torch.cat(gate_parts, dim=1)), dim=1)
-
+        gate_logits = self.gate_network(torch.cat(gate_parts, dim=1))
         if self.js_mode == "js_as_modulator":
-            weights = weights * (1.0 + self.lambda_js * j_s)
-            weights = weights / weights.sum(dim=1, keepdim=True)
-
+            gate_logits = gate_logits + torch.cat(
+                (self.lambda_js * j_s, -self.lambda_js * j_s), dim=1
+            )
+        weights = F.softmax(gate_logits, dim=1)
         fused = self.fused_norm(weights[:, 0:1] * f_sem + weights[:, 1:2] * f_tex)
         aux = {
             "gate_weights": weights,

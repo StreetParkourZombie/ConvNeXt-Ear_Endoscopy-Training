@@ -167,13 +167,14 @@ Slide/Hình: A–D dùng shape trong `scripts/generate_presentation_slides.py`; 
 
 Demo inference chính là app Streamlit `app/streamlit_demo.py` (checkpoint MAD=1 của D). Bản đồ 14×14 là attention visualization, không phải localization lâm sàng hay xác nhận vị trí tổn thương. Dữ liệu hiện có nhãn ảnh cấp lớp, không có mask/bounding box. E/F đều from scratch; E test macro-F1 `0,9120`, F test macro-F1 `0,9228`.
 
-## 7. Model G — kiến trúc và trạng thái
+## 7. Model G — kiến trúc và trạng thái (2026-12-14)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 - Shape probe: `convnext_tiny (1,768,7,7)`, `resnet18 (1,512,7,7)` @224px.
 - Projector mỗi nhánh: GAP → LayerNorm → Linear → LayerNorm → Linear(256).
-- Gate: input `2*256 + 6 = 518`, MLP `518→128→2`, softmax 2 trọng số; JS dùng làm modulator mặc định `λ=0.25`.
+- Train/run mới mặc định `js_mode='js_as_feature'`: input `2*256 + 6 + 1 = 519`, MLP `519→128→2`, softmax 2 trọng số; `js_disagreement` per-sample được nối vào gate. Constructor class giữ `js_mode='js_as_modulator'` để tương thích legacy. `config.json` ghi rõ `js_mode`.
+- Legacy `js_as_modulator`: input `2*256 + 6 = 518`, MLP `518→128→2`; cộng `+λ·JS` vào logit nhánh semantic và `-λ·JS` vào logit nhánh texture trước softmax, `λ=0.25` mặc định. `js_divergence` per-sample, clamp xác suất để tránh `log(0)`.
 - Fused feature: `w_sem*f_sem + w_tex*f_tex` → LayerNorm → classifier 5 lớp.
 - Figure: `logs/figures/architecture_g_uncertainty_fusion.png/.svg`.
-- Gate là thích nghi có trích dẫn từ UAGF 2026; không SE/XGBoost/cross-attention/pretrained.
+- Gate uncertainty thích nghi từ UAGF 2026 (3 backbone ConvNeXt-Base/Swin-Tiny/EfficientNet-B3, SE, z-score, branch temperature, entropy/maxprob/margin, gate có temperature, weighted reweight+concat, Optuna-XGBoost trên ISIC). UAGF không dùng JS. Model G giữ 2 backbone train từ đầu, không SE/z-score/XGBoost/cross-attention/pretrained; JS là mở rộng riêng của project.

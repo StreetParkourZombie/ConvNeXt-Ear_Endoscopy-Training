@@ -1306,7 +1306,13 @@ model_map = {
     "f": ConvNeXtV2MsfFusion,
     "g": ConvNeXtResNetUncertaintyFusion,
 }
-sample_model = model_map[MODEL_CHOICE](num_classes=len(classes), pretrained=False)
+if MODEL_CHOICE == "g":
+    # Khớp chế độ train mới: JS là feature thứ 519 của gate.
+    sample_model = ConvNeXtResNetUncertaintyFusion(
+        num_classes=len(classes), pretrained=False, js_mode="js_as_feature",
+    )
+else:
+    sample_model = model_map[MODEL_CHOICE](num_classes=len(classes), pretrained=False)
 sample_model.eval()
 
 dummy_x = torch.randn(1, 3, 224, 224)
@@ -1332,7 +1338,7 @@ if MODEL_CHOICE == "g":
     with torch.no_grad():
         logits_g, aux = sample_model(dummy_x, return_aux=True)
     print(f"{'5. uncertainty [entropy,max_prob,margin]':<42} | {str(list(aux['uncertainty_sem'].shape)):<22} | từ 2 branch head")
-    print(f"{'6. JS disagreement + gate (518 -> 128 -> 2)':<42} | {str(list(aux['gate_weights'].shape)):<22} | per-sample weights")
+    print(f"{'6. JS disagreement + gate (' + str(sample_model.gate_network[0].in_features) + ' -> 128 -> 2)':<42} | {str(list(aux['gate_weights'].shape)):<22} | per-sample weights")
     print(f"{'7. Weighted sum + LayerNorm + classifier':<42} | {str(list(logits_g.shape)):<22} | 5 lớp")
 elif MODEL_CHOICE in ("a", "e"):
     # Baseline A/E: ConvNeXt-T/V2 backbone -> GAP -> head
@@ -1406,8 +1412,8 @@ if MODEL_CHOICE == "g":
     print("  ├── ConvNeXt-Tiny: timm.create_model('convnext_tiny', pretrained=False, num_classes=0)")
     print("  ├── ResNet-18    : timm.create_model('resnet18', pretrained=False, num_classes=0)")
     print("  ├── Projector    : GAP -> LayerNorm -> Linear -> LayerNorm -> Linear(256)")
-    print("  ├── Gate         : concat(f_sem,f_tex,u_sem,u_tex)=518 -> ReLU -> Dropout -> 2 softmax weights")
-    print("  ├── JS modulator : w = normalize(w * (1 + 0.25 * JS(p_sem,p_tex)))")
+    print("  ├── Gate         : concat(f_sem,f_tex,u_sem,u_tex,j_s)=" + str(sample_model.gate_network[0].in_features) + " -> 128 -> 2 softmax weights")
+    print("  ├── JS            : JSD(p_sem,p_tex) đưa vào input gate (js_as_feature)")
     print("  └── Classifier   : LayerNorm -> Dropout -> Linear(256 -> 5), from scratch")
     sample_b0 = sample_model.semantic.stages[0].blocks[0]
 elif MODEL_CHOICE in ("a", "e"):
@@ -1473,6 +1479,9 @@ cmd = [
     "--lr", str(LR),
     "--tag", f"local_jupyter_{MODEL_CHOICE}",   # tag để tách run trên đĩa
 ]
+# Model G dùng js_as_feature: JS là 1 feature đầu vào của gate, không phải hệ số nhân.
+if MODEL_CHOICE == "g":
+    cmd.extend(["--js-mode", "js_as_feature"])
 # Truyền cấu hình allocator sang subprocess (có thể đã bị đặt ở môi trường Jupyter).
 env = os.environ.copy()
 if TRAIN_DATA_ROOT:
@@ -1589,8 +1598,10 @@ def write_train_notebook(model_key):
     for cell in nb03:
         cell = dict(cell)
         augmented = "True" if model_key == "g" else "False"
+        js_gate_dim = "519" if model_key == "g" else "518"
         cell["source"] = [line.replace("__MODEL_CHOICE__", model_key)
                               .replace("__USE_AUGMENTED_10K__", augmented)
+                              .replace("__JS_GATE_DIM__", js_gate_dim)
                           for line in cell["source"]]
         cells.append(cell)
     filename = f"03_{model_key}_train.ipynb"
@@ -1716,6 +1727,14 @@ assert run_candidates, (
 RUN_DIR = max(run_candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
 CHECKPOINT_PATH = RUN_DIR / "best.pt"     # best.pt = checkpoint theo val macro-F1 tốt nhất
 
+# Model G có 3 chế độ JS; đọc từ config.json để nạp đúng shape gate_network.
+G_JS_MODE = "__EVAL_JS_MODE__"
+if EVAL_MODEL_TYPE == "g":
+    cfg_path = RUN_DIR / "config.json"
+    if cfg_path.is_file():
+        G_JS_MODE = json.loads(cfg_path.read_text(encoding="utf-8")).get("js_mode", G_JS_MODE)
+    print(f"• Model G js_mode : {G_JS_MODE}")
+
 # In mtime dạng người đọc được để người dùng đối chiếu với lúc vừa bấm train
 mtime_str = datetime.fromtimestamp(CHECKPOINT_PATH.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
 
@@ -1749,6 +1768,10 @@ test_loader = loaders["test"]
 
 # --- 2.2 Khởi tạo kiến trúc --------------------------------------------------
 model = MODEL_MAP[EVAL_MODEL_TYPE](num_classes=len(classes), pretrained=False)
+if EVAL_MODEL_TYPE == "g":
+    model = ConvNeXtResNetUncertaintyFusion(
+        num_classes=len(classes), pretrained=False, js_mode=G_JS_MODE,
+    )
 
 # --- 2.3 Nạp checkpoint (xử lý 4 format phổ biến) ----------------------------
 ckpt = torch.load(CHECKPOINT_PATH, map_location=device)
@@ -2170,8 +2193,11 @@ if EVAL_MODEL_TYPE == "g":
     pre_cls = torch.softmax(cls_logits, dim=1).cpu().numpy()
 
     t_gate = fit_temperature(gate_logits.mean(dim=1), val_labels)
-    t_cls = fit_temperature(cls_logits, val_labels)
+    model.set_temperatures(t_gate, 1.0)
+    _, cls_logits_gated, _ = collect(model, loaders["val"], device)
+    t_cls = fit_temperature(cls_logits_gated, val_labels)
     model.set_temperatures(t_gate, t_cls)
+
     gate_logits, cls_logits, val_labels = collect(model, loaders["val"], device)
     post_gate = torch.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
     post_cls = torch.softmax(cls_logits, dim=1).cpu().numpy()
@@ -2179,13 +2205,14 @@ if EVAL_MODEL_TYPE == "g":
     calib = {
         "gate_branch_temperature": t_gate,
         "classifier_temperature": t_cls,
-        "ece_before": expected_calibration_error(post_gate, labels_np),
-        "ece_after": expected_calibration_error(pre_gate, labels_np),
+        "ece_before": expected_calibration_error(pre_gate, labels_np),
+        "ece_after": expected_calibration_error(post_gate, labels_np),
         "ece_classifier_before": expected_calibration_error(pre_cls, labels_np),
         "ece_classifier_after": expected_calibration_error(post_cls, labels_np),
         "fit_split": "val",
         "bounds": [0.1, 10.0],
         "ece_bins": 15,
+        "js_mode": G_JS_MODE,
     }
     (RUN_DIR / "calibration.json").write_text(
         json.dumps(calib, indent=2), encoding="utf-8")
@@ -2201,7 +2228,10 @@ def write_evaluate_notebook(model_key):
     cells = []
     for cell in nb04:
         cell = dict(cell)
+        js_mode = "js_as_modulator"
+        augmented = "True" if model_key == "g" else "False"
         cell["source"] = [line.replace("__EVAL_MODEL_TYPE__", model_key)
+                              .replace("__EVAL_JS_MODE__", js_mode)
                           for line in cell["source"]]
         cells.append(cell)
     filename = f"04_{model_key}_evaluate.ipynb"

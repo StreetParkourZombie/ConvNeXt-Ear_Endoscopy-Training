@@ -121,14 +121,14 @@ DIAGRAMS: list[dict[str, object]] = [
             "q": n(780, 200, 176, "Deep Query", "GAP→LN→Linear 768→128", "step"),
             "kv": n(780, 456, 176, "Spatial K/V", "Conv2d 384→128 + BN", "step"),
             "attn": n(1000, 328, 160, "Attn + gate", "QKᵀ/√d; h+σ(α)·a", "fusion", True),
-            "head": n(1200, 328, 80, "Head", "5", "output"),
+            "head": n(1100, 520, 140, "Head", "128 → 5 classes", "output"),
         },
         "edges": [
             e("input", "s1"), e("s1", "s2"),
             e("s2", "s3", dpath="M 540,352 H 556 Q 564,352 564,360 V 472 Q 564,480 572,480 H 580"),
             e("s3", "s4", dpath="M 660,456 V 440 Q 660,432 668,432 H 700 Q 708,432 708,424 V 264"),
             e("s4", "q"), e("s3", "kv"), e("q", "attn"), e("kv", "attn"),
-            e("attn", "head", "accent"),
+            e("attn", "head", "accent", from_side="bottom", to_side="top", dpath="M 1080,392 V 456 Q 1080,464 1088,464 H 1162 Q 1170,464 1170,472 V 520"),
         ],
         "legend": [("Query", "solid", MUTED), ("Spatial K/V", "solid", LINK), ("Attention/gate", "accent", ACCENT)],
     },
@@ -189,7 +189,7 @@ DIAGRAMS: list[dict[str, object]] = [
             "usem": n(664, 136, 176, "Head + T + U", "H, max, margin", "step"),
             "utex": n(664, 488, 176, "Head + T + U", "H, max, margin", "step"),
             "js": n(860, 312, 176, "JS disagreement", "D(p_sem ‖ p_tex)", "store"),
-            "gate": n(1080, 312, 160, "Gate + head", "518→128→2 · logits", "fusion", True),
+            "gate": n(1060, 312, 160, "Gate + head", "518→128→2 · logits", "fusion", True),
         },
         "edges": [
             e("input", "sem", via=176), e("input", "tex", via=188),
@@ -197,10 +197,10 @@ DIAGRAMS: list[dict[str, object]] = [
             e("usem", "js", "dashed", dpath="M 752,200 V 296 Q 752,304 760,304 H 932 Q 940,304 940,312"),
             e("utex", "js", "dashed", dpath="M 752,488 V 400 Q 752,392 760,392 H 932 Q 940,392 940,384 V 376"),
             e("js", "gate", "dashed"),
-            e("usem", "gate", dpath="M 840,179 H 1064 Q 1072,179 1072,187 V 336 Q 1072,344 1080,344"),
-            e("utex", "gate", dpath="M 840,509 H 1064 Q 1072,509 1072,501 V 368 Q 1072,360 1080,360"),
-            e("psem", "gate", dpath="M 620,157 H 628 Q 636,157 636,149 V 120 Q 636,112 644,112 H 1128 Q 1136,112 1136,120 V 312"),
-            e("ptex", "gate", dpath="M 620,509 H 628 Q 636,509 636,517 V 560 Q 636,568 644,568 H 1128 Q 1136,568 1136,560 V 376"),
+            e("usem", "gate", dpath="M 840,179 H 1044 Q 1052,179 1052,187 V 336 Q 1052,344 1060,344"),
+            e("utex", "gate", dpath="M 840,509 H 1044 Q 1052,509 1052,501 V 368 Q 1052,360 1060,360"),
+            e("psem", "gate", dpath="M 620,157 H 628 Q 636,157 636,149 V 120 Q 636,112 644,112 H 1108 Q 1116,112 1116,120 V 312"),
+            e("ptex", "gate", dpath="M 620,509 H 628 Q 636,509 636,517 V 560 Q 636,568 644,568 H 1108 Q 1116,568 1116,560 V 376"),
         ],
         "legend": [("Feature path", "solid", INK), ("JS auxiliary", "dashed", MUTED), ("Fusion/head", "accent", ACCENT)],
     },
@@ -408,10 +408,10 @@ def render_svg(d: dict[str, object]) -> str:
     legend_items = []
     for i, (label, style, color) in enumerate(legend):  # type: ignore[misc]
         lx = 40 + i * 300
-        dash = ' stroke-dasharray="4,3"' if style == "dashed" else ""
+        dash = ' stroke-dasharray="6,4"' if style == "dashed" else ""
         legend_items.append(
-            f'<line x1="{lx}" y1="660" x2="{lx+36}" y2="660" stroke="{color}" stroke-width="2"{dash}/>'
-            f'<text x="{lx+48}" y="664" fill="{SOFT}" font-size="8" font-family="var(--font-mono)">{html.escape(str(label))}</text>'
+            f'<line x1="{lx}" y1="668" x2="{lx+56}" y2="668" stroke="{color}" stroke-width="3"{dash}/>'
+            f'<text x="{lx+70}" y="674" fill="{INK}" font-size="14" font-weight="500" font-family="var(--font-sans)">{html.escape(str(label))}</text>'
         )
 
     return f'''<svg viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="{slug}-title {slug}-desc">
@@ -426,7 +426,7 @@ def render_svg(d: dict[str, object]) -> str:
   <g class="edges">{''.join(arrow_paths)}</g>
   <g class="nodes">{''.join(node_svg)}</g>
   <line x1="30" y1="640" x2="{W-30}" y2="640" stroke="{RULE}" stroke-width="0.8"/>
-  <text x="30" y="684" fill="{SOFT}" font-size="8" font-family="var(--font-mono)" letter-spacing="0.14em">LEGEND</text>
+  <text x="30" y="685" fill="{INK}" font-size="13" font-weight="600" font-family="var(--font-sans)" letter-spacing="0.12em">LEGEND</text>
   {''.join(legend_items)}
 </svg>'''
 

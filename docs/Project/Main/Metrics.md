@@ -113,14 +113,16 @@ Artifacts: `logs/backup/figshare_all_mad_all_models.csv`, `runs/local_reports/fi
 
 Kết luận ngắn: D thắng ở MAD=1; F thắng ở MAD=2; A tụt mạnh ở MAD=6. Không dùng Figshare để chọn ngưỡng; ngưỡng chốt vẫn MAD=1 từ audit leakage nội bộ.
 
-## 8. Ket qua Model G (2026-12-07, MAD=1)
+## 8. Ket qua Model G (2026-12-14, MAD=1)
 
-> **Cập nhật Model G (2026-12-07):** `g` là biến thể thích nghi có trích dẫn (ConvNeXt-Tiny + ResNet-18, uncertainty gate, JS modulator), train từ đầu. Run hiện có: `runs/g_42_local_jupyter_g`; train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Train không đủ 30 epoch do server restart/crash CUDA; checkpoint tốt nhất là epoch 9. Figshare và ablation cho G chưa chạy.
+> **Cập nhật Model G (2026-12-14):** `g` dùng ConvNeXt-Tiny + ResNet-18 train từ đầu. Gate uncertainty thích nghi từ UAGF, kết quả của UAGF không được nêu do khác domain/dataset; JS là mở rộng riêng của project, UAGF không dùng JS. New run mặc định `js_mode='js_as_feature'` (gate 519, `js_mode` được ghi trong `config.json`). `runs/g_42_local_jupyter_g` là checkpoint cũ `js_as_modulator` (gate 518, `λ=0.25`), train dùng `data/augmented_10k/train`, val/test dùng `data/processed_kaggle/images` MAD=1. Checkpoint cũ không đủ 30 epoch do server restart/crash CUDA; best epoch 9. Có artifact Figshare MAD=1..6 cho G; chưa xác nhận ablation gate/no-JS.
 
 | Run | Best val macro-F1 | Test accuracy | Test macro-F1 | ROC-AUC macro | Params | Latency |
 |---|---:|---:|---:|---:|---:|---:|
 | `g_42_local_jupyter_g` | 0.9373 @ epoch 9 | 0.9005 | 0.8947 | 0.9969 | 39,531,569 | 25.00 ms |
 
+> Run trên là legacy `js_as_modulator` (gate 518). New run `js_as_feature` dùng gate 519 và ghi `js_mode` trong `config.json`; chưa có số liệu mới được xác nhận.
+
 - Test confusion chính: Myringosclerosis 24/72 bị đoán thành Chronic Otitis Media; Normal 13/90 → Chronic, 6/90 → Myringosclerosis.
-- Calibration val: gate T=3.9597, classifier T=1.8085; classifier ECE 0.049901 → 0.049853 (gần như không giảm); gate ECE before/after 0.198669.
-- Không báo Figshare G, ablation G, CI, hay "full 30 epoch" cho đến khi có artifact thật.
+- Calibration val trên `g_42_local_jupyter_g`, trước sửa `src/calibrate_g.py`: gate T=3.9597, classifier T=1.8085; classifier ECE 0.049901 → 0.049853 (gần như không giảm); gate ECE before/after 0.198669. Flow hiện tại: `collect` chia logits nhánh cho `gate_branch_temperature`, logits classifier cho `classifier_temperature`, fit+áp `t_gate` rồi fit `t_cls`; chưa có số liệu sau sửa được xác nhận.
+- Có artifact Figshare G MAD=1..6 trong `logs/test/figshare_all_mad_all_models_test.csv`; chưa báo ablation G, CI, hay `full 30 epoch`.

@@ -26,7 +26,7 @@ from models.weighted_fusion import ConvNeXtWeightedFusion
 from models.attention_fusion import ConvNeXtSpatialAttentionFusion
 from models.convnextv2_baseline import ConvNeXtV2Baseline
 from models.convnextv2_msf import ConvNeXtV2MsfFusion
-from models.model_g import ConvNeXtResNetUncertaintyFusion
+from models.model_g import ConvNeXtResNetUncertaintyFusion, JS_MODES, js_mode_from_config
 
 MODELS = {
     "a": ConvNeXtBaseline,
@@ -43,6 +43,8 @@ MODELS = {
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=list(MODELS), required=True)
+    ap.add_argument("--js-mode", choices=JS_MODES, default=None,
+                     help="Model G only; default reads config.json from --run-dir")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--run-dir", type=str, default=None,
                     help="training run directory; default best.pt with newest mtime "
@@ -57,8 +59,6 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     loaders, classes = make_loaders(batch_size=args.batch, img_size=args.img,
                                     root=args.data_root)
-    model = MODELS[args.model](num_classes=len(classes),
-                               pretrained=args.pretrained).to(device)
     if args.run_dir:
         run_dir = Path(args.run_dir)
     else:
@@ -69,6 +69,13 @@ def main():
         run_dir = max(candidates, key=lambda d: (d / "best.pt").stat().st_mtime)
         print(f"[run] chọn run mới nhất: {run_dir} "
               f"(best.pt @ {datetime.fromtimestamp((run_dir / 'best.pt').stat().st_mtime):%Y-%m-%d %H:%M:%S})")
+    model_kwargs = {"num_classes": len(classes), "pretrained": args.pretrained}
+    if args.model == "g":
+        js_mode = js_mode_from_config(run_dir)
+        if args.js_mode:
+            js_mode = args.js_mode
+        model_kwargs["js_mode"] = js_mode
+    model = MODELS[args.model](**model_kwargs).to(device)
     ckpt = torch.load(run_dir / "best.pt", map_location=device)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()

@@ -40,7 +40,9 @@ from models.weighted_fusion import ConvNeXtWeightedFusion
 from models.attention_fusion import ConvNeXtSpatialAttentionFusion
 from models.convnextv2_baseline import ConvNeXtV2Baseline
 from models.convnextv2_msf import ConvNeXtV2MsfFusion
-from models.model_g import ConvNeXtResNetUncertaintyFusion
+from models.model_g import (
+    ConvNeXtResNetUncertaintyFusion, JS_MODES, js_mode_from_config,
+)
 
 MODELS = {
     "a": ConvNeXtBaseline,
@@ -135,7 +137,16 @@ def main():
                     help="continue from last.pt if present")
     ap.add_argument("--train-root", type=str, default=None,
                     help="override train root; val/test stay under --data-root")
+    ap.add_argument("--js-mode", choices=JS_MODES, default="js_as_feature",
+                     help="Model G only: how JS disagreement enters the gate")
+    ap.add_argument("--lambda-js", type=float, default=0.25,
+                     help="Model G only: strength when --js-mode=js_as_modulator")
     args = ap.parse_args()
+
+    tag = (f"{args.model}_{args.seed}_{args.tag}" if args.tag else
+           f"{args.model}_{args.seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
+    run_dir = OUT_DIR / tag
+    last_ckpt = run_dir / "last.pt"
 
     set_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -153,8 +164,12 @@ def main():
         loaders["train"] = DataLoader(
             train_ds, batch_size=args.batch, shuffle=True,
             num_workers=args.workers, drop_last=False)
-    model = MODELS[args.model](num_classes=len(classes),
-                               pretrained=args.pretrained).to(device)
+    model_kwargs = {"num_classes": len(classes), "pretrained": args.pretrained}
+    if args.model == "g":
+        if args.resume and last_ckpt.exists():
+            args.js_mode = js_mode_from_config(run_dir)
+        model_kwargs.update({"js_mode": args.js_mode, "lambda_js": args.lambda_js})
+    model = MODELS[args.model](**model_kwargs).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[model] {args.model} params={n_params:,} classes={classes}")
 
@@ -167,9 +182,6 @@ def main():
          CosineAnnealingLR(optimizer, T_max=args.epochs - args.warmup)],
         milestones=[args.warmup])
 
-    tag = (f"{args.model}_{args.seed}_{args.tag}" if args.tag else
-           f"{args.model}_{args.seed}_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
-    run_dir = OUT_DIR / tag
     run_dir.mkdir(parents=True, exist_ok=True)
     log_file = (run_dir / "run.log").open("a", encoding="utf-8")
     sys.stdout = _Tee(sys.__stdout__, log_file)
@@ -189,7 +201,6 @@ def main():
     start_ep = 1
 
     # ---- resume: load last.pt + lịch sử + tiến trình (an toàn khi tắt máy giữa chừng)
-    last_ckpt = run_dir / "last.pt"
     if args.resume and last_ckpt.exists():
         ck = torch.load(last_ckpt, map_location=device)
         model.load_state_dict(ck["state_dict"])
