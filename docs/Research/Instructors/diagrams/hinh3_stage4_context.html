@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hình 3: Stage 4 Context Branch</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3142;
+            margin-bottom: 10px;
+            font-size: 22px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+            font-style: italic;
+        }
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+        .feature-map { fill: #a8dadc; stroke: #1d3557; stroke-width: 2; }
+        .gap-box { fill: #f4a261; stroke: #e76f51; stroke-width: 2; }
+        .output { fill: #90e0ef; stroke: #0077b6; stroke-width: 2; }
+        .text-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; fill: #2d3142; }
+        .text-small { font-family: 'Segoe UI', sans-serif; font-size: 10px; fill: #666; }
+        .text-title { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; }
+        .arrow { stroke: #666; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+        .arrow-thick { stroke: #e76f51; stroke-width: 3; fill: none; marker-end: url(#arrowhead-red); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hình 3: Nhánh ngữ cảnh - Stage 4 Context Branch</h1>
+        <p class="subtitle">Nén spatial thành semantic context toàn cục</p>
+        
+        <svg width="850" height="420" viewBox="0 0 850 420" role="img">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                </marker>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#e76f51" />
+                </marker>
+            </defs>
+            
+            <!-- Input Feature Map -->
+            <rect x="50" y="80" width="120" height="120" class="feature-map" rx="4"/>
+            <text x="110" y="60" text-anchor="middle" class="text-title">Input từ Stage 4</text>
+            <text x="110" y="145" text-anchor="middle" class="text-label">Feature Map</text>
+            <text x="110" y="162" text-anchor="middle" class="text-small">7×7 spatial</text>
+            <text x="110" y="177" text-anchor="middle" class="text-small">768 channels</text>
+            
+            <!-- Grid 7x7 -->
+            <g opacity="0.4">
+                <line x1="50" y1="100" x2="170" y2="100" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="50" y1="118" x2="170" y2="118" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="50" y1="135" x2="170" y2="135" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="50" y1="153" x2="170" y2="153" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="50" y1="171" x2="170" y2="171" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="50" y1="188" x2="170" y2="188" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="67" y1="80" x2="67" y2="200" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="84" y1="80" x2="84" y2="200" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="101" y1="80" x2="101" y2="200" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="118" y1="80" x2="118" y2="200" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="135" y1="80" x2="135" y2="200" stroke="#1d3557" stroke-width="0.5"/>
+                <line x1="153" y1="80" x2="153" y2="200" stroke="#1d3557" stroke-width="0.5"/>
+            </g>
+            
+            <!-- Arrow -->
+            <line x1="170" y1="140" x2="230" y2="140" class="arrow-thick"/>
+            
+            <!-- GAP Operation -->
+            <rect x="230" y="90" width="130" height="100" class="gap-box" rx="4"/>
+            <text x="295" y="70" text-anchor="middle" class="text-title">Global Average Pooling</text>
+            <text x="295" y="125" text-anchor="middle" class="text-label">GAP</text>
+            <text x="295" y="142" text-anchor="middle" class="text-small">Tính trung bình</text>
+            <text x="295" y="157" text-anchor="middle" class="text-small">theo spatial (7×7)</text>
+            <text x="295" y="172" text-anchor="middle" class="text-small">↓</text>
+            <text x="295" y="187" text-anchor="middle" class="text-small" font-weight="600">1×1×768 vector</text>
+            
+            <!-- GAP Visual -->
+            <g transform="translate(250, 210)">
+                <rect x="0" y="0" width="40" height="40" fill="none" stroke="#e76f51" stroke-width="1.5"/>
+                <circle cx="20" cy="20" r="8" fill="#f4a261" stroke="#e76f51" stroke-width="1.5"/>
+                <text x="20" y="55" text-anchor="middle" class="text-small">Avg</text>
+            </g>
+            
+            <!-- Arrow -->
+            <line x1="360" y1="140" x2="420" y2="140" class="arrow-thick"/>
+            
+            <!-- LayerNorm + Linear -->
+            <rect x="420" y="90" width="150" height="100" fill="#e9ecef" stroke="#495057" stroke-width="2" rx="4"/>
+            <text x="495" y="70" text-anchor="middle" class="text-title">Projection</text>
+            <text x="495" y="125" text-anchor="middle" class="text-label">LayerNorm</text>
+            <text x="495" y="142" text-anchor="middle" class="text-small">Chuẩn hóa 768-D</text>
+            <text x="495" y="157" text-anchor="middle" class="text-small">↓</text>
+            <text x="495" y="172" text-anchor="middle" class="text-label">Linear 768→128</text>
+            <text x="495" y="187" text-anchor="middle" class="text-small" font-weight="600">1 token (128-D)</text>
+            
+            <!-- Arrow -->
+            <line x1="570" y1="140" x2="630" y2="140" class="arrow-thick"/>
+            
+            <!-- Output Query Token -->
+            <rect x="630" y="100" width="150" height="80" class="output" rx="4"/>
+            <text x="705" y="80" text-anchor="middle" class="text-title">Output</text>
+            <text x="705" y="135" text-anchor="middle" class="text-label">Query Token</text>
+            <text x="705" y="152" text-anchor="middle" class="text-small">1 vector × 128-D</text>
+            <text x="705" y="167" text-anchor="middle" class="text-small" font-weight="600">Context toàn cục</text>
+            
+            <!-- Visual representation -->
+            <rect x="680" y="200" width="50" height="10" fill="#90e0ef" stroke="#0077b6"/>
+            <text x="705" y="225" text-anchor="middle" class="text-small">1 token</text>
+            
+            <!-- Bottom annotation -->
+            <rect x="50" y="270" width="750" height="130" fill="#f8f9fa" stroke="#dee2e6" rx="4"/>
+            <text x="425" y="295" text-anchor="middle" class="text-label" font-weight="600">Vai trò trong Cross-Attention:</text>
+            <text x="425" y="315" text-anchor="middle" class="text-small">Token này đóng vai trò là Query (Q) - đại diện ngữ cảnh toàn bộ ảnh</text>
+            <text x="425" y="332" text-anchor="middle" class="text-small">"Màng nhĩ này có dấu hiệu gì?" (màu đỏ, dịch, vôi hóa...)</text>
+            <text x="425" y="355" text-anchor="middle" class="text-label" font-weight="600">Tại sao dùng GAP?</text>
+            <text x="425" y="372" text-anchor="middle" class="text-small">Nén thông tin không gian (7×7) thành semantic vector - hiểu ngữ cảnh toàn cục</text>
+            <text x="425" y="387" text-anchor="middle" class="text-small">Khác Stage 3 giữ 14×14 để định vị, Stage 4 cần tổng hợp bệnh học</text>
+        </svg>
+    </div>
+</body>
+</html>
+

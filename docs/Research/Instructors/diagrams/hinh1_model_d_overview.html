@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hình 1: Kiến trúc Model D (SGA-Fusion)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3142;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+        .baseline { fill: #e0e0e0; stroke: #999; }
+        .improved-spatial { fill: #a8dadc; stroke: #1d3557; }
+        .improved-attention { fill: #f4a261; stroke: #e76f51; }
+        .text-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; fill: #2d3142; }
+        .text-small { font-family: 'Segoe UI', sans-serif; font-size: 10px; fill: #666; }
+        .text-title { font-family: 'Segoe UI', sans-serif; font-size: 11px; font-weight: 600; }
+        .arrow { stroke: #666; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+        .arrow-thick { stroke: #e76f51; stroke-width: 3; fill: none; marker-end: url(#arrowhead-red); }
+        .rect-highlight { stroke: #e76f51; stroke-width: 3; stroke-dasharray: 5,3; fill: none; }
+        .legend-box { fill: white; stroke: #ccc; stroke-width: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hình 1: Kiến trúc tổng quan Phương pháp D (SGA-Fusion)</h1>
+        
+        <svg width="1100" height="700" viewBox="0 0 1100 700" role="img" aria-labelledby="model-d-title">
+            <title id="model-d-title">Kiến trúc Model D với các module cải tiến được đánh dấu màu</title>
+            
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                </marker>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#e76f51" />
+                </marker>
+            </defs>
+            
+            <!-- Input -->
+            <rect x="50" y="50" width="100" height="60" class="baseline" rx="4"/>
+            <text x="100" y="75" text-anchor="middle" class="text-label">Input</text>
+            <text x="100" y="92" text-anchor="middle" class="text-small">224×224×3</text>
+            
+            <!-- Arrow -->
+            <line x1="150" y1="80" x2="200" y2="80" class="arrow"/>
+            
+            <!-- Stem Block (BASELINE - xám) -->
+            <rect x="200" y="50" width="100" height="60" class="baseline" rx="4"/>
+            <text x="250" y="75" text-anchor="middle" class="text-label">Stem Block</text>
+            <text x="250" y="92" text-anchor="middle" class="text-small">56×56×96</text>
+            <text x="250" y="135" text-anchor="middle" class="text-small" fill="#999">GIỐNG BASELINE</text>
+            
+            <!-- Arrow -->
+            <line x1="300" y1="80" x2="350" y2="80" class="arrow"/>
+            
+            <!-- Stage 1 (BASELINE - xám) -->
+            <rect x="350" y="50" width="100" height="60" class="baseline" rx="4"/>
+            <text x="400" y="75" text-anchor="middle" class="text-label">Stage 1</text>
+            <text x="400" y="92" text-anchor="middle" class="text-small">28×28×192</text>
+            <text x="400" y="135" text-anchor="middle" class="text-small" fill="#999">GIỐNG BASELINE</text>
+            
+            <!-- Arrow -->
+            <line x1="450" y1="80" x2="500" y2="80" class="arrow"/>
+            
+            <!-- Stage 2 (BASELINE - xám) -->
+            <rect x="500" y="50" width="100" height="60" class="baseline" rx="4"/>
+            <text x="550" y="75" text-anchor="middle" class="text-label">Stage 2</text>
+            <text x="550" y="92" text-anchor="middle" class="text-small">28×28×192</text>
+            <text x="550" y="135" text-anchor="middle" class="text-small" fill="#999">GIỐNG BASELINE</text>
+            
+            <!-- Arrow to Stage 3 -->
+            <line x1="600" y1="80" x2="660" y2="80" class="arrow"/>
+            <line x1="660" y1="80" x2="660" y2="210" class="arrow"/>
+            <line x1="660" y1="210" x2="700" y2="210" class="arrow"/>
+            
+            <!-- Stage 3 Spatial Branch (CẢI TIẾN - xanh + highlight) -->
+            <rect x="700" y="170" width="140" height="90" class="improved-spatial" rx="4"/>
+            <rect x="695" y="165" width="150" height="100" class="rect-highlight" rx="6"/>
+            <text x="770" y="195" text-anchor="middle" class="text-title">Stage 3 Spatial</text>
+            <text x="770" y="210" text-anchor="middle" class="text-small">14×14×384</text>
+            <text x="770" y="225" text-anchor="middle" class="text-small">Conv 1×1→128</text>
+            <text x="770" y="240" text-anchor="middle" class="text-small">flatten→196 tokens</text>
+            <text x="770" y="255" text-anchor="middle" class="text-small" font-weight="600">(Keys, Values)</text>
+            <text x="770" y="285" text-anchor="middle" class="text-small" fill="#e76f51" font-weight="bold">CẢI TIẾN</text>
+            
+            <!-- Arrow from Stage 3 to Stage 4 -->
+            <line x1="840" y1="210" x2="880" y2="210" class="arrow"/>
+            <line x1="880" y1="210" x2="880" y2="360" class="arrow"/>
+            <line x1="880" y1="360" x2="840" y2="360" class="arrow"/>
+            
+            <!-- Stage 4 Context Branch (CẢI TIẾN - xanh + highlight) -->
+            <rect x="700" y="320" width="140" height="90" class="improved-spatial" rx="4"/>
+            <rect x="695" y="315" width="150" height="100" class="rect-highlight" rx="6"/>
+            <text x="770" y="345" text-anchor="middle" class="text-title">Stage 4 Context</text>
+            <text x="770" y="360" text-anchor="middle" class="text-small">7×7×768</text>
+            <text x="770" y="375" text-anchor="middle" class="text-small">GAP→Linear 768→128</text>
+            <text x="770" y="390" text-anchor="middle" class="text-small" font-weight="600">1 token (Query)</text>
+            <text x="770" y="420" text-anchor="middle" class="text-small" fill="#e76f51" font-weight="bold">CẢI TIẾN</text>
+            
+            <!-- Arrows to Cross-Attention -->
+            <line x1="840" y1="210" x2="900" y2="280" class="arrow-thick"/>
+            <line x1="840" y1="365" x2="900" y2="300" class="arrow-thick"/>
+            
+            <!-- Cross-Attention Module (CẢI TIẾN - đỏ + highlight) -->
+            <rect x="900" y="250" width="150" height="80" class="improved-attention" rx="4"/>
+            <rect x="895" y="245" width="160" height="90" class="rect-highlight" rx="6"/>
+            <text x="975" y="275" text-anchor="middle" class="text-title">Cross-Attention</text>
+            <text x="975" y="290" text-anchor="middle" class="text-small">4 heads</text>
+            <text x="975" y="305" text-anchor="middle" class="text-small">Q hỏi K, V</text>
+            <text x="975" y="320" text-anchor="middle" class="text-small" font-weight="600">→ attended</text>
+            <text x="975" y="345" text-anchor="middle" class="text-small" fill="#e76f51" font-weight="bold">CẢI TIẾN</text>
+            
+            <!-- Arrow to Gated Fusion -->
+            <line x1="975" y1="330" x2="975" y2="420" class="arrow-thick"/>
+            
+            <!-- Gated Fusion (CẢI TIẾN - đỏ + highlight) -->
+            <rect x="900" y="420" width="150" height="80" class="improved-attention" rx="4"/>
+            <rect x="895" y="415" width="160" height="90" class="rect-highlight" rx="6"/>
+            <text x="975" y="445" text-anchor="middle" class="text-title">Gated Fusion</text>
+            <text x="975" y="460" text-anchor="middle" class="text-small">Q + sigmoid(g)×A</text>
+            <text x="975" y="475" text-anchor="middle" class="text-small">g init=0</text>
+            <text x="975" y="490" text-anchor="middle" class="text-small" font-weight="600">→ fused (128-D)</text>
+            <text x="975" y="515" text-anchor="middle" class="text-small" fill="#e76f51" font-weight="bold">CẢI TIẾN</text>
+            
+            <!-- Arrow to Classifier -->
+            <line x1="900" y1="460" x2="800" y2="460" class="arrow"/>
+            <line x1="800" y1="460" x2="800" y2="550" class="arrow"/>
+            <line x1="800" y1="550" x2="680" y2="550" class="arrow"/>
+            
+            <!-- Classifier (BASELINE - xám) -->
+            <rect x="530" y="520" width="150" height="60" class="baseline" rx="4"/>
+            <text x="605" y="545" text-anchor="middle" class="text-label">Classifier</text>
+            <text x="605" y="562" text-anchor="middle" class="text-small">LN → Dropout → Linear 128→5</text>
+            <text x="605" y="595" text-anchor="middle" class="text-small" fill="#999">GIỐNG BASELINE</text>
+            
+            <!-- Arrow to Output -->
+            <line x1="530" y1="550" x2="420" y2="550" class="arrow"/>
+            
+            <!-- Output -->
+            <rect x="320" y="520" width="100" height="60" class="baseline" rx="4"/>
+            <text x="370" y="545" text-anchor="middle" class="text-label">Output</text>
+            <text x="370" y="562" text-anchor="middle" class="text-small">5 classes</text>
+            
+            <!-- Legend -->
+            <rect x="50" y="620" width="1000" height="60" class="legend-box" rx="4"/>
+            <text x="70" y="640" class="text-label" font-weight="600">Chú thích:</text>
+            
+            <!-- Baseline example -->
+            <rect x="150" y="625" width="40" height="20" class="baseline" rx="2"/>
+            <text x="200" y="640" class="text-small">Giống baseline A</text>
+            
+            <!-- Improved spatial example -->
+            <rect x="320" y="625" width="40" height="20" class="improved-spatial" rx="2"/>
+            <rect x="318" y="623" width="44" height="24" class="rect-highlight" rx="3"/>
+            <text x="372" y="640" class="text-small">Module cải tiến (spatial)</text>
+            
+            <!-- Improved attention example -->
+            <rect x="550" y="625" width="40" height="20" class="improved-attention" rx="2"/>
+            <rect x="548" y="623" width="44" height="24" class="rect-highlight" rx="3"/>
+            <text x="602" y="640" class="text-small">Module cải tiến (attention/fusion)</text>
+            
+            <!-- Note -->
+            <text x="70" y="665" class="text-small" fill="#666">Các module được khoanh chữ nhật đỏ là điểm khác biệt chính so với baseline A</text>
+        </svg>
+    </div>
+</body>
+</html>
+

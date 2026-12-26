@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Preprocessing Pipeline — Near-Duplicate Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --soft:#5a6580; --rule:rgba(45,49,66,0.12); --accent:#bf4520; --accent-tint:rgba(191,69,32,0.08); --link:#2e5aa8; --warn:#d97706;
+      --font-sans:'Geist',system-ui,sans-serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+    body { background:var(--paper); color:var(--ink); font-family:var(--font-sans); padding:32px; }
+    .frame { max-width:1200px; margin:0 auto; }
+    .eyebrow { font:500 11px var(--font-mono); letter-spacing:.18em; color:var(--muted); text-transform:uppercase; }
+    h1 { font-family:'Instrument Serif',serif; font-size:34px; font-weight:400; margin:8px 0 20px; }
+    .diagram-container { width:100%; overflow-x:auto; }
+    svg { width:100%; min-width:1100px; display:block; }
+    .warning-box { background:#fef3c7; border:1px solid #d97706; border-radius:8px; padding:16px; margin:24px 0; }
+    .warning-box h3 { font-size:13px; font-weight:600; color:#92400e; margin-bottom:8px; }
+    .warning-box p { font-size:12px; color:#78350f; line-height:1.6; }
+    footer { border-top:1px solid var(--rule); margin-top:32px; padding-top:12px; font:400 10px var(--font-mono); color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">RESEARCH · DATA QUALITY</p>
+    <h1>Near-Duplicate Detection Pipeline</h1>
+    
+    <div class="diagram-container">
+      <svg viewBox="0 0 1100 800" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pipeline-title pipeline-desc">
+        <title id="pipeline-title">Data Preprocessing Pipeline with Dihedral Transform Comparison</title>
+        <desc id="pipeline-desc">Four-stage pipeline: MD5 deduplication, near-duplicate clustering across 6 dihedral transforms, label assignment, and stratified group split</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-warn" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#d97706"/></marker>
+        </defs>
+        
+        <rect width="1100" height="800" fill="#f5f5f5"/>
+        
+        <!-- Input -->
+        <rect x="40" y="40" width="200" height="80" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="48" y="48" width="52" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="74" y="58.5" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">RAW DATA</text>
+        <text x="140" y="80" fill="#2d3142" font-size="15" font-weight="600" font-family="Geist" text-anchor="middle">Kaggle Dataset</text>
+        <text x="140" y="100" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">3,000 JPEG files</text>
+        
+        <path d="M 240,80 H 300" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="250" y="68" width="40" height="24" rx="3" fill="#f5f5f5"/>
+        <text x="270" y="84" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">STEP 1</text>
+        
+        <!-- Stage 1: MD5 -->
+        <rect x="300" y="40" width="200" height="80" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="308" y="48" width="36" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="326" y="58.5" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">MD5</text>
+        <text x="400" y="80" fill="#2d3142" font-size="15" font-weight="600" font-family="Geist" text-anchor="middle">Deduplication</text>
+        <text x="400" y="100" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">Hash collision → 2,922</text>
+        
+        <path d="M 500,80 H 560" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="510" y="68" width="40" height="24" rx="3" fill="#f5f5f5"/>
+        <text x="530" y="84" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">STEP 2</text>
+        
+        <!-- Stage 2: Cluster -->
+        <rect x="560" y="20" width="240" height="120" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <rect x="568" y="28" width="56" height="14" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+        <text x="596" y="38.5" fill="#bf4520" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">CRITICAL</text>
+        <text x="680" y="60" fill="#2d3142" font-size="15" font-weight="600" font-family="Geist" text-anchor="middle">Near-Dup Cluster</text>
+        <text x="680" y="80" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">MAD < 6.0 on 64×64 gray</text>
+        <text x="680" y="98" fill="#bf4520" font-size="11" font-weight="600" font-family="Geist Mono" text-anchor="middle">Compare 6 dihedral ✓</text>
+        <text x="680" y="116" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">Union-find → 412 groups</text>
+        
+        <!-- Dihedral transforms illustration -->
+        <rect x="840" y="30" width="220" height="100" rx="6" fill="white" stroke="#2e5aa8" stroke-width="1"/>
+        <text x="950" y="50" fill="#2e5aa8" font-size="11" font-weight="600" text-anchor="middle">6 Dihedral Transforms</text>
+        <text x="950" y="68" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">identity · rot90 · rot180</text>
+        <text x="950" y="82" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">rot270 · hflip · vflip</text>
+        <text x="950" y="100" fill="#2d3142" font-size="9" text-anchor="middle">484 original × 6 = 2,884 variants</text>
+        <text x="950" y="115" fill="#bf4520" font-size="9" font-weight="500" text-anchor="middle">Must check all 6 to avoid leak!</text>
+        
+        <path d="M 680,140 V 200" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="660" y="160" width="40" height="24" rx="3" fill="#f5f5f5"/>
+        <text x="680" y="176" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">STEP 3</text>
+        
+        <!-- Stage 3: Label -->
+        <rect x="560" y="200" width="240" height="80" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="568" y="208" width="48" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="592" y="218.5" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">ASSIGN</text>
+        <text x="680" y="240" fill="#2d3142" font-size="15" font-weight="600" font-family="Geist" text-anchor="middle">Label per Group</text>
+        <text x="680" y="260" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">Majority vote · 0 conflicts</text>
+        
+        <path d="M 680,280 V 340" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="660" y="300" width="40" height="24" rx="3" fill="#f5f5f5"/>
+        <text x="680" y="316" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">STEP 4</text>
+        
+        <!-- Stage 4: Split -->
+        <rect x="560" y="340" width="240" height="100" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="568" y="348" width="68" height="14" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="602" y="358.5" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">GROUP-AWARE</text>
+        <text x="680" y="380" fill="#2d3142" font-size="15" font-weight="600" font-family="Geist" text-anchor="middle">Stratified Split</text>
+        <text x="680" y="400" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">70% / 15% / 15% by group</text>
+        <text x="680" y="418" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">Seed 42 · class balanced</text>
+        
+        <!-- Output splits -->
+        <path d="M 680,440 L 580,500" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M 680,440 L 680,500" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        <path d="M 680,440 L 780,500" stroke="#4f5d75" stroke-width="2" marker-end="url(#arrow)"/>
+        
+        <rect x="480" y="500" width="200" height="80" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="580" y="530" fill="#bf4520" font-size="14" font-weight="600" text-anchor="middle">Train Set</text>
+        <text x="580" y="550" fill="#2d3142" font-size="12" font-family="Geist Mono" text-anchor="middle">2,100 images</text>
+        <text x="580" y="568" fill="#5a6580" font-size="10" text-anchor="middle">288 groups (70%)</text>
+        
+        <rect x="40" y="500" width="180" height="80" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="130" y="530" fill="#2d3142" font-size="14" font-weight="600" text-anchor="middle">Validation Set</text>
+        <text x="130" y="550" fill="#2d3142" font-size="12" font-family="Geist Mono" text-anchor="middle">468 images</text>
+        <text x="130" y="568" fill="#5a6580" font-size="10" text-anchor="middle">62 groups (15%)</text>
+        
+        <rect x="720" y="500" width="180" height="80" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="810" y="530" fill="#2d3142" font-size="14" font-weight="600" text-anchor="middle">Test Set</text>
+        <text x="810" y="550" fill="#2d3142" font-size="12" font-family="Geist Mono" text-anchor="middle">432 images</text>
+        <text x="810" y="568" fill="#5a6580" font-size="10" text-anchor="middle">62 groups (15%)</text>
+        
+        <!-- Validation check -->
+        <rect x="300" y="620" width="500" height="100" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+        <text x="550" y="645" fill="#15803d" font-size="13" font-weight="600" text-anchor="middle">✓ LEAK VERIFICATION PASSED</text>
+        <text x="550" y="665" fill="#166534" font-size="11" font-family="Geist Mono" text-anchor="middle">Independent check: compare each val/test image</text>
+        <text x="550" y="682" fill="#166534" font-size="11" font-family="Geist Mono" text-anchor="middle">against ALL 6 transforms of ALL train images</text>
+        <text x="550" y="702" fill="#15803d" font-size="12" font-weight="600" text-anchor="middle">Result: 0 pairs with MAD < 6.0 cross-split</text>
+        
+        <!-- Warning annotation -->
+        <path d="M 180,180 L 320,220" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-warn)"/>
+        <rect x="40" y="140" width="140" height="80" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+        <text x="110" y="160" fill="#92400e" font-size="10" font-weight="600" text-anchor="middle">⚠ OLD PIPELINE</text>
+        <text x="110" y="176" fill="#78350f" font-size="9" text-anchor="middle">Pixel-only compare</text>
+        <text x="110" y="190" fill="#78350f" font-size="9" text-anchor="middle">→ Missed 5/6 copies</text>
+        <text x="110" y="204" fill="#d97706" font-size="9" font-weight="600" text-anchor="middle">99.1% leak!</text>
+        
+        <!-- Legend -->
+        <line x1="40" y1="750" x2="1060" y2="750" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="40" y="778" fill="#2d3142" font-size="12" font-weight="600" letter-spacing="0.1em">KEY INSIGHT</text>
+        <text x="180" y="778" fill="#5a6580" font-size="11">MAD = Mean Absolute Difference on grayscale thumbnail</text>
+        <text x="560" y="778" fill="#5a6580" font-size="11">Group-aware split prevents same-patient leakage</text>
+      </svg>
+    </div>
+    
+    <div class="warning-box">
+      <h3>⚠️ Critical Lesson: Dihedral Transform Comparison</h3>
+      <p>The original Kaggle dataset contains <strong>484 unique images</strong>, each multiplied by 6 dihedral transforms (identity, rot90, rot180, rot270, horizontal flip, vertical flip) = 3,000 total files. Early pipeline only compared pixel values directly, missing rotated/flipped copies → <strong>99.1% of test images had duplicates in training</strong> (441/445 images leaked). Fixed by comparing each pair across all 6 transforms and taking minimum MAD. This reduced dataset from "2,244 clean images" (false claim) to <strong>412 actual independent samples</strong>.</p>
+    </div>
+    
+    <footer>
+      Generated for research questions · diagram-design process · Based on scripts/prepare_data_kaggle.py
+      <br>Reference: docs/Project/Main/MetErrors/datasets.md #13 — Dihedral leakage discovery and fix
+    </footer>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,568 @@
+% !TEX root = main.tex
+% Chương 3: Xây dựng đề cương nghiên cứu chi tiết (45% tổng điểm, 9-14 trang)
+% Lưu ý kỹ thuật: mọi bảng/hình/công thức PHẢI được tham chiếu trong văn bản
+% bằng \ref{...} -- không để bảng/hình/công thức "mồ côi".
+
+\chapter{Xây dựng đề cương nghiên cứu chi tiết}
+\label{ch:chuong3}
+\label{sec:gioi_thieu_c3}
+
+\begin{spacing}{1.2}
+
+\section*{Giới thiệu chương}
+
+Một bảng so sánh có thể đổi kết luận chỉ vì cách chia tập. Một người đọc thấy mô hình này đứng đầu trên bảng ngẫu nhiên rồi kết luận mô hình đó tốt nhất. Người khác thấy mô hình ấy rớt xuống cuối bảng khi tập đánh giá đổi thành tương tác mới nhất của từng người. Cùng một mô hình, cùng một bộ dữ liệu, nhưng tập đánh giá lấy ở thời điểm khác nhau thì điểm số và mức độ rò rỉ cũng đổi. Tình huống đó khiến chương này cần thiết: trước khi đọc điểm, đề tài phải nói rõ mình đo cái gì, đo bằng cách nào và so với ai.
+
+Mục~\ref{sec:tieu_de_muc_tieu} dựng tiêu đề và mục tiêu để khóa phạm vi đo. Mục~\ref{sec:rq_finer} hỏi câu hỏi nghiên cứu và kiểm tra đề tài bằng năm tiêu chí. Mục~\ref{sec:phuong_phap_nc} mô tả thiết kế, nguồn dữ liệu và công cụ. Mục~\ref{sec:ke_hoach} xếp công việc theo giai đoạn và nêu rủi ro. Mục~\ref{sec:ket_qua_du_kien} nối kết quả kỹ thuật với ý nghĩa sử dụng. Năm mục này gắn thành một mạch: phạm vi định hướng câu hỏi, câu hỏi dẫn đến cách đo, cách đo quyết định kế hoạch, kế hoạch bảo vệ kết quả.
+
+Sau chương này, người đọc nắm được bốn điều. Thứ nhất, tiêu đề và hệ mục tiêu có chỉ số đo rõ ràng. Thứ hai, câu hỏi chính và các câu hỏi phụ khớp với mục tiêu và có đầu ra cụ thể. Thứ ba, thiết kế thực nghiệm kèm kế hoạch và rủi ro cho thấy đề tài triển khai được. Thứ tư, kết quả dự kiến nêu rõ sản phẩm, giá trị sử dụng và hướng mở rộng.
+
+\section{Tiêu đề và mục tiêu nghiên cứu}
+\label{sec:tieu_de_muc_tieu}
+
+\subsection{Xây dựng tiêu đề nghiên cứu}
+\label{subsec:tieu_de}
+
+Tiêu đề chính thức của đề tài là: ``Phân tích rò rỉ, thiên lệch phổ biến trong hệ thống gợi ý bằng kiểm toán chiến lược chia tập trên Spark''. Tiêu đề này trả lời ba câu: đo cái gì, làm bằng cách nào, chạy ở đâu. Cụm ``rò rỉ, thiên lệch phổ biến'' là hai đối tượng cần đo. Cụm ``kiểm toán chiến lược chia tập'' là cách làm: đọc bảng kiểm trước, đọc điểm sau, rồi mới so sánh mô hình. Cụm ``trên Spark'' nêu nền tảng xử lý dữ liệu lớn.
+
+Tiêu đề nối trực tiếp với khoảng trống ở mục~\ref{subsec:research_gap}. Các công trình trước đã nói về rò rỉ hoặc thiên lệch, nhưng chưa đo đồng thời hai hiệu ứng này với chi phí xử lý trên cùng một quy trình. Tiêu đề vì thế không hứa một thuật toán gợi ý mới; nó hứa một cách kiểm toán cách đánh giá.
+
+Ba thành phần của tiêu đề cũng khớp với ba câu hỏi của hội đồng: đề tài giải quyết vấn đề gì, làm bằng cách nào và làm trên dữ liệu nào. Cụm đầu nêu đối tượng, cụm giữa nêu hành động kiểm toán, cụm cuối nêu nền tảng xử lý. Người đọc vì thế không cần đọc vào thân mới biết đây không phải bài đi tìm thuật toán gợi ý mới.
+
+Cụm đầu còn nêu thứ tự ưu tiên: rò rỉ đứng trước thiên lệch vì nếu tín hiệu đo đã sai thì chỉ số thiên lệch tính trên tín hiệu đó cũng sai. Cụm giữa dùng từ kiểm toán thay vì so sánh vì đề tài không nhận một bảng điểm làm đầu vào cuối cùng; đề tài kiểm tra điều kiện tạo ra bảng điểm đó.
+
+Ba thành phần của tiêu đề cũng khớp với ba câu hỏi của hội đồng: đề tài giải quyết vấn đề gì, làm bằng cách nào và làm trên dữ liệu nào. Cụm đầu nêu đối tượng, cụm giữa nêu hành động kiểm toán, cụm cuối nêu nền tảng xử lý. Người đọc vì thế không cần đọc vào thân mới biết đây không phải bài đi tìm thuật toán gợi ý mới.
+
+Một tiêu đề khác từng được cân nhắc là ``So sánh hiệu quả mô hình gợi ý trên MovieLens 25M''. Tiêu đề đó ngắn hơn nhưng chỉ gợi cảm giác đi tìm mô hình cao điểm. Nó không nói đến rò rỉ, không nói đến thiên lệch và không thể hiện thứ tự đọc kết quả. Đề tài vì thế không chọn tiêu đề đó. Phần mở rộng về nhiều seed và miền dữ liệu khác được giữ lại ở mục~\ref{subsec:dong_gop_mo_rong}, không đưa vào tiêu đề.
+
+\subsection{Mục tiêu nghiên cứu}
+\label{subsec:muc_tieu}
+
+Mục tiêu tổng quát của đề tài là kiểm toán tác động của cách chia tập đến tín hiệu đo và thiên lệch phổ biến trong hệ thống gợi ý phim, từ đó đề xuất cách đọc kết quả không gây hiểu sai. Mục tiêu này được chia thành bốn mục tiêu cụ thể, giữ tỷ trọng 20 phần trăm cho dữ liệu, 40 phần trăm cho chỉ số và giao thức, 20 phần trăm cho đối chuẩn \tvt{SOTA}{State of the Art -- phương pháp đối chuẩn tốt nhất hiện có} và 20 phần trăm cho phân tích độ nhạy (Bảng~\ref{tab:muc_tieu}).
+
+\begin{table}[htpb]
+\centering
+\caption{Mục tiêu nghiên cứu tổng quát và cụ thể}
+\label{tab:muc_tieu}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|X|>{\raggedright\arraybackslash}p{4cm}|}
+\hline
+\textbf{Mục tiêu} & \textbf{Nội dung} & \textbf{Chỉ số đo lường} \\
+\hline
+GO (tổng quát) & Kiểm toán ba cách chia tập trên cùng bộ dữ liệu để xác định tín hiệu đo còn đáng tin hay không & N/A -- bao quát \\
+\hline
+SO1 & Chuẩn hóa dữ liệu phim, sinh ba cách chia và đếm mức độ phổ biến của mục & Số dòng hợp lệ, số người dùng, số cách chia được sinh \\
+\hline
+SO2 & Đề xuất chỉ số rò rỉ tương đối và thao tác kiểm tra ba bước trước khi đọc điểm & Công thức chỉ số, ba ngưỡng phân loại, ba bước kiểm tra \\
+\hline
+SO3 & Chạy baseline trên ba cách chia để đối chiếu thứ hạng và độ lớn hiệu ứng & Điểm xếp hạng, thứ hạng mô hình, hệ số tương quan thứ bậc Kendall's $\tau$ \\
+\hline
+SO4 & Đo độ nhạy của kết quả khi đổi ngưỡng liên quan, cỡ mẫu và cách định nghĩa chỉ số & Bảng thay đổi theo từng phép phân tích độ nhạy \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+\tvt{SO2}{Specific Objective 2 -- mục tiêu cụ thể thứ hai} là phần trọng tâm vì nó tạo ra cách đọc kết quả, không phải thêm một mô hình. \tvt{SO3}{Specific Objective 3 -- mục tiêu cụ thể thứ ba} dùng các baseline để kiểm tra cách đọc đó có giữ được thứ hạng hay không. \tvt{SO4}{Specific Objective 4 -- mục tiêu cụ thể thứ tư} trả lời câu hỏi kết quả có bền khi đổi điều kiện đo hay không. Bốn mục tiêu vì thế nối nhau từ dữ liệu đến kết luận.
+
+Tỷ trọng của bốn mục tiêu phản ánh đóng góp của đề tài. \tvt{SO1}{Specific Objective 1 -- mục tiêu cụ thể thứ nhất} chỉ chuẩn bị dữ liệu nên chiếm 20 phần trăm. SO2 tạo ra chỉ số và giao thức nên chiếm 40 phần trăm. SO3 và SO4 cùng kiểm chứng tạo tác đó, mỗi phần 20 phần trăm. Cách phân bổ này tránh tình trạng dồn thời gian vào huấn luyện mô hình rồi không còn thời gian trả lời câu hỏi về độ tin cậy của phép đo.
+
+\section{Câu hỏi nghiên cứu và kiểm tra FINER}
+\label{sec:rq_finer}
+
+\subsection{Câu hỏi nghiên cứu (Research Questions)}
+\label{subsec:rq}
+
+Câu hỏi nghiên cứu chính là: cách chia tập có làm thay đổi tín hiệu đo và thiên lệch phổ biến trong hệ thống gợi ý phim đến mức nào, và có thể kiểm soát sự thay đổi đó bằng một thao tác đọc kết quả hay không? Câu hỏi này được chia thành bốn câu hỏi phụ, mỗi câu trả lời bằng một phép so sánh cụ thể (Bảng~\ref{tab:rq}). Câu hỏi về miền dữ liệu khác được giữ ở hướng mở rộng, không nằm trong cam kết của đề cương.
+
+\begin{table}[htpb]
+\centering
+\caption{Câu hỏi nghiên cứu và phương pháp trả lời}
+\label{tab:rq}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.8cm}|X|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{3.2cm}|}
+\hline
+\textbf{Câu hỏi} & \textbf{Nội dung} & \textbf{Phương pháp trả lời} & \textbf{Kết quả kỳ vọng} \\
+\hline
+MRQ & Cách chia tập đổi tín hiệu đo và thiên lệch đến mức nào, có kiểm soát được không & Chạy ba cách chia trên cùng bộ dữ liệu và cùng hệ baseline & Kết luận kèm độ lớn thay đổi \\
+\hline
+RQ1 & Cách chia tập có làm đảo thứ hạng mô hình không & So thứ hạng của các baseline trên ba cách chia, kèm hệ số tương quan thứ bậc Kendall's $\tau$ & Bảng thứ hạng và số cặp đảo \\
+\hline
+RQ2 & Chỉ số rò rỉ tương đổi có chỉ ra khác gì với phép đo toàn cục không & Tính hai định nghĩa trên cùng ba cách chia & Bảng đối chiếu, có trường hợp kết luận ngược \\
+\hline
+RQ3 & Mức độ phổ biến của mục thay đổi thế nào giữa các cách chia & Đo độ phủ danh mục, độ phủ đuôi dài và hệ số Gini về mức độ hiển thị (Exposure Gini) & Bộ chỉ số thiên lệch theo từng cách chia \\
+\hline
+RQ4 & Thao tác đọc kết quả ba bước có chặn được so sánh không hợp lệ không & Áp dụng ba bước vào các cặp so sánh có mẫu lệch lớn & Số cặp bị chặn và lý do chặn \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+\tvt{MRQ}{Main Research Question -- câu hỏi nghiên cứu chính} bao quát bốn câu phụ. \tvt{RQ1}{Research Question 1 -- câu hỏi nghiên cứu phụ thứ nhất} giữ vai trò kiểm tra thứ hạng, \tvt{RQ2}{Research Question 2 -- câu hỏi nghiên cứu phụ thứ hai} kiểm tra định nghĩa chỉ số, \tvt{RQ3}{Research Question 3 -- câu hỏi nghiên cứu phụ thứ ba} kiểm tra thiên lệch, \tvt{RQ4}{Research Question 4 -- câu hỏi nghiên cứu phụ thứ tư} kiểm tra cách đọc kết quả. Bốn câu này khớp trực tiếp với \tvt{SO2}{Specific Objective 2 -- mục tiêu cụ thể thứ hai}, \tvt{SO3}{Specific Objective 3 -- mục tiêu cụ thể thứ ba} và \tvt{SO4}{Specific Objective 4 -- mục tiêu cụ thể thứ tư}. RQ4 khác ba câu còn lại ở chỗ nó trả lời bằng một quy tắc, không phải bằng một con số đơn lẻ.
+
+Các câu hỏi được xếp theo điều kiện trả lời, không theo độ khó. RQ2 đứng trước vì phải thống nhất định nghĩa rò rỉ rồi mới đọc điểm. RQ1 và RQ3 đứng sau vì cùng dùng ba cách chia đã được kiểm bảng kiểm. RQ4 đứng cuối vì nó dùng kết quả của ba câu trước để quyết định câu kết luận nào bị chặn. Trật tự này tránh trường hợp lấy một điểm cao làm bằng chứng cho định nghĩa rò rỉ.
+
+Mỗi câu hỏi đi kèm một giả thuyết được chốt trước khi đọc kết quả. \tvt{H1}{Hypothesis 1 -- giả thuyết thứ nhất} cho rằng cách chia làm đổi thứ hạng của ít nhất một cặp mô hình. \tvt{H2}{Hypothesis 2 -- giả thuyết thứ hai} cho rằng định nghĩa rò rỉ tương đối cho kết quả khác định nghĩa toàn cục trong ít nhất một cách chia. \tvt{H3}{Hypothesis 3 -- giả thuyết thứ ba} cho rằng bộ chỉ số thiên lệch đổi theo cách chia ngay cả khi điểm xếp hạng giữ nguyên. \tvt{H4}{Hypothesis 4 -- giả thuyết thứ tư} cho rằng thao tác ba bước chặn được các cặp so sánh có mẫu lệch quá ngưỡng. Bốn giả thuyết này chỉ được giữ hay bác bằng số đo; không đổi giả thuyết sau khi đã thấy kết quả tập đánh giá.
+
+Các câu hỏi được xếp theo điều kiện trả lời, không theo độ khó. RQ2 đứng trước vì phải thống nhất định nghĩa rò rỉ rồi mới đọc điểm. RQ1 và RQ3 đứng sau vì cùng dùng ba cách chia đã được kiểm bảng kiểm. RQ4 đứng cuối vì nó dùng kết quả của ba câu trước để quyết định câu kết luận nào bị chặn. Trật tự này tránh trường hợp lấy một điểm cao làm bằng chứng cho định nghĩa rò rỉ.
+
+\subsection{Kiểm tra tiêu chí FINER}
+\label{subsec:finer}
+
+Đề tài được kiểm tra theo khung \tvt{FINER}{Feasible, Interesting, Novel, Ethical, Relevant}. Mỗi tiêu chí có một bằng chứng riêng, lấy từ dữ liệu, công cụ hoặc khoảng trống đã xác định ở chương trước (Bảng~\ref{tab:finer}).
+
+\begin{table}[htpb]
+\centering
+\caption{Kiểm tra đề tài theo khung FINER}
+\label{tab:finer}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{5.2cm}|X|}
+\hline
+\textbf{Tiêu chí} & \textbf{Câu hỏi đánh giá} & \textbf{Bằng chứng cụ thể} \\
+\hline
+F -- Feasible (Khả thi) & Có đủ dữ liệu, kỹ năng, ngân sách, thời gian? & Bộ dữ liệu phim đã có 25.000.095 lượt chấm; quy trình xử lý đã chạy thật trên máy đơn; phần cứng và thời gian đến tháng 06/2027 đủ cho năm giai đoạn \\
+\hline
+I -- Interesting (Thú vị) & Kết quả có ý nghĩa với khoa học và xã hội? & Câu hỏi ``cách đo có đúng không'' ảnh hưởng mọi so sánh mô hình; nếu bỏ qua, người đọc nhầm điểm cao với mô hình tốt hơn \\
+\hline
+N -- Novel (Mới mẻ) & Có gì khác so với nghiên cứu đã có? & Nối mục~\ref{subsec:research_gap}: chỉ số rò rỉ tính trung bình theo từng người dùng. Với cách để lại tương tác mới nhất, phép đo toàn cục gán 99,9988\% rò rỉ trong khi phép đo tương đối cho 0\% \\
+\hline
+E -- Ethical (Đạo đức) & Dữ liệu hợp pháp? Quyền riêng tư? & Bộ dữ liệu ẩn danh theo giấy phép nghiên cứu; nguồn dữ liệu được trích dẫn \cite{harper2015movielens}; không phân phối lại dữ liệu gốc \\
+\hline
+R -- Relevant (Liên quan) & Giải quyết vấn đề thực tiễn cấp thiết? & Nối mục~\ref{subsec:problem_statement}: thao tác ba bước dùng được cho tập tương tác có mốc thời gian, kể cả khi không huấn luyện lại mô hình \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Tiêu chí khả thi đứng vững vì dữ liệu và công cụ đã có, không phải vì hứa chạy trên cụm lớn. Tiêu chí mới mẻ là điểm mạnh: một phản ví dụ đủ để bác cách đo toàn cục trong trường hợp để lại tương tác mới nhất. Tiêu chí liên quan nối về phát biểu vấn đề ở chương trước; giá trị của đề tài nằm ở thao tác đọc kết quả, không nằm ở mô hình mới.
+
+Năm tiêu chí không đứng riêng lẻ. Tiêu chí khả thi tạo ra bảng kiểm; tiêu chí mới mẻ bảo đảm bảng kiểm có giá trị phản biện; tiêu chí liên quan bảo đảm bảng kiểm được dùng trong một quyết định thật. Tiêu chí thú vị giữ đề tài khỏi việc chỉ tối ưu một con số, còn tiêu chí đạo đức giữ cách trích dẫn dữ liệu và cách báo kết quả âm tính trung thực. Nếu thiếu một trong năm tiêu chí, đề cương vẫn chạy được nhưng không đủ điều kiện gọi là nghiên cứu khoa học.
+
+\section{Phương pháp nghiên cứu dự kiến}
+\label{sec:phuong_phap_nc}
+
+\subsection{Loại hình nghiên cứu và thiết kế tổng thể}
+\label{subsec:thiet_ke}
+
+Đề tài là nghiên cứu thực nghiệm định lượng theo khung \tvt{DSRM}{Design Science Research Methodology -- phương pháp nghiên cứu thiết kế}. Đề tài tạo ra một cách đo rò rỉ và một thao tác đọc kết quả, rồi đem cách đó thử trên ba cách chia của cùng một bộ dữ liệu. Khảo sát không trả lời được câu hỏi đảo thứ hạng; nghiên cứu trường hợp đơn lẻ không đủ để so sánh ba điều kiện. Khung thiết kế vì thế phù hợp hơn khung chỉ quan sát: nó bắt người viết nêu rõ tạo tác, cách thử tạo tác và điều kiện chấp nhận tạo tác.
+
+Thiết kế tổng thể gồm năm chặng, đi từ dữ liệu đến quyết định đọc kết quả (Hình~\ref{fig:thiet_ke_nc}). Chặng dữ liệu chịu trách nhiệm nạp và lọc lượt chấm. Chặng chia tập tạo ra ba điều kiện so sánh. Chặng chỉ số tính bảng kiểm rò rỉ trước khi có điểm. Chặng mô hình chạy năm mô hình: bốn baseline và SASRec + CE. Bốn baseline dùng Spark \tvt{CPU}{Central Processing Unit -- bộ xử lý trung tâm}; SASRec + CE dùng \tvt{GPU}{Graphics Processing Unit -- bộ xử lý đồ họa} và có tập đánh giá khác. Chặng cuối quyết định câu nào được phép viết: mô hình tốt hơn, hay chỉ là điểm cao hơn trên một mẫu khác. Thứ tự này không đổi để tránh dùng điểm số làm tiền đề cho bảng kiểm.
+
+\begin{figure}[htpb]
+\centering
+\begin{tikzpicture}[
+  block/.style={rectangle, draw=green!60!black, fill=green!5, rounded corners,
+                 minimum height=1.1cm, text width=2.3cm, align=center, font=\small},
+  arrow/.style={-{Stealth[scale=1.1]}, thick, draw=green!50!black}
+]
+\node[block] (b1) {Dữ liệu phim};
+\node[block, right=0.55cm of b1] (b2) {Ba cách chia};
+\node[block, right=0.55cm of b2] (b3) {Chỉ số và giao thức};
+\node[block, right=0.55cm of b3] (b4) {Năm mô hình\\đối chiếu};
+\node[block, right=0.55cm of b4] (b5) {Đọc kết quả};
+\draw[arrow] (b1) -- (b2);
+\draw[arrow] (b2) -- (b3);
+\draw[arrow] (b3) -- (b4);
+\draw[arrow] (b4) -- (b5);
+\end{tikzpicture}
+\caption{Sơ đồ thiết kế nghiên cứu tổng thể}
+\label{fig:thiet_ke_nc}
+\end{figure}
+
+\FloatBarrier
+
+Biến độc lập là chiến lược chia tập. Đề tài dùng ba mức: ngẫu nhiên theo tỷ lệ 80/20, theo thời gian toàn cục và để lại tương tác mới nhất của mỗi người. Ba mức này là đối tượng cần so sánh, không phải ba tên gọi của cùng một cách làm. Khi đọc kết quả, đề tài luôn ghi tên cách chia ngay cạnh con số; nếu bỏ tên cách chia thì con số đó chưa đủ điều kiện giải thích.
+
+Biến phụ thuộc gồm bốn nhóm. Nhóm thứ nhất là điểm xếp hạng, đo bằng NDCG@10 trên cùng mười item đầu. Nhóm thứ hai là mức đảo thứ hạng giữa các mô hình, đo bằng bảng thứ hạng và hệ số tương quan thứ bậc Kendall's $\tau$. Nhóm thứ ba là thiên lệch phổ biến, đo bằng độ phủ danh mục (Catalog Coverage), độ phủ đuôi dài (Long-tail Coverage), hệ số Gini về mức độ hiển thị (Exposure Gini) và tỷ lệ thiên lệch độ phổ biến (Popularity Bias Ratio). Nhóm thứ tư là chi phí xử lý, gồm thời gian chạy và lượng dữ liệu đọc ghi. Nhóm thứ tư nằm trong phép đo riêng, không được trộn vào ba nhóm chất lượng.
+
+Biến kiểm soát gồm seed 42, ngưỡng giữ lượt chấm từ 4,0 điểm trở lên, top-10 và cấu hình Spark local[4]. Các giá trị này giữ cố định ở mọi cách chia để khi điểm khác nhau thì đề tài truy nguyên được về cách chia. Số người dùng được tính điểm không giữ cố định; nó là hệ quả của cách chia và phải được báo cùng điểm số. Đây là lý do thao tác đọc kết quả có bước báo số người dùng song song với mỗi điểm số.
+
+Đề tài đánh giá năm mô hình theo ba nhóm: baseline, mô hình lọc cộng tác kinh điển và SASRec + CE làm mô hình tham chiếu SOTA. Hai baseline (MostPopular, Random) không học tham số từ lịch sử, nên nếu chúng đạt điểm cao thì nguyên nhân nằm ở dữ liệu vào hoặc cách chia, không nằm ở năng lực mô hình. ALS và ItemKNN là hai mô hình lọc cộng tác kinh điển, chạy trên cùng tập đánh giá với hai baseline và được dùng để xét thứ hạng chính. SASRec + CE là mô hình tuần tự làm tham chiếu SOTA; mô hình này chạy trên GPU và chỉ làm điểm đối chiếu vì tập đánh giá của nó khác với bốn mô hình kia.
+
+Phép kiểm chứng gồm ba lớp. Lớp thứ nhất là kiểm định bắt cặp Wilcoxon và khoảng tin cậy, trả lời câu một mô hình có khác mô hình kia trên cùng người dùng hay không. Lớp thứ hai là kiểm định Friedman cho nhiều mô hình cùng lúc trong từng cách chia. Lớp thứ ba là kiểm định hậu kiểm Nemenyi so từng cặp, với \tvt{CD}{Critical Difference -- khác biệt tới hạn trong kiểm định hậu kiểm} đã tính bằng 0,0663 hạng trung bình. Kết quả ở ba lớp này chỉ được đọc sau khi bảng kiểm rò rỉ và số người dùng đã có; nếu thiếu hai thông tin đó thì p-value nhỏ cũng không cứu được một phép so sánh lệch mẫu.
+
+Ba cách chia được giữ cố định trước khi đọc điểm. Cách thứ nhất lấy ngẫu nhiên 80 phần trăm lịch sử làm tập huấn luyện, 20 phần trăm còn lại làm tập đánh giá. Cách này dễ tạo ra rò rỉ vì một tương tác cũ của người này có thể đứng cạnh tương tác mới của người khác trong cùng tập huấn luyện. Cách thứ hai lấy mốc thời gian toàn cục, đưa các tương tác trước mốc vào tập huấn luyện và các tương tác sau mốc vào tập đánh giá. Cách này sạch về thời gian nhưng làm tập đánh giá co lại. Cách thứ ba để lại tương tác mới nhất của mỗi người làm tập đánh giá. Cách này đúng với câu hỏi dự đoán tương tác tiếp theo của từng người, dù phép đo rò rỉ toàn cục vẫn gán gần như toàn bộ tập đánh giá là rò rỉ.
+
+Ba cách này cùng dùng ngưỡng 4,0 điểm và seed 42, nên khi điểm khác nhau thì đề tài truy về cách chia thay vì đổ lỗi cho khác biệt dữ liệu. Điều kiện so sánh không hoàn toàn tự do: cách chia nào cho số người dùng được tính điểm quá nhỏ thì cách đó chỉ được báo điểm, không được dùng để kết luận mô hình kém đi. Quy tắc này là nội dung của bước ba trong thao tác đọc kết quả và được áp dụng trước khi viết bất kỳ câu so sánh nào.
+
+Đề tài không gọi chuỗi bước trên bằng tên riêng trong thân báo cáo. Cụm từ chỉ đúng một phần việc: lưu dữ liệu dạng cột, lọc điểm, sinh ba cách chia, rồi tính bảng kiểm. Phần đếm mức phổ biến của phim được tách riêng để phục vụ nhóm chỉ số thiên lệch. Cách tách này giúp người đọc thấy rõ đâu là dữ liệu vào, đâu là bước kiểm tra, đâu là kết quả.
+\subsection{Quy trình thu thập dữ liệu}
+\label{subsec:thu_thap_du_lieu}
+
+Nguồn dữ liệu là bộ MovieLens ml-25m công khai, gồm sáu tệp ở định dạng văn bản phân cách bằng dấu phẩy. Tệp chấm điểm là nguồn dựng ma trận tương tác, có 25.000.095 dòng, 162.541 người dùng và 59.047 phim, trải từ ngày 09/01/1995 đến 21/11/2019. Mỗi dòng có bốn trường: mã người dùng, mã phim, điểm chấm và mốc thời gian. Nguồn dữ liệu được trích dẫn theo giấy phép nghiên cứu \cite{harper2015movielens}.
+
+Đề tài chỉ dùng tệp chấm điểm để dựng ma trận tương tác. Bốn trường của tệp này đã đủ cho câu hỏi về rò rỉ: cần biết ai chấm, phim nào được chấm, điểm ở mức nào và chấm lúc nào. Các tệp còn lại được giữ ngoài phép đo chính vì phép đo rò rỉ so sánh mốc thời gian của chính người dùng, không so sánh thuộc tính mô tả của phim. Việc thu hẹp phạm vi này có lợi rõ: một con số đổi có thể truy về đúng dòng dữ liệu và đúng mốc thời gian, thay vì truy về một nguồn trung gian không rõ.
+
+Quy trình xử lý đi qua năm bước. Dữ liệu được nạp vào hệ thống tệp phân tán rồi chuyển sang định dạng cột nén. Sau đó đề tài giữ các lượt chấm từ 4,0 điểm trở lên và gắn mốc thời gian làm trục so sánh. Ba cách chia được sinh ra từ cùng một ma trận đã lọc. Trước khi đọc điểm, đề tài tính bảng kiểm rò rỉ và số người dùng được tính điểm. Khi phát hiện tệp thiếu hoặc mốc thời gian bất thường, quy trình dừng ở bước kiểm tra và ghi lại lý do thay vì tiếp tục tính điểm.
+
+Ba tình huống dữ liệu được xử lý riêng. Thứ nhất, người dùng có ít hơn năm tương tác trong tập huấn luyện bị loại khỏi tập đánh giá, vì điểm của họ không đủ để đại diện cho một lựa chọn gợi ý. Thứ hai, một phim xuất hiện trong tập đánh giá nhưng chưa từng xuất hiện trong tập huấn luyện thì được báo cáo, không bị xóa; đây chính là tín hiệu cần đo khi so sánh các cách chia. Thứ ba, khi cùng một người có nhiều tương tác ở sát mốc thời gian, đề tài giữ nguyên mốc gốc và dùng dấu so sánh nghiêm ngặt: chỉ tương tác có mốc sớm hơn mốc mới nhất của người đó mới tính là rò rỉ. Cách xử lý này tránh biến các cặp cùng thời điểm thành rò rỉ giả.
+
+SASRec được nhắc như phương pháp đối chiếu cho mô hình chuỗi. Phần huấn luyện giữ seed 42 và được ghi rõ điều kiện đánh giá; phần kết quả chính vẫn lấy từ bốn mô hình chạy trên cùng điều kiện.
+
+Kiến trúc công cụ gồm bốn lớp. Lớp lưu trữ giữ dữ liệu dạng cột trên hệ thống tệp phân tán. Lớp xử lý gồm MapReduce viết bằng Java cho bước đếm mức phổ biến và PySpark cho bước huấn luyện cùng sinh danh sách gợi ý. Lớp kết quả ghi số liệu trung gian vào cơ sở dữ liệu tài liệu để truy vết từng lần chạy. Lớp trình bày dùng R cho kiểm định và Streamlit cho bảng xem trước. Cách chia lớp này có ích cho đề tài vì bảng kiểm rò rỉ được tính ở lớp xử lý, trước khi bất kỳ điểm xếp hạng nào đi vào lớp kết quả.
+
+SASRec được nhắc như phương pháp đối chiếu cho mô hình chuỗi, nhưng không được xếp chung bảng thứ hạng với bốn mô hình kia vì tập đánh giá của nó khác. Đề tài giữ nó ở vai trò tham chiếu: nếu một cấu hình chuỗi cho điểm cao hơn thì vẫn phải nói rõ cao hơn trên mẫu nào. Nguyên tắc này cùng với ba bước đọc kết quả tạo thành cách kiểm chứng của đề tài.
+\subsection{Phương pháp phân tích và công nghệ sử dụng}
+\label{subsec:phan_tich_cong_nghe}
+
+Chỉ số đầu tiên là \tvt{SLI}{Split Leakage Index -- chỉ số rò rỉ do cách chia tập}, do chính đề tài định nghĩa. Ký hiệu $\mathcal{D}^{(hv)}$ là tập huấn luyện, $\mathcal{D}^{(dg)}$ là tập đánh giá và $\mathcal{U}^{(dg)}$ là tập người dùng được tính điểm. Với mỗi người dùng, đề tài lấy mốc thời gian muộn nhất trong tập huấn luyện, rồi đếm số tương tác trong tập đánh giá có mốc sớm hơn mốc đó. Chỉ số là trung bình của tỷ lệ rò rỉ tính riêng cho từng người (Công thức~\eqref{eq:accuracy_vd}). Cách tính này khác với phép gộp toàn cục ở chỗ mẫu số là số tương tác của chính người đó.
+
+\begin{equation}
+\mathrm{SLI} = \frac{1}{|\mathcal{U}^{(dg)}|} \sum_{u \in \mathcal{U}^{(dg)}}
+\frac{\bigl|\{(u,i,t) \in \mathcal{D}^{(dg)}(u) : t < t^{(u)}_{\max}\}\bigr|}
+{|\mathcal{D}^{(dg)}(u)|}
+\label{eq:accuracy_vd}
+\end{equation}
+
+Ngưỡng đọc chỉ số do đề tài chọn từ số liệu nội bộ: dưới 0,05 là an toàn, từ 0,05 đến dưới 0,30 là rò rỉ nhẹ, từ 0,30 trở lên là rò rỉ nghiêm trọng. Đây là ngưỡng nội bộ, không phải ngưỡng chuẩn công bố. Ba thao tác kiểm tra gồm báo chỉ số rò rỉ trước điểm xếp hạng, báo số người dùng được tính điểm cùng mỗi điểm số, và chặn kết luận khi số người dùng giữa hai mẫu lệch quá 1,2 lần. Công thức~\eqref{eq:accuracy_vd} vì thế là nền của giao thức ba bước.
+
+Chỉ số thứ hai là \tvt{NDCG@10}{Normalized Discounted Cumulative Gain ở mười kết quả đầu tiên}, dùng để đo chất lượng xếp hạng (Công thức~\eqref{eq:mape_vd}). Giá trị được tính từ độ giảm chiết khấu của danh sách gợi ý, chia cho giá trị tốt nhất có thể của cùng danh sách đó.
+
+\begin{equation}
+\mathrm{NDCG@10} = \frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}}
+\label{eq:mape_vd}
+\end{equation}
+
+Công thức~\eqref{eq:mape_vd} được dùng cho mọi baseline, nên thứ hạng giữa các mô hình có thể so với nhau trong cùng một cách chia. Các chỉ số thiên lệch gồm độ phủ danh mục (Catalog Coverage), độ phủ đuôi dài (Long-tail Coverage), hệ số Gini về mức độ hiển thị (Exposure Gini) và tỷ lệ thiên lệch độ phổ biến (Popularity Bias Ratio). Độ phủ đếm số phim khác nhau xuất hiện trong danh sách gợi ý; hệ số Gini về mức độ hiển thị đo mức tập trung của lượt hiển thị; tỷ lệ thiên lệch độ phổ biến so mức phổ biến trung bình của item được gợi ý với mức phổ biến trung bình của cả danh mục. Đặt bốn chỉ số này cạnh điểm xếp hạng là cần thiết vì một mô hình có thể tăng điểm bằng cách chỉ gợi ý item đã quá phổ biến.
+
+Chỉ số rò rỉ được tính theo ba bước. Bước một lấy mốc thời gian muộn nhất trong tập huấn luyện của từng người. Bước hai đếm trong tập đánh giá của chính người đó những dòng có mốc sớm hơn mốc vừa lấy; dòng nào bằng mốc thì không tính. Bước ba chia số vừa đếm cho tổng số dòng đánh giá của người đó rồi lấy trung bình trên mọi người. Mẫu số là tập đánh giá của từng người, không phải toàn tập đánh giá, nên phép đo không bị chi phối bởi người có nhiều tương tác hơn. Ngưỡng đọc kết quả gồm ba mức: dưới 0,05 là an toàn, từ 0,05 đến dưới 0,30 là rò rỉ nhẹ, từ 0,30 trở lên là rò rỉ nghiêm trọng. Ngưỡng 0,05 tương đương mức nhiễu chấp nhận được cho điểm xếp hạng; ngưỡng 0,30 được chọn từ phép so sánh trực tiếp giữa MostPopular và ALS trên cùng dữ liệu. Đây là ngưỡng nội bộ do đề tài chọn từ số liệu của đề tài, không phải ngưỡng chuẩn công bố trong tài liệu tham khảo.
+
+Thao tác đọc kết quả gồm ba bước áp dụng sau khi có bảng kiểm. Bước một bắt mọi bảng điểm có cột rò rỉ đứng trước cột điểm. Bước hai bắt báo số người dùng được tính điểm ngay cạnh mỗi điểm số. Bước ba chặn câu so sánh khi số người dùng của hai mẫu lệch quá 1,2 lần; trong trường hợp đó người viết chỉ được nói điểm cao hơn trên một mẫu khác, không được nói mô hình tốt hơn. Thao tác này không sửa điểm số, chỉ sửa câu kết luận. Đó là lý do nó xứng đáng được tính là một phương pháp trong đề cương.
+
+Hệ công cụ gồm PySpark và HDFS cho dữ liệu lớn, MapReduce viết bằng Java cho bước đếm phổ biến, MongoDB cho kết quả trung gian, R và Streamlit cho kiểm định và trực quan. SASRec + CE chạy trên GPU RTX 4050 Laptop 6 GB; bốn baseline kia chạy trên CPU. Phép đo chi phí riêng dùng cùng nhánh công cụ nhưng tách thời gian thành bốn đoạn: chuẩn bị dữ liệu, tính tham số, sinh danh sách và đánh giá. Cách tách này cho thấy chi phí nằm ở khâu nào thay vì chỉ báo một tổng thời gian.
+
+\section{Kế hoạch thực hiện}
+\label{sec:ke_hoach}
+
+Kế hoạch xuất phát từ thực tế đề cương đã nộp và từ các phép đo đã chạy. Phần dữ liệu và bốn baseline đã có số; phần cần hoàn thiện là chuẩn hóa cách trình bày kiểm định và khóa cấu hình trước khi bảo vệ. Vì thế bảng bên dưới ghi đầu ra theo hướng hoàn thiện, không ghi các công việc đã xong như công việc tương lai.
+\subsection{Bảng kế hoạch theo giai đoạn (Timeline)}
+\label{subsec:timeline}
+
+Kế hoạch gồm năm giai đoạn, mỗi giai đoạn có đầu ra kiểm được và một mốc riêng (Bảng~\ref{tab:timeline}). Thứ tự ưu tiên khi trễ là hoàn thiện thực nghiệm, chuẩn hóa kiểm định, rồi mới viết báo cáo và bảo vệ.
+
+\begin{table}[htpb]
+\centering
+\caption{Kế hoạch thực hiện theo giai đoạn}
+\label{tab:timeline}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|>{\centering\arraybackslash}p{2.2cm}|X|>{\raggedright\arraybackslash}p{3.4cm}|}
+\hline
+\textbf{Giai đoạn} & \textbf{Thời gian} & \textbf{Hoạt động chi tiết} & \textbf{Kết quả đầu ra} \\
+\hline
+G1 -- Hoàn thiện thực nghiệm & 12/2026 & Chốt cấu hình một seed, rà soát lại bốn baseline và chỉ số & Bảng kết quả trên ba cách chia, khóa cấu hình \\
+\hline
+G2 -- Chuẩn hóa kiểm định & 01/2027 & Trình bày Wilcoxon, khoảng tin cậy và kết quả Friedman--Nemenyi đã tính & Bảng kiểm định cặp, khác biệt tới hạn CD 0,0663 \\
+\hline
+G3 -- Báo cáo và trực quan & 02/2027 & Viết chương, dựng bảng kiểm và bản xem trước kết quả & Bản báo cáo nháp, bảng kiểm rò rỉ \\
+\hline
+G4 -- Phản biện và sửa & 03/2027 & Đối chiếu số liệu giữa chương, slide và kết quả chạy thật & Bản cuối, danh mục lỗi đã sửa \\
+\hline
+G5 -- Bảo vệ & 06/2027 & Trình bày đề cương, nhận phản hồi và nộp báo cáo & Slide bảo vệ, báo cáo nộp \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+G1 và G2 ghi như kế hoạch hoàn thiện, không ghi như công việc chưa bắt đầu. Thực tế hiện tại chỉ dùng một seed; ý định thêm seed được giữ ở hướng mở rộng. Kiểm định Friedman và Nemenyi đã có số, nên G2 chỉ chuẩn hóa cách trình bày. Mốc cuối tháng 06/2027 khớp với khung thời gian đã nộp.
+
+Mỗi giai đoạn có một cổng kiểm trước khi đi tiếp. G1 chỉ được coi là xong khi ba cách chia và bốn mô hình có chung một cấu hình; G2 chỉ được coi là xong khi mọi con số kiểm định có tên phép thử và điều kiện mẫu đi kèm; G3 chỉ được coi là xong khi bảng kiểm đứng trước bảng điểm trong bản nháp; G4 chỉ được coi là xong khi các con số ở chương, slide và kết quả chạy cùng một giá trị. Cổng ở G5 là bản nộp, không phải một phép đo mới.
+
+Một số rủi ro đã có mặt trong dữ liệu đo được. Ví dụ cách chia theo thời gian giữ lại rất ít người dùng được tính điểm; nếu bỏ qua con số này thì điểm xếp hạng dễ bị đọc như mô hình kém đi. Rủi ro này không sửa được bằng cách thêm mô hình, chỉ sửa được bằng cách báo số người dùng và chặn kết luận so sánh.
+\subsection{Quản lý rủi ro (Risk Management)}
+\label{subsec:rui_ro}
+
+Rủi ro được nhận diện theo đúng điều kiện đề tài đang chạy, không viết chung chung. Mỗi dòng trong bảng có xác suất, mức ảnh hưởng và hành động cụ thể (Bảng~\ref{tab:rui_ro}).
+
+\begin{table}[htpb]
+\centering
+\caption{Nhận diện rủi ro và phương án ứng phó}
+\label{tab:rui_ro}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|X|>{\centering\arraybackslash}p{2.7cm}|>{\centering\arraybackslash}p{2.7cm}|X|}
+\hline
+\textbf{Rủi ro} & \textbf{Xác suất} & \textbf{Ảnh hưởng} & \textbf{Phương án ứng phó cụ thể} \\
+\hline
+Chỉ dùng một seed nên chưa có bằng chứng ổn định giữa các lần chạy & Cao & Trung bình & Ghi rõ giới hạn trong báo cáo; đưa thêm seed vào hướng mở rộng, không kết luận về độ ổn định \\
+\hline
+Cấu hình bốn luồng trên máy đơn không phải cụm phân tán thật & Cao & Trung bình & Tách kết quả chất lượng khỏi phép đo chi phí; ghi rõ phần cứng và phạm vi máy đơn khi trình bày \\
+\hline
+Cách chia theo thời gian làm tập đánh giá co còn khoảng bốn phần trăm mẫu & Cao & Cao & Báo số người dùng được tính điểm cạnh mọi điểm số; chặn kết luận ``mô hình tốt hơn'' khi mẫu lệch quá 1,2 lần \\
+\hline
+Mô hình chuỗi chạy trên tập đánh giá khác với bốn baseline & Trung bình & Cao & Không xếp mô hình chuỗi vào bảng thứ hạng chung; chỉ dùng làm điểm đối chiếu khi có cùng điều kiện \\
+\hline
+Thiếu ảnh chụp minh chứng cho bước kiểm tra trước khi đọc điểm & Trung bình & Trung bình & Dùng sơ đồ thiết kế cho phần giải thích; phần ảnh chụp ghi rõ là đang chờ bổ sung, không tự nhận đã có \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Ba rủi ro đầu đến từ điều kiện đo thật, không phải từ thiếu công cụ. Rủi ro thứ ba nguy hiểm nhất vì nó có thể tạo ra cảm giác mô hình kém đi, dù nguyên nhân là mẫu đánh giá co lại. Cách xử lý luôn là báo số người dùng, rồi mới nói về điểm.
+
+Rủi ro thứ nhất và thứ hai liên quan đến độ tin cậy của kết luận, không liên quan đến lỗi chạy. Một seed cho thấy phép đo chạy được nhưng chưa cho thấy kết quả ổn định qua nhiều lần; báo cáo vì thế dùng từ khả thi thay vì từ khẳng định. Cấu hình bốn luồng trên máy đơn đúng yêu cầu xử lý dữ liệu lớn nhưng không phải cụm phân tán; báo cáo ghi rõ điều kiện để người đọc không suy ra năng lực mở rộng. Rủi ro thứ tư bị cô lập bằng cách không xếp chung bảng thứ hạng. Rủi ro thứ năm được xử lý bằng cách mô tả nội dung sơ đồ thay vì tự nhận đã có ảnh chụp.
+
+\section{Kết quả dự kiến và ý nghĩa nghiên cứu}
+\label{sec:ket_qua_du_kien}
+
+\subsection{Kết quả kỹ thuật dự kiến}
+\label{subsec:kq_ky_thuat}
+
+Bảng kết quả kỹ thuật giữ ba chỉ số có thể kiểm được và không hứa số mới chưa đo (Bảng~\ref{tab:kq_du_kien}). Cơ sở khoa học lấy từ các bài đã đọc ở chương trước, trong đó có công trình chỉ ra rò rỉ trong đánh giá ngoại tuyến và công trình chỉ ra thiên lệch đổi theo chiến lược đánh giá \cite{ji2023leakage,daniil2024bias}.
+
+\begin{table}[htpb]
+\centering
+\caption{Kết quả kỹ thuật dự kiến}
+\label{tab:kq_du_kien}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|X|>{\centering\arraybackslash}p{3cm}|>{\centering\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{4cm}|}
+\hline
+\textbf{Chỉ số} & \textbf{Hiện trạng (baseline)} & \textbf{Mục tiêu (target)} & \textbf{Cơ sở khoa học} \\
+\hline
+Chỉ số rò rỉ tương đối & Ngẫu nhiên 98,91\%; hai cách còn lại 0\% & Giữ nguyên phép đo và ba ngưỡng & \cite{ji2023leakage} chỉ ra rò rỉ; định nghĩa tương đối do đề tài đề xuất \\
+\hline
+Mức đảo thứ hạng và hệ số tương quan thứ bậc Kendall's $\tau$ & Đã có bảng thứ hạng trên ba cách chia & Có bảng đối chiếu kèm số cặp đảo & \cite{gusak2025split,parajuli2026validity} cho thấy cách chia đổi thứ hạng và thiết kế đánh giá \\
+\hline
+Bộ chỉ số thiên lệch và độ phủ & Đã có số đo trên ba cách chia & Báo cùng số người dùng được tính điểm & \cite{chen2023bias,klimashevskaia2024survey} hệ thống hóa đo và giảm thiên lệch phổ biến \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Ba dòng bảng đều có hiện trạng và cơ sở, nên mục tiêu không phải là lời hứa tách rời dữ liệu. Phần dưới tách kết quả đã chạy khỏi sản phẩm đầu ra để người đọc thấy rõ đâu là số có bằng chứng, đâu là tài liệu sẽ bàn giao.
+Bảng~\ref{tab:ketquachay} đặt ba cách chia cạnh ba nhóm số đã kiểm: mức rò rỉ tương đối, điểm NDCG@10 của ALS và số người dùng được đánh giá. Đọc theo hàng ngang sẽ thấy cách chia ngẫu nhiên vừa có rò rỉ cao vừa có mẫu lớn; hai cách còn lại sạch rò rỉ nhưng mẫu nhỏ hơn.
+
+
+
+\begin{table}[htpb]
+\centering
+\caption{Mức rò rỉ, điểm xếp hạng và quy mô mẫu theo cách chia}
+\label{tab:ketquachay}
+\renewcommand{\arraystretch}{1.2}
+{\fontsize{11}{13}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.7cm}|>{\centering\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{2.6cm}|X|}
+\hline
+\textbf{Cách chia} & \textbf{SLI tương đối} & \textbf{NDCG@10 của ALS} & \textbf{Số người dùng được tính điểm} \\
+\hline
+Ngẫu nhiên 80/20 & 98,9158\% & 0,2581 & 158.626 \\
+\hline
+Theo thời gian toàn cục & 0\% & 0,1332 & 6.214 \\
+\hline
+Để lại tương tác mới nhất & 0\% & 0,0469 & 95.977 \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Hình~\ref{fig:kqslisplit} đặt hai định nghĩa rò rỉ cạnh nhau trên cùng ba cách chia. Đường màu đỏ cho thấy số người dùng được đánh giá đi cùng mỗi cột; người đọc vì thế thấy rõ lý do cấm so sánh trực tiếp: cùng một mô hình nhưng mỗi cách chia dùng một mẫu khác nhau.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/kq_sli_split.png}
+\caption{So sánh rò rỉ toàn cục, rò rỉ tương đối và số người dùng được tính điểm theo ba cách chia}
+\label{fig:kqslisplit}
+\end{figure}
+
+\FloatBarrier
+
+Bảng~\ref{tab:kqdaydu} mở rộng bảng chất lượng sang cả mô hình tham chiếu SOTA SASRec + CE. Ba cột điểm theo thứ tự Random, Temporal và Leave-One-Out; ký hiệu R/T/LOO lần lượt tương ứng với Random, Temporal và Leave-One-Out. SASRec + CE được giữ như mô hình tham chiếu SOTA, không phải mô hình thắng.
+
+\begin{table}[htpb]
+\centering
+\caption{Kết quả chất lượng đầy đủ của năm mô hình trên ba cách chia}
+\label{tab:kqdaydu}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+{\fontsize{10}{12}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|X|X|X|X|}
+\hline
+\textbf{Mô hình} & \textbf{NDCG R/T/LOO} & \textbf{MRR R/T/LOO} & \textbf{Coverage R/T/LOO} & \textbf{Diversity R/T/LOO} \\
+\hline
+ItemKNN & 0,2679 / 0,1409 / 0,0461 & 0,4604 / 0,2644 / 0,0330 & 0,036 / 0,016 / 0,028 & 0,788 / 0,792 / 0,789 \\
+\hline
+ALS & 0,2581 / 0,1332 / 0,0469 & 0,4342 / 0,2491 / 0,0328 & 0,042 / 0,058 / 0,047 & 0,744 / 0,735 / 0,747 \\
+\hline
+SASRec + CE & 0,1570 / 0,1596 / 0,0904 & 0,2979 / 0,3041 / 0,0672 & 0,102 / 0,073 / 0,089 & 0,719 / 0,756 / 0,722 \\
+\hline
+MostPopular & 0,0852 / 0,0455 / 0,0183 & 0,1751 / 0,0964 / 0,0123 & 0,0002 / 0,0003 / 0,0002 & 0,765 / 0,788 / 0,765 \\
+\hline
+Random & 0,0003 / 0,0009 / 0,0001 & 0,0009 / 0,0023 / 0,0001 & --- & 0,841 / 0,830 / 0,840 \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Bảng~\ref{tab:kqxephangnemenyi} tóm tắt hạng trung bình của bốn mô hình trong từng cách chia và kết luận kiểm định hậu kiểm Nemenyi. Khác biệt tới hạn CD là 0,0663 hạng trung bình. Random khác biệt có ý nghĩa thống kê với ba mô hình còn lại ở cả ba cách chia; ALS và ItemKNN không khác biệt có ý nghĩa thống kê, dù ngôi đầu đổi chỗ giữa hai mô hình này. SASRec không nằm trong bảng này vì tập người dùng được đánh giá của nó khác với bốn mô hình kia; đưa SASRec vào cùng phép thử sẽ tạo ra cặp so sánh không chung mẫu.
+
+\begin{table}[htpb]
+\centering
+\caption{Hạng trung bình và kết luận kiểm định hậu kiểm Nemenyi theo cách chia}
+\label{tab:kqxephangnemenyi}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+{\fontsize{10.5}{12.5}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.9cm}|X|}
+\hline
+\textbf{Cách chia} & \textbf{Popular} & \textbf{ALS} & \textbf{Random} & \textbf{ItemKNN} & \textbf{Kết luận} \\
+\hline
+Ngẫu nhiên & 2,8195 & 1,8774 & 3,4636 & 1,8395 & Random khác ba mô hình; ALS và ItemKNN không khác \\
+\hline
+Theo thời gian & 2,7388 & 2,0877 & 3,0952 & 2,0783 & Random khác ba mô hình; ALS và ItemKNN không khác \\
+\hline
+Để lại tương tác cuối & 2,5397 & 2,4180 & 2,6133 & 2,4290 & Random khác ba mô hình; ALS và ItemKNN không khác \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Bảng~\ref{tab:capboisanh} trích mười cặp kiểm định đại diện từ phụ lục slide. Các cặp có SASRec chỉ dùng khi hai mô hình cùng chung số người dùng đánh giá; cặp ALS và ItemKNN ở cách để lại tương tác cuối có CI chứa 0, nên không được đọc là khác biệt có nghĩa.
+
+\begin{table}[htpb]
+\centering
+\caption{Mười cặp kiểm định đại diện có mô hình đối chiếu SOTA}
+\label{tab:capboisanh}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.5pt}
+{\fontsize{9}{11}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.8cm}|X|>{\centering\arraybackslash}p{1.2cm}|}
+\hline
+\textbf{Cặp} & \textbf{n} & \textbf{p} & \textbf{Khoảng tin cậy 95\%} & \textbf{Cỡ hiệu ứng $r$} \\
+\hline
+random: ALS -- Pop & 158.626 & < 1e-300 & 0,1718 ... 0,1740 & 0,696 \\
+\hline
+random: ALS -- Random & 158.626 & < 1e-300 & 0,2567 ... 0,2589 & 0,999 \\
+\hline
+random: ALS -- KNN & 158.626 & 2,84e-60 & -0,0109 ... -0,0089 & -0,030 \\
+\hline
+random: SASRec -- ALS & 158.472 & < 1e-300 & -0,1025 ... -0,1001 & -0,374 \\
+\hline
+random: SASRec -- Random & 158.472 & < 1e-300 & 0,1558 ... 0,1575 & 0,996 \\
+\hline
+temporal: ALS -- Pop & 6.214 & 1,12e-297 & 0,0833 ... 0,0924 & 0,646 \\
+\hline
+temporal: ALS -- KNN & 6.214 & 0,00301 & -0,0118 ... -0,0036 & -0,016 \\
+\hline
+LOO: ALS -- Pop & 95.977 & < 1e-300 & 0,0276 ... 0,0297 & 0,531 \\
+\hline
+LOO: ALS -- KNN & 95.977 & 0,153 & -0,0003 ... 0,0018 & 0,005 \\
+\hline
+LOO: SASRec -- ALS & 95.938 & < 1e-300 & 0,0420 ... 0,0450 & 0,400 \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Bảng~\ref{tab:kqchiph} ghi tổng thời gian của năm mô hình. Bốn dòng đầu chạy trên CPU; riêng SASRec + CE chạy trên RTX 4050 Laptop 6 GB với tập đánh giá khác, nên dòng cuối chỉ để biết mức chi phí, không so trực tiếp với bốn dòng trước.
+
+\begin{table}[htpb]
+\centering
+\caption{Tổng thời gian chạy ba cách chia của năm mô hình}
+\label{tab:kqchiph}
+\renewcommand{\arraystretch}{1.2}
+{\fontsize{11}{13}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|>{\centering\arraybackslash}p{3.8cm}|X|}
+\hline
+\textbf{Mô hình} & \textbf{Tổng thời gian (giây)} & \textbf{Đọc cùng chất lượng} \\
+\hline
+MostPopular & 15,3 & Rẻ nhất nhưng độ phủ danh mục thấp nhất \\
+\hline
+Random & 111,1 & Không học tham số vẫn tốn chi phí sinh danh sách \\
+\hline
+ALS & 286,7 & Chi phí chính nằm ở bước sinh danh sách và đánh giá \\
+\hline
+ItemKNN & 499,7 & Đắt nhất trong bốn mô hình cơ sở \\
+\hline
+SASRec + CE & 1.269,70 & Chạy riêng trên RTX 4050 Laptop 6 GB; không so trực tiếp \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Ba mốc điểm của ALS cho thấy rõ độ lớn của hiệu ứng. Ở cách chia ngẫu nhiên, điểm NDCG@10 là 0,2581; ở cách chia theo thời gian toàn cục là 0,1332; ở cách để lại tương tác mới nhất của mỗi người là 0,0469. Mức cuối thấp hơn mức đầu khoảng 5,5 lần dù cùng một mô hình và cùng một bộ dữ liệu. Cả ba số này được lấy để giải thích độ lớn của hiệu ứng, không dùng để xếp hạng chéo giữa các cách chia vì mẫu đánh giá không giống nhau. Đây không phải bằng chứng mô hình kém đi theo thời gian, mà là bằng chứng tín hiệu đo đổi theo điều kiện đánh giá. Cách đọc đúng là ghi tên cách chia cạnh từng con số, rồi mới hỏi mô hình nào đứng đầu.
+
+Kết quả đã chạy gồm bốn nhóm. Các số dưới đây lấy từ cùng một cấu hình seed 42 và 5.000 người dùng được chọn để đối chiếu; bốn mô hình đầu dùng chung người dùng đánh giá, riêng mô hình tuần tự có tập đánh giá khác nên không xếp chung bảng thứ hạng. Thứ nhất, phép đo rò rỉ tương đối cho ngẫu nhiên 98,9158\%, còn hai cách chia kia cho 0\%. Cùng dữ liệu ấy, định nghĩa toàn cục gán 99,9988\% rò rỉ cho cách để lại tương tác mới nhất, trong khi định nghĩa tương đối cho 0\%. Đây là phản ví dụ trực tiếp: một định nghĩa nói rò rỉ gần như toàn bộ, định nghĩa kia nói không rò rỉ. Thứ hai, thao tác đọc kết quả chặn cả ba cặp so sánh giữa các cách chia vì số người dùng lệch lần lượt 25,5, 1,65 và 15,4 lần, vượt ngưỡng 1,2 lần. Thứ ba, kiểm định Friedman và hậu kiểm Nemenyi so từng cặp đã chạy trên bốn mô hình có cùng người dùng đánh giá, với CD là 0,0663 hạng trung bình; Random khác biệt có ý nghĩa thống kê với ba mô hình còn lại, còn ba mô hình đó không khác biệt có ý nghĩa thống kê. Thứ tư, \texttt{serendipity@10} theo định nghĩa hẹp đã đo trên 5.000 người dùng, lấy tương tác tích cực trong tập huấn luyện làm mốc mới; định nghĩa đầy đủ theo bài giảng cần mô hình nguyên thuỷ làm mốc thì chưa đo.
+
+Bốn nhóm số này trả lời bốn giả thuyết theo đúng thứ tự đã chốt. H1 được giữ vì ngôi đầu đổi chỗ giữa ALS và ItemKNN ở hai trong ba cách chia; hệ số tương quan thứ bậc Kendall's $\tau$ vì thế cần được đọc cùng bảng thứ hạng, không chỉ đọc điểm trung bình. H2 được giữ vì định nghĩa toàn cục và định nghĩa tương đối cho hai kết luận trái nhau trong cách để lại tương tác mới nhất. H3 được giữ vì bộ chỉ số phủ và thiên lệch thay đổi khi số người dùng được tính điểm thay đổi. H4 được giữ vì cả ba cặp cách chia đều bị chặn bởi ngưỡng lệch mẫu. Viết rõ giả thuyết được giữ hay bác sau khi đã chốt chỉ số giúp người đọc thấy số liệu không được chọn sau khi xem kết quả. Bốn nhóm này là kết quả kiểm chứng khả thi, không phải kết luận đã hội tụ qua nhiều seed.
+
+Bảng~\ref{tab:chiphigpu} ghi phép đo chi phí riêng có cả SASRec. Đây là benchmark riêng trên cùng RTX 4050 Laptop 6 GB, nên các dòng trong bảng này so được với nhau nhưng không so trực tiếp với bảng thời gian CPU ở trên.
+
+\begin{table}[htpb]
+\centering
+\caption{Chi phí riêng của năm mô hình trên RTX 4050 Laptop 6 GB}
+\label{tab:chiphigpu}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+{\fontsize{9}{11}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.9cm}|X|}
+\hline
+\textbf{Mô hình} & \textbf{Tổng 3 cách chia (s)} & \textbf{RAM max (MB)} & \textbf{VRAM max (MiB)} & \textbf{Đọc / ghi đĩa (MB)} \\
+\hline
+MostPopular & 0,91 & 2.878,88 & 2.111,30 & 0,00 / 0,02 \\
+\hline
+Random & 441,11 & 2.287,23 & 2.110,90 & 2.259,58 / 467,68 \\
+\hline
+ALS & 382,73 & 2.297,17 & 2.481,19 & 214,28 / 497,87 \\
+\hline
+ItemKNN & 1.204,83 & 10.543,03 & 2.176,82 & 3.042,71 / 1.800,45 \\
+\hline
+SASRec + CE & 1.269,70 & 10.722,14 & 2.119,20 & 823,06 / 1.377,34 \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+
+\subsection{Tác động kinh doanh (Business Impact)}
+\label{subsec:business_impact}
+
+Giá trị trực tiếp của đề tài là tiết kiệm thời gian kiểm toán kết quả. Một người đọc có thể nhìn bảng kiểm trước, thấy cách chia có rò rỉ nghiêm trọng hay mẫu đánh giá quá lệch, rồi dừng so sánh sai thay vì chạy lại toàn bộ thực nghiệm. Phép đo chi phí riêng đã ghi thời gian chạy, bộ nhớ tại ranh giới giai đoạn, mức dùng VRAM cao nhất và lượng dữ liệu đọc ghi trên máy dùng RTX 4050 Laptop 6 GB.
+
+Phép đo chi phí riêng không chứng minh tiết kiệm tiền. Nó chỉ cho thấy mức tài nguyên cần có để chạy lại quy trình và mức chênh lệch giữa các mô hình trên cùng phần cứng. Vì mục đích của đề cương là dừng sai trước khi tốn tài nguyên, phần tác động kinh doanh dừng ở mức định tính và không suy ra số tiền.
+
+Phép đo chi phí riêng ghi tổng thời gian của bốn mô hình trên ba cách chia: MostPopular 15,3 giây, Random 111,1 giây, ALS 286,7 giây và ItemKNN 499,7 giây. Con số này cho thấy baseline rẻ nhất về tính toán nhưng lại có độ phủ thấp nhất, còn mô hình đắt nhất không phải lúc nào đứng đầu bảng chất lượng. Phép đo trên GPU ghi thêm RAM max tại ranh giới từng đoạn, VRAM max và lượng dữ liệu đọc ghi; đây là phép đo riêng, không so trực tiếp với bốn mô hình chạy trên CPU.
+
+Chỉ số \tvt{ROI}{Return on Investment -- tỷ suất hoàn vốn} không được gắn một con số tiền trong đề cương này. Đề tài không có dữ liệu quy đổi giữa sai số đánh giá và thiệt hại tài chính, nên mọi tỷ lệ hoàn vốn đều là bịa. Phần định tính vẫn rõ: tránh chạy lại một phép đo sai, giữ thứ hạng mô hình trung thực và giúp người triển khai biết mình đang đọc kết quả trên mẫu nào.
+
+\subsection{Đóng góp khoa học và hướng mở rộng}
+\label{subsec:dong_gop_mo_rong}
+
+Đề tài có ba tạo tác nối đúng với khoảng trống ở mục~\ref{subsec:research_gap}. Thứ nhất là chỉ số rò rỉ tương đối, thuộc dạng khái niệm và mô hình. Thứ hai là thao tác đọc kết quả ba bước, thuộc dạng phương pháp. Thứ ba là quy trình chạy lại được trên dữ liệu công khai, thuộc dạng hiện thực hóa. Đóng góp thực tiễn là cách chặn một kết luận sai trước khi nó vào báo cáo.
+
+Ba hướng mở rộng được giữ ở mức đề cương. Thứ nhất là thêm seed để kiểm tra độ ổn định, vì kết quả hiện tại mới dùng một seed. Thứ hai là thử thêm mô hình tuần tự trên cùng điều kiện đánh giá với các baseline. Thứ ba là mang thao tác kiểm tra sang miền dữ liệu khác có mốc thời gian. Tiềm năng công bố nằm ở dạng đề cương gửi hội nghị hoặc tạp chí về hệ thống gợi ý; đề tài chưa nộp ở đâu, nên không khẳng định đã có bài đăng.
+
+Ba tạo tác trên nối với bốn dạng tạo tác của học phần. Chỉ số rò rỉ thuộc dạng khái niệm và mô hình vì nó đặt tên và công thức cho một hiện tượng. Thao tác đọc kết quả thuộc dạng phương pháp vì nó quy định thứ tự kiểm tra và điều kiện chặn. Quy trình chạy lại thuộc dạng hiện thực hoá vì nó cho phép người khác lặp lại phép đo. Đề tài đáp ứng yêu cầu tối thiểu hai dạng 2 và 3, đồng thời có thêm dạng 1 và dạng 4.
+
+\section{Tổng kết chương 3}
+\label{sec:tong_ket_c3}
+
+Chương đã dựng tiêu đề ba thành phần, bốn mục tiêu đo được và bốn câu hỏi phụ khớp với nhau, rồi kiểm tra đề tài bằng năm tiêu chí có bằng chứng cụ thể. Mục~\ref{sec:phuong_phap_nc} nối thiết kế năm chặng với dữ liệu thật và các chỉ số có công thức; mục~\ref{sec:ke_hoach} đặt kế hoạch năm giai đoạn cạnh năm rủi ro có cách xử lý rõ. Mục~\ref{sec:ket_qua_du_kien} nối kết quả kỹ thuật với sản phẩm, giới hạn chi phí và ba tạo tác khoa học, đồng thời giữ hướng mở rộng tách bạch với cam kết. Toàn bộ đề cương vừa trình bày sẽ được nhìn lại và tự đánh giá ở phần Kết luận.
+
+\end{spacing}

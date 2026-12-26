@@ -370,5 +370,5 @@ docs/Project/Main/                       # Toàn bộ tài liệu kỹ thuật, 
 - Notebook: `notebooks/jupiter/03_g_train.ipynb`, `04_g_evaluate.ipynb`; `05_compare_runs.ipynb` gồm A–G.
 - Figure: `logs/figures/architecture_g_uncertainty_fusion.png/.svg`.
 - Metrics MAD=1: accuracy 0.9005, macro-F1 0.8947, ROC-AUC macro 0.9969.
-- Calibration (legacy `g_42_local_jupyter_g`, trước sửa `src/calibrate_g.py`): classifier ECE 0.049901 → 0.049853; gate ECE before/after 0.198669. Hiện `collect` chia logits nhánh cho `gate_branch_temperature`, logits classifier cho `classifier_temperature`, fit và áp `t_gate` rồi fit `t_cls`; chưa có số liệu sau sửa được xác nhận.
+- Calibration sau sửa `src/calibrate_g.py` trên legacy `g_42_local_jupyter_g`: branch T đọc từ checkpoint = 1.0, không fit gate temperature và không báo gate ECE; classifier ECE before/after `0.012996198601192856 → 0.0186747333738539`, `classifier_temperature=1.7343268840470452`. ECE tăng, không khẳng định calibration cải thiện. `calibration.json` có `js_mode='js_as_modulator'`, `js_mode_source='from_config'`; run `js_as_feature` mới phải có artifact riêng.
 - Chưa có ablation và ma trận prior art riêng cho G; artifact Figshare MAD=1..6 nằm ở `logs/test/figshare_all_mad_all_models_test.csv`.

@@ -1,0 +1,17 @@
+
+@article{ji_critical_2023,
+	address = {New York, NY, USA},
+	title = {A {Critical} {Study} on {Data} {Leakage} in {Recommender} {System} {Offline} {Evaluation}},
+	volume = {41},
+	issn = {1046-8188},
+	url = {https://doi.org/10.1145/3569930},
+	doi = {10.1145/3569930},
+	abstract = {Recommender models are hard to evaluate, particularly under offline setting. In this article, we provide a comprehensive and critical analysis of the data leakage issue in recommender system offline evaluation. Data leakage is caused by not observing global timeline in evaluating recommenders e.g., train/test data split does not follow global timeline. As a result, a model learns from the user-item interactions that are not expected to be available at the prediction time. We first show the temporal dynamics of user-item interactions along global timeline, then explain why data leakage exists for collaborative filtering models. Through carefully designed experiments, we show that all models indeed recommend future items that are not available at the time point of a test instance, as the result of data leakage. The experiments are conducted with four widely used baseline models—BPR, NeuMF, SASRec, and LightGCN, on four popular offline datasets—MovieLens-25M, Yelp, Amazon-music, and Amazon-electronic, adopting leave-last-one-out data split.1 We further show that data leakage does impact models’ recommendation accuracy. Their relative performance orders thus become unpredictable with different amount of leaked future data in training. To evaluate recommendation systems in a realistic manner in offline setting, we propose a timeline scheme, which calls for a revisit of the recommendation model design.},
+	number = {3},
+	journal = {ACM Trans. Inf. Syst.},
+	publisher = {Association for Computing Machinery},
+	author = {Ji, Yitong and Sun, Aixin and Zhang, Jie and Li, Chenliang},
+	month = feb,
+	year = {2023},
+	keywords = {data leakage, evaluation, Recommender systems, SJR Q1, Scopus/WoS},
+}

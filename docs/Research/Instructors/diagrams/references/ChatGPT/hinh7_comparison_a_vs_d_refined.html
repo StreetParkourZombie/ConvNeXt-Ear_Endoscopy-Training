@@ -1,0 +1,60 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hình 7. So sánh pipeline Model A và Model D</title><style>
+:root{--ink:#17243b;--muted:#62718a;--line:#cbd5e1;--paper:#ffffff;--bg:#f3f6fb;
+--blue:#dcecff;--blue-st:#3977b8;--teal:#d9f2ee;--teal-st:#278b82;
+--amber:#fff0d5;--amber-st:#c88728;--violet:#ece8ff;--violet-st:#7864bd;
+--soft:#f5f7fb;--danger:#fff0ed;--danger-st:#d97757}
+*{box-sizing:border-box}body{margin:0;padding:28px;background:var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+.page{max-width:1160px;margin:auto;background:var(--paper);border:1px solid #e5eaf2;border-radius:18px;padding:30px 34px 26px;box-shadow:0 14px 38px rgba(30,55,90,.08)}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-st);margin-bottom:9px}
+h1{font-size:25px;line-height:1.25;margin:0;text-align:center;letter-spacing:-.025em}
+.sub{margin:9px auto 25px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5;max-width:760px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:var(--ink)}
+.node{stroke-width:1.6;rx:12;filter:drop-shadow(0 3px 5px rgba(27,48,78,.06))}
+.blue{fill:var(--blue);stroke:var(--blue-st)}.teal{fill:var(--teal);stroke:var(--teal-st)}
+.amber{fill:var(--amber);stroke:var(--amber-st)}.violet{fill:var(--violet);stroke:var(--violet-st)}
+.neutral{fill:#f5f7fb;stroke:#aab7c8}.danger{fill:var(--danger);stroke:var(--danger-st)}
+.head{font-size:15px;font-weight:750}.body{font-size:12px;fill:#42516a}.small{font-size:10.5px;fill:#61718a}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.08em;fill:#62718a}
+.arrow{stroke:#8090a6;stroke-width:2.2;fill:none;marker-end:url(#arr)}
+.arrowAccent{stroke:#3b82a5;stroke-width:2.7;fill:none;marker-end:url(#arrBlue)}
+.dash{stroke-dasharray:5 5}.pill{fill:#edf3fa;stroke:#d8e2ee}
+.note{fill:#f7f9fc;stroke:#e0e7f0;stroke-width:1.2;rx:12}
+.noteTitle{font-size:12px;font-weight:750}.noteText{font-size:11px;fill:#52627a}
+.foot{font-size:10px;fill:#8190a5;text-align:center;margin-top:15px}
+.legend{font-size:11px;fill:#53627a}
+@media(max-width:700px){body{padding:10px}.page{padding:20px 12px;border-radius:12px}h1{font-size:20px}.sub{font-size:12px}}
+</style></head><body><main class="page"><div class="kicker">Model D · Architecture overview</div><h1>Hình 7. So sánh pipeline Model A và Model D</h1><p class="sub">Khác biệt cốt lõi: Model A nén spatial sớm bằng GAP; Model D giữ 196 vị trí Stage 3 để Cross-Attention kết hợp với ngữ cảnh Stage 4.</p><svg viewBox="0 0 1120 630" role="img" aria-label="Comparison of Model A and Model D"><defs>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#8090a6"/></marker>
+    <marker id="arrBlue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="#3b82a5"/></marker>
+    <linearGradient id="heat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#287fba"/><stop offset=".5" stop-color="#f4c45d"/><stop offset="1" stop-color="#dc554d"/></linearGradient>
+    </defs><rect x="35" y="40" width="500" height="520" rx="16" fill="#fbfcfe" stroke="#e2e8f0"/><rect x="585" y="40" width="500" height="520" rx="16" fill="#fbfcfe" stroke="#d7e8e6"/><text class="head" x="285" y="78" text-anchor="middle" style="font-size:19px">MODEL A · BASELINE</text><text class="small" x="285" y="101" text-anchor="middle">GAP sớm · mất thông tin vị trí</text><text class="head" x="835" y="78" text-anchor="middle" style="font-size:19px">MODEL D · CẢI TIẾN</text><text class="small" x="835" y="101" text-anchor="middle">Giữ spatial 14×14 + Cross-Attention</text><rect class="node blue" x="155" y="130" width="260" height="62"/><text class="head" x="285.0" y="157" text-anchor="middle" style="font-size:14px">Stage 2</text><text class="body" x="285.0" y="179" text-anchor="middle">28×28×192</text><rect class="node blue" x="155" y="225" width="260" height="62"/><text class="head" x="285.0" y="252" text-anchor="middle" style="font-size:14px">Stage 3</text><text class="body" x="285.0" y="274" text-anchor="middle">14×14×384</text><rect class="node amber" x="155" y="320" width="260" height="62"/><text class="head" x="285.0" y="347" text-anchor="middle" style="font-size:14px">GAP</text><text class="body" x="285.0" y="369" text-anchor="middle">1×1×384</text><rect class="node amber" x="155" y="415" width="260" height="62"/><text class="head" x="285.0" y="442" text-anchor="middle" style="font-size:14px">Stage 4 + GAP</text><text class="body" x="285.0" y="464" text-anchor="middle">1×1×768</text><rect class="node neutral" x="155" y="510" width="260" height="62"/><text class="head" x="285.0" y="537" text-anchor="middle" style="font-size:14px">Classifier</text><text class="body" x="285.0" y="559" text-anchor="middle">5 classes</text><path class="arrow " d="M285,192 L285,220"/><path class="arrow " d="M285,287 L285,315"/><path class="arrow " d="M285,382 L285,410"/><path class="arrow " d="M285,477 L285,505"/><text class="small" x="285" y="594" text-anchor="middle">Spatial bị loại bỏ sau GAP sớm</text><rect class="node blue" x="615" y="130" width="180" height="65"/><text class="head" x="705.0" y="157" text-anchor="middle" style="font-size:14px">Stage 2</text><text class="body" x="705.0" y="179" text-anchor="middle">28×28×192</text>
+
+<!-- Stage 2 → Stage 3 (backbone) -->
+<path class="arrow" d="M705,195 L705,230"/>
+
+<rect class="node blue" x="615" y="230" width="180" height="65"/><text class="head" x="705.0" y="257" text-anchor="middle" style="font-size:14px">Stage 3</text><text class="body" x="705.0" y="279" text-anchor="middle">14×14×384</text>
+
+<!-- Stage 3 → Stage 4 (backbone) -->
+<path class="arrow" d="M705,295 L705,330"/>
+
+<rect class="node blue" x="615" y="330" width="180" height="65"/><text class="head" x="705.0" y="357" text-anchor="middle" style="font-size:14px">Stage 4</text><text class="body" x="705.0" y="379" text-anchor="middle">7×7×768</text>
+
+<!-- Stage 3 output → Spatial branch -->
+<path class="arrowAccent" d="M795,262 L850,262"/>
+<rect class="node teal" x="850" y="230" width="190" height="65"/><text class="head" x="945.0" y="257" text-anchor="middle" style="font-size:14px">Conv 1×1</text><text class="body" x="945.0" y="279" text-anchor="middle">384→128 channels</text>
+
+<path class="arrowAccent" d="M945,295 L945,330"/>
+<rect class="node violet" x="850" y="330" width="190" height="65"/><text class="head" x="945.0" y="357" text-anchor="middle" style="font-size:14px">196 tokens (K,V)</text><text class="body" x="945.0" y="379" text-anchor="middle">mỗi token 128-D</text>
+
+<!-- Stage 4 output → Context branch -->
+<path class="arrowAccent" d="M705,395 L705,435"/><rect class="node violet" x="615" y="435" width="180" height="65"/><text class="head" x="705.0" y="462" text-anchor="middle" style="font-size:14px">GAP + Linear</text><text class="body" x="705.0" y="484" text-anchor="middle">Query (Q) 1×128-D</text>
+
+<!-- Q and K,V to Cross-Attention -->
+<path class="arrowAccent" d="M795,467 L850,467"/>
+<path class="arrowAccent" d="M945,395 L945,430"/>
+
+<rect class="node amber" x="850" y="430" width="190" height="75"/><text class="head" x="945.0" y="457" text-anchor="middle" style="font-size:14px">Cross-Attention</text><text class="body" x="945.0" y="479" text-anchor="middle">4 heads · Q attends K,V</text><path class="arrowAccent" d="M945,505 L945,540"/>
+<rect class="node neutral" x="850" y="540" width="190" height="55"/><text class="head" x="945.0" y="567" text-anchor="middle" style="font-size:14px">Classifier</text><text class="body" x="945.0" y="589" text-anchor="middle">5 classes</text>
+
+<rect class="note" x="615" y="410" width="425" height="48"/><text class="noteTitle" x="640" y="432">Flow chính</text><text class="noteText" x="640" y="450">Stage 2→3→4 tuần tự trong backbone. Output Stage 3 và 4 được xử lý riêng.</text></svg><div class="foot">Sơ đồ kiến trúc · Các khối và luồng dữ liệu được chuẩn hóa thống nhất</div></main></body></html>

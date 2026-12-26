@@ -173,6 +173,15 @@ Mở `http://localhost:8501`. Chi tiết: [app/README.md](file:///D:/Master%20Ex
 - Class: `src/models/model_g.py::ConvNeXtResNetUncertaintyFusion`.
 - `g` có trong `MODELS` của `src/train.py` và `src/evaluate.py`.
 - `forward(x, return_aux=True)` trả logits + `gate_weights`, `js_disagreement`, uncertainty của 2 nhánh.
-- `src/calibrate_g.py --run-dir <run> --data-root <root>` ghi `calibration.json`; đọc `js_mode` từ `config.json`, `collect` chia logits nhánh cho `gate_branch_temperature` và logits classifier cho `classifier_temperature`, fit+áp `t_gate` rồi fit `t_cls`.
+- `src/calibrate_g.py --run-dir <run> --data-root <root>` ghi `calibration.json`; đọc `js_mode` từ `config.json` (override bằng `--js-mode`), đọc branch T từ checkpoint, không fit gate temperature/gate ECE, chỉ fit classifier T; ghi provenance `js_mode_source`, `gate_branch_temperature_source`, `run_dir`, `checkpoint`.
+
+**Calibration behavior differences (JS vs non-JS):**
+- JS models (`js_as_feature`): gate temperature fixed = 1.0 (from checkpoint), gate branch not calibrated
+- Non-JS models: gate temperature calibrated (often near 10.0 upper bound)
+- Temperature scaling bounds: [0.1, 10.0] for both classifier and gate
+- JS divergence increases calibration difficulty (higher ECE variance)
+- `js_as_feature` vs `js_as_modulator` have different calibration settings
+- `js_as_modulator` (legacy): gate 518, `λ=0.25`, calibration reads λ from checkpoint
+
 - `src/evaluate.py` và `app/inference.py` cũng đọc `js_mode` từ `config.json`; khi thiếu config, app fallback `js_as_modulator`.
 - `pretrained=True` bị từ chối.

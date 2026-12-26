@@ -1,0 +1,65 @@
+\begin{thebibliography}{10}
+
+\bibitem{ji2023leakage}
+Y.~Ji, A.~Sun, J.~Zhang, and C.~Li, ``A critical study on data leakage in
+  recommender system offline evaluation,'' {\em ACM Transactions on Information
+  Systems}, vol.~41, pp.~1--31, May 2023.
+
+\bibitem{daniil2024bias}
+S.~Daniil {\em et~al.}, ``Reproducing popularity bias in recommendation: The
+  effect of evaluation strategies,'' {\em ACM Transactions on Recommender
+  Systems}, vol.~2, pp.~1--24, Mar. 2024.
+
+\bibitem{gusak2025split}
+D.~Gusak, A.~Volodkevich, A.~Klenitskiy, A.~Vasilev, and E.~Frolov, ``Time to
+  split: Exploring data splitting strategies for offline evaluation of
+  sequential recommenders,'' in {\em Proceedings of the 19th ACM Conference on
+  Recommender Systems}, RecSys '25, (Vienna, Austria), pp.~874--883,
+  Association for Computing Machinery, Sept. 2025.
+
+\bibitem{parajuli2026validity}
+S.~Parajuli, S.~V. Barenji, and M.~D. Ekstrand, ``On the convergent validity of
+  offline evaluation designs for recommender systems,'' in {\em Proceedings of
+  the 20th ACM Conference on Recommender Systems}, RecSys '26, pp.~410--418,
+  Association for Computing Machinery, Sept. 2026.
+
+\bibitem{harper2015movielens}
+F.~M. Harper and J.~A. Konstan, ``The {MovieLens} datasets: History and
+  context,'' {\em ACM Transactions on Interactive Intelligent Systems}, vol.~5,
+  pp.~1--19, Dec. 2015.
+
+\bibitem{chen2023bias}
+J.~Chen, H.~Dong, X.~Wang, F.~Feng, M.~Wang, and X.~He, ``Bias and debias in
+  recommender system: A survey and future directions,'' {\em ACM Transactions
+  on Information Systems}, vol.~41, no.~3, pp.~1--39, 2023.
+
+\bibitem{klimashevskaia2024survey}
+A.~Klimashevskaia, D.~Jannach, M.~Elahi, and C.~Trattner, ``A survey on
+  popularity bias in recommender systems,'' {\em User Modeling and User-Adapted
+  Interaction}, vol.~34, no.~5, pp.~1777--1834, 2024.
+
+\bibitem{meehan2025coldstart}
+G.~Meehan and J.~Pauwels, ``On inherited popularity bias in cold-start item
+  recommendation,'' in {\em Proceedings of the 19th ACM Conference on
+  Recommender Systems}, RecSys '25, (Vienna, Austria), pp.~1--6, Association
+  for Computing Machinery, Sept. 2025.
+
+\bibitem{shi2023relieving}
+X.~Shi, Q.~Liu, H.~Xie, D.~Wu, B.~Peng, M.~Shang, and D.~Lian, ``Relieving
+  popularity bias in interactive recommendation: A diversity-novelty-aware
+  reinforcement learning approach,'' {\em ACM Transactions on Information
+  Systems}, vol.~42, no.~2, pp.~1--30, 2023.
+
+\bibitem{tamm2021quality}
+Y.-M. Tamm, R.~Damdinov, and A.~Vasilev, ``Quality metrics in recommender
+  systems: Do we calculate metrics consistently?,'' in {\em Proceedings of the
+  15th ACM Conference on Recommender Systems}, RecSys '21, pp.~708--713,
+  Association for Computing Machinery, Sept. 2021.
+
+\bibitem{meng2020splitting}
+Z.~Meng, R.~McCreadie, C.~Macdonald, and I.~Ounis, ``Exploring data splitting
+  strategies for the evaluation of recommendation models,'' in {\em Proceedings
+  of the 14th ACM Conference on Recommender Systems}, RecSys '20, pp.~681--686,
+  Association for Computing Machinery, Sept. 2020.
+
+\end{thebibliography}

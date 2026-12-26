@@ -1,0 +1,16 @@
+% !TEX root = main.tex
+% Tóm tắt tiểu luận -- trang bắt buộc, đặt sau Lời cảm ơn và trước các danh mục.
+
+\phantomsection
+\addcontentsline{toc}{chapter}{TÓM TẮT}
+\chapter*{TÓM TẮT}
+
+\begin{spacing}{1.2}
+
+Bối cảnh của đề tài là cách đọc điểm trong hệ thống gợi ý phim. Một điểm cao có thể đến từ rò rỉ dữ liệu hoặc thiên lệch phổ biến, không phải từ năng lực mô hình. Bộ dữ liệu MovieLens 25M gồm 25.000.095 tương tác của 162.541 người dùng trên 59.047 phim, ghi từ 1995-01-09 đến 2019-11-21, giúp so sánh ba cách chia trên cùng nguồn. Đề tài đặt mục tiêu phân tích rò rỉ và thiên lệch phổ biến, đồng thời đánh giá tác động của chiến lược chia tập đến thứ hạng mô hình. Câu hỏi chính là thay đổi cách chia có làm điểm chất lượng và kết luận so sánh đảo ngược hay không, dù dữ liệu và mô hình được giữ nguyên.
+
+Phương pháp dùng \tvt{Spark}{Apache Spark -- khung xử lý dữ liệu phân tán}, \tvt{HDFS}{Hadoop Distributed File System -- hệ thống tệp phân tán}, \tvt{PySpark}{Python API của Apache Spark} và \tvt{MongoDB}{Hệ quản trị cơ sở dữ liệu tài liệu dùng để lưu kết quả thực nghiệm} để xử lý dữ liệu, lưu kết quả và kiểm toán ba cách chia ngẫu nhiên, theo thời gian toàn cục và \tvt{LOO}{Leave-One-Out -- cách để lại tương tác mới nhất của mỗi người dùng để đánh giá}. Các baseline gồm Random, MostPopular, \tvt{ALS}{Alternating Least Squares}, \tvt{ItemKNN}{Item-based k-Nearest Neighbors -- mô hình dựa trên độ tương đồng giữa các phim} và \tvt{SASRec + CE}{Self-Attentive Sequential Recommendation kết hợp cross-entropy}; chất lượng đo bằng \tvt{NDCG@10}{Normalized Discounted Cumulative Gain ở 10 kết quả đầu tiên}, với một seed 42 và local[4]. Phép đo tương đối gán 98,9158\% cho chia ngẫu nhiên và 0\% cho LOO, trong khi phép đo toàn cục gán 99,9988\% cho LOO; tỷ lệ mẫu 25,5 / 1,65 / 15,4 vượt ngưỡng 1,2. Với cùng ALS, NDCG@10 đi từ 0,2581 xuống 0,1332 rồi 0,0469. Friedman và Nemenyi cho CD = 0,0663: Random khác ba nhóm còn lại, ba nhóm còn lại không khác có ý nghĩa. Đóng góp là giao thức kiểm toán chiến lược chia tập, bộ chỉ số rò rỉ và thiên lệch kèm danh sách kiểm ngắn trước khi đọc điểm, cùng hướng mở rộng sang nhiều bộ dữ liệu và nhiều seed.
+
+\end{spacing}
+
+\clearpage

@@ -2181,38 +2181,37 @@ else:
     ),
     code_cell(
         """# =============================================================================
-# BƯỚC 7 — CALIBRATION CHO MODEL G (temperature + ECE)
+# BƯỚC 7 — CALIBRATION CHO MODEL G (classifier ECE; branch T cố định từ checkpoint)
 # =============================================================================
 if EVAL_MODEL_TYPE == "g":
     from src.calibrate_g import collect, expected_calibration_error, fit_temperature
 
     model.eval()
-    gate_logits, cls_logits, val_labels = collect(model, loaders["val"], device)
+    gate_t = float(model.gate_branch_temperature.detach().cpu().item())
+    model.set_temperatures(gate_t, 1.0)
+    _, cls_logits, val_labels = collect(model, loaders["val"], device)
     labels_np = val_labels.numpy()
-    pre_gate = torch.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
     pre_cls = torch.softmax(cls_logits, dim=1).cpu().numpy()
 
-    t_gate = fit_temperature(gate_logits.mean(dim=1), val_labels)
-    model.set_temperatures(t_gate, 1.0)
-    _, cls_logits_gated, _ = collect(model, loaders["val"], device)
-    t_cls = fit_temperature(cls_logits_gated, val_labels)
-    model.set_temperatures(t_gate, t_cls)
+    t_cls = fit_temperature(cls_logits, val_labels)
+    model.set_temperatures(gate_t, t_cls)
 
-    gate_logits, cls_logits, val_labels = collect(model, loaders["val"], device)
-    post_gate = torch.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+    _, cls_logits, val_labels = collect(model, loaders["val"], device)
     post_cls = torch.softmax(cls_logits, dim=1).cpu().numpy()
 
     calib = {
-        "gate_branch_temperature": t_gate,
+        "gate_branch_temperature": gate_t,
+        "gate_branch_temperature_source": "checkpoint",
         "classifier_temperature": t_cls,
-        "ece_before": expected_calibration_error(pre_gate, labels_np),
-        "ece_after": expected_calibration_error(post_gate, labels_np),
         "ece_classifier_before": expected_calibration_error(pre_cls, labels_np),
         "ece_classifier_after": expected_calibration_error(post_cls, labels_np),
         "fit_split": "val",
         "bounds": [0.1, 10.0],
         "ece_bins": 15,
         "js_mode": G_JS_MODE,
+        "js_mode_source": "from_config" if cfg_path.is_file() else "fallback",
+        "run_dir": str(RUN_DIR),
+        "checkpoint": str(RUN_DIR / "best.pt"),
     }
     (RUN_DIR / "calibration.json").write_text(
         json.dumps(calib, indent=2), encoding="utf-8")

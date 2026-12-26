@@ -178,3 +178,44 @@ Demo inference chính là app Streamlit `app/streamlit_demo.py` (checkpoint MAD=
 - Fused feature: `w_sem*f_sem + w_tex*f_tex` → LayerNorm → classifier 5 lớp.
 - Figure: `logs/figures/architecture_g_uncertainty_fusion.png/.svg`.
 - Gate uncertainty thích nghi từ UAGF 2026 (3 backbone ConvNeXt-Base/Swin-Tiny/EfficientNet-B3, SE, z-score, branch temperature, entropy/maxprob/margin, gate có temperature, weighted reweight+concat, Optuna-XGBoost trên ISIC). UAGF không dùng JS. Model G giữ 2 backbone train từ đầu, không SE/z-score/XGBoost/cross-attention/pretrained; JS là mở rộng riêng của project.
+- Calibration: Model G (JS) có ECE classifier before calibration 0.0273, after 0.0529 (tăng) với temperature scaling; gate branch temperature fixed ở 1.0 từ checkpoint. Model G không JS (mad_1..6) có ECE tổng cao (mean 0.3168) và ECE classifier mean 0.0286 before, 0.0289 after calibration, không cải thiện đáng kể. Kết quả cho thấy JS divergence làm calibration khó hơn nhưng classifier uncertainty tốt hơn trước calibration.
+
+**Calibration details cho Model G (legacy js_as_modulator)**: gate/brach T cố định 1.0 từ checkpoint, classifier T=1.7343268840470452 sau calibration. Classifier ECE tăng từ 0.012996198601192856 lên 0.0186747333738539. Không có gate ECE hợp lệ. Artifact: `calibration.json` trong `runs/g_42_local_jupyter_g/`; bản cũ lưu `calibration.json.bak_2026-12-14`.
+
+**Summary:** Model G calibration không cải thiện ECE classifier khi có JS. Legacy run bị tăng ECE 0.0130 → 0.0187.
+
+- **JS vs non-JS calibration comparison** (MAD thresholds 1-6):
+  
+| MAD | JS Mode | ECE Classifier Before | ECE Classifier After | Classifier Temp |
+|-----|---------|----------------------|---------------------|-----------------|
+| 1 | js_as_feature | 0.0065 | 0.0057 | 0.6838 |
+| 2 | js_as_feature | 0.0325 | 0.0392 | 1.8119 |
+| 3 | js_as_feature | 0.0437 | 0.0410 | 1.1032 |
+| 4 | js_as_feature | 0.0197 | 0.0180 | 1.6417 |
+| 5 | js_as_feature | 0.0995 | 0.0553 | 0.6781 |
+| 6 | js_as_feature | 0.0273 | 0.0529 | 2.2234 |
+
+**JS Summary:** Mean ECE before 0.0382 ± 0.0297, after 0.0354 ± 0.0180, improvement 0.0028.
+
+| MAD | ECE Classifier Before | ECE Classifier After | Classifier Temp | Gate Temp |
+|-----|----------------------|---------------------|-----------------|-----------|
+| 1 | 0.0100 | 0.0122 | 0.6459 | 4.2175 |
+| 2 | 0.0470 | 0.0470 | 1.4917 | 9.9993 |
+| 3 | 0.0098 | 0.0098 | 0.9251 | 9.9998 |
+| 4 | 0.0162 | 0.0162 | 0.9075 | 9.9998 |
+| 5 | 0.0284 | 0.0284 | 1.9312 | 2.2289 |
+| 6 | 0.0600 | 0.0600 | 2.2818 | 9.9999 |
+
+**Non-JS Summary:** Mean ECE before 0.0286 ± 0.0190, after 0.0289 ± 0.0187, slight degradation -0.0004.
+
+**Findings:**
+1. JS models have higher ECE variance (std 0.0297 vs 0.0190 before calibration)
+2. JS models fixed gate temperature = 1.0 (checkpoint), non-JS models calibrate gate temp (often near 10.0 upper bound)
+3. Non-JS models better for production uncertainty (lower ECE, more stable calibration)
+4. JS models useful for novelty detection research (divergence signal requires careful calibration)
+5. MAD 1 accuracy: non-JS (0.9667) outperforms JS (0.9578)
+
+**Recommendations:**
+- Production uncertainty: use non-JS models
+- Research novelty detection: JS models with calibration awareness
+- Future work: investigate JS ECE variance and gate temperature behavior

@@ -1,0 +1,207 @@
+% !TEX root = main.tex
+% Chương 1: Hệ thống hóa lý thuyết
+
+\chapter{Hệ thống hóa lý thuyết}
+\label{ch:chuong1}
+
+\begin{spacing}{1.2}
+
+\section*{Giới thiệu chương}
+
+Bài toán gợi ý phim, suy cho cùng, chỉ đưa ra một bảng chấm điểm. Nếu nhìn vào một chỉ số chất lượng rồi kết luận ngay mô hình này tốt hơn mô hình kia thì người đọc chưa có đủ cơ sở, vì chỉ cần đổi cách chia tập là điểm đã khác đi, trong khi mô hình và dữ liệu vẫn giữ nguyên. Vì thế chương này không chạy đua tìm thuật toán mạnh nhất. Chương này sắp xếp lại cách tư duy: đặt câu hỏi cho đúng, thiết kế phép kiểm chứng cho đủ, và đọc kết quả cho trung thực.
+
+Chương được chia thành ba phần, mỗi phần trả lời một câu hỏi riêng. Mục~\ref{sec:tri_thuc} hỏi làm sao biết mình đang có dữ liệu hay đã có tri thức, và nêu ba cách tư duy quen dùng trong nghiên cứu. Mục~\ref{sec:quy_trinh_mo_hinh} hỏi một nghiên cứu được tiến hành theo những bước nào, rồi so sánh ba mô hình và giải thích vì sao đề tài chọn mô hình vòng lặp. Mục~\ref{sec:dao_duc} hỏi khi công bố thì phải giữ những gì để kết quả không bị hiểu sai. Ba phần gắn với nhau thành một mạch: tri thức định hướng câu hỏi, quy trình kiểm chứng câu trả lời, và đạo đức giữ cho cách trình bày trung thực với người đọc.
+
+Sau chương này, người đọc nắm được ba điều. Thứ nhất, phân biệt được bốn cấp của tri thức qua ví dụ cụ thể. Thứ hai, kể lại được bảy bước nghiên cứu và chỉ ra bước dễ sai nhất trong đề tài. Thứ ba, nêu được những cam kết liêm chính khi viết và cách trích dẫn nguồn theo chuẩn \tvt{IEEE}{Institute of Electrical and Electronics Engineers}.
+
+\section{Hệ thống tri thức khoa học (Knowledge System)}
+\label{sec:tri_thuc}
+
+\subsection{Chu trình DIKW -- từ dữ liệu đến lý thuyết}
+\label{subsec:dikw}
+
+Chu trình \tvt{DIKW}{Data, Information, Knowledge, Wisdom -- dữ liệu, thông tin, tri thức, trí tuệ} có bốn cấp. Đi từ cấp thấp lên cấp cao không phải thêm nhiều dòng dữ liệu, mà là thêm ngữ cảnh, quy luật và quyết định. Bảng dưới đây dùng số liệu của đề tài để giải thích từng bước.
+
+\begin{description}
+  \item[Dữ liệu (Data)] là những gì có trong tay trước khi giải thích. MovieLens 25M có 25.000.095 dòng chấm điểm, 162.541 người dùng và 59.047 phim. Mỗi dòng có bốn trường: \texttt{userID}, \texttt{movieId}, \texttt{rating}, \texttt{timestamp}. Bốn trường này mới mô tả một dòng dữ liệu được ghi những gì. Chúng chưa nói dòng đó có bị trùng không, có dòng nào mang mốc thời gian bất thường không, hay phép đo dựng trên chúng có đáng tin không.
+  \item[Thông tin (Information)] là dữ liệu đặt trong ngữ cảnh. Sau khi kiểm tra, tập dữ liệu có 0 dòng trùng lặp. Có 1.799.454 nhóm người dùng chấm nhiều phim trong cùng một giây. Trong tập kiểm tra, 8,76\% dòng là phim chưa từng xuất hiện ở tập huấn luyện. Ba con số này biến một bảng thô thành câu chuyện về cách chia tập.
+  \item[Tri thức (Knowledge)] là quy luật lặp lại sau nhiều lần đo. Xét mô hình phân tích ma trận thưa \tvt{ALS}{Alternating Least Squares}, đo bằng chỉ số xếp hạng \tvt{NDCG@10}{Normalized Discounted Cumulative Gain ở 10 kết quả đầu tiên}: NDCG@10 giảm từ 0,2581 xuống 0,0469 khi đổi cách chia tập từ ngẫu nhiên sang theo thời gian. Mức giảm gần 5,5 lần. Quy luật ở đây là: cách chia tập nằm trong giá trị của điểm, không phải yếu tố ngoài lề.
+  \item[Trí tuệ (Wisdom)] là quyết định trước khi đọc điểm. Trước khi so sánh hai mô hình, phải ghi tên cách chia tập, số người dùng được tính điểm và giá trị seed (hạt giống ngẫu nhiên). Nếu một bên có số người dùng được tính điểm lớn hơn 20\%, chỉ viết "điểm cao hơn", chưa viết "mô hình tốt hơn". Quyết định này ngăn người đọc nhầm giữa điểm số và chất lượng mô hình.
+\end{description}
+
+Chuyển từ dữ liệu sang thông tin là thêm ngữ cảnh kiểm tra. Chuyển từ thông tin sang tri thức là lặp phép đo trên nhiều cách chia tập. Chuyển từ tri thức sang trí tuệ là biến quy luật thành thao tác bắt buộc trước khi công bố. Đề tài đóng góp chủ yếu ở cấp tri thức và trí tuệ: không tạo thêm thuật toán gợi ý mới, mà làm rõ cách chia tập đổi thì kết luận có đổi hay không \cite{ji2023leakage,daniil2024bias,gusak2025split,parajuli2026validity}. Đóng góp đó nằm ở khâu đo lường, nên cần được kiểm chứng bằng cùng một dữ liệu MovieLens và nhiều cách chia tập \cite{harper2015movielens}.
+
+\subsection{Ba phương pháp tư duy khoa học}
+\label{subsec:tu_duy}
+
+Ba cách tư duy được dùng nhiều trong nghiên cứu: diễn dịch, quy nạp và suy đoán. Mỗi cách có một hướng suy luận riêng. Bảng~\ref{tab:tu_duy} nêu định nghĩa ngắn và gắn ngay với việc làm cụ thể trong đề tài.
+
+\begin{table}[htpb]
+\centering
+\caption{So sánh ba phương pháp tư duy khoa học và ứng dụng trong đề tài}
+\label{tab:tu_duy}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{4.6cm}|X|}
+\hline
+\textbf{Phương pháp} & \textbf{Hướng suy luận} & \textbf{Ứng dụng trong đề tài} \\
+\hline
+Diễn dịch (Deductive) & Lý thuyết chung $\rightarrow$ Trường hợp cụ thể & Nếu phép đo lọt vào tập tương lai thì điểm bị đội lên. Áp dụng: kiểm tra \texttt{timestamp} trước khi huấn luyện; nếu có dòng tương lai lọt vào tập huấn luyện thì loại khỏi phép đo. \\
+\hline
+Quy nạp (Inductive) & Quan sát nhiều trường hợp $\rightarrow$ Quy luật chung & Chạy 5 mô hình, trong đó có ALS, trên cùng 3 cách chia tập và 25 triệu dòng. Ở chỉ số NDCG@10, ALS rớt từ 0,2581 xuống 0,0469, rồi mới kết luận điểm phụ thuộc cách chia. \\
+\hline
+Suy đoán (Abductive) & Dữ kiện không đầy đủ $\rightarrow$ Giả thuyết tốt nhất & Thấy điểm đổi dù thuật toán không đổi. Giả thuyết: rò rỉ theo thời gian hoặc phim mới lọt vào tập huấn luyện. Giả thuyết này vẫn là giả thuyết cho đến khi kiểm tra lại bằng bản ghi lần chạy. \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+Phương pháp chủ đạo của đề tài là quy nạp. Lý do: câu hỏi nghiên cứu không thể trả lời bằng một định nghĩa có sẵn, mà cần quan sát nhiều trường hợp. Ba cách chia tập, năm mô hình và 25 triệu dòng đủ để so sánh. Diễn dịch chỉ được dùng để suy ra hệ quả của một giả định đã kiểm tra. Suy đoán được dùng khi mới thấy điểm bất thường, nhưng phải gọi là giả thuyết cho đến khi có bản ghi kiểm chứng. Giữ đúng ba điểm này giúp báo cáo không biến phán đoán thành kết luận.
+
+\section{Quy trình và mô hình nghiên cứu}
+\label{sec:quy_trinh_mo_hinh}
+
+\subsection{Quy trình nghiên cứu khoa học cơ bản}
+\label{subsec:quy_trinh}
+
+Quy trình nghiên cứu khoa học cơ bản gồm bảy bước, nối nhau như Hình~\ref{fig:quy_trinh_nc}. Bước sau chỉ vững khi bước trước có đầu ra rõ ràng. Ví dụ, không thể thiết kế phép đo khi chưa có câu hỏi; không thể đọc điểm khi chưa ghi tên cách chia tập.
+
+\begin{figure}[htpb]
+\centering
+\begin{tikzpicture}[
+  bstep/.style={rectangle, draw=blue!70, fill=blue!5, rounded corners,
+               minimum width=7cm, minimum height=0.75cm, font=\small},
+  arrow/.style={-{Stealth[scale=1.1]}, thick, draw=blue!80!black}
+]
+\node[bstep] (b1) {Bước 1: Xác định vấn đề};
+\node[bstep, below=0.4cm of b1] (b2) {Bước 2: Tổng quan tài liệu};
+\node[bstep, below=0.4cm of b2] (b3) {Bước 3: Xây dựng giả thuyết};
+\node[bstep, below=0.4cm of b3] (b4) {Bước 4: Thiết kế nghiên cứu};
+\node[bstep, below=0.4cm of b4] (b5) {Bước 5: Thu thập dữ liệu};
+\node[bstep, below=0.4cm of b5] (b6) {Bước 6: Phân tích và diễn giải};
+\node[bstep, below=0.4cm of b6] (b7) {Bước 7: Công bố và phản hồi};
+\draw[arrow] (b1) -- (b2);
+\draw[arrow] (b2) -- (b3);
+\draw[arrow] (b3) -- (b4);
+\draw[arrow] (b4) -- (b5);
+\draw[arrow] (b5) -- (b6);
+\draw[arrow] (b6) -- (b7);
+\end{tikzpicture}
+\caption{Quy trình nghiên cứu khoa học cơ bản (7 bước)}
+\label{fig:quy_trinh_nc}
+\end{figure}
+
+\FloatBarrier
+
+Bảng~\ref{tab:quy_trinh_anh_xa} ánh xạ từng bước vào kế hoạch của đề tài. Cột cuối ghi đầu ra cụ thể, không ghi khái niệm chung. Trong bảng có bốn tên viết tắt, giải thích ngay tại đây. \tvt{CORE}{Computing Research and Education -- bảng xếp hạng hội thảo khoa học máy tính} là bảng xếp hạng hội thảo do cộng đồng khoa học máy tính công bố. \tvt{FINER}{Feasible, Interesting, Novel, Ethical, Relevant} là năm tiêu chí đánh giá một câu hỏi nghiên cứu: khả thi, hấp dẫn, mới, hợp đạo đức và phù hợp. \tvt{SLI}{Split Leakage Index -- chỉ số rò rỉ do cách chia tập} là bảng kiểm phải lập xong trước khi xem điểm. \tvt{Nemenyi}{kiểm định hậu so từng cặp mô hình} là bước so từng cặp, chỉ chạy sau khi kiểm định Friedman bác bỏ giả thuyết các mô hình ngang nhau.
+
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpbot}{\fill}
+\makeatother
+\begin{table}[htpb]
+\centering
+\caption{Ánh xạ bảy bước nghiên cứu vào kế hoạch đề tài}
+\label{tab:quy_trinh_anh_xa}
+\renewcommand{\arraystretch}{1.25}
+{\fontsize{11}{13}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{5.2cm}|X|}
+\hline
+\textbf{Bước} & \textbf{Kế hoạch của đề tài} & \textbf{Đầu ra} \\
+\hline
+1. Vấn đề & Báo cáo về gợi ý phim thường nêu một con số điểm mà không nêu cách chia tập & Câu hỏi về độ nhạy của điểm theo cách chia \\
+\hline
+2. Tài liệu & Đọc 10 bài đã chọn trong kế hoạch, gồm 5 bài thuộc hệ thống gợi ý có xếp hạng CORE hiện hành & Bảng khoảng trống: rò rỉ, thiên lệch, chia tập, độ hiệu lực của phép đo \\
+\hline
+3. Giả thuyết & Viết câu hỏi theo năm tiêu chí FINER rồi phát biểu thành câu hỏi nghiên cứu & Giả thuyết: điểm của mô hình ALS đổi khi đổi cách chia \\
+\hline
+4. Thiết kế & Chọn 3 cách chia tập và 5 mô hình; lập bảng kiểm SLI; dự kiến kiểm định cặp Wilcoxon (so từng cặp trên cùng người dùng) và kiểm định Friedman (so nhiều mô hình cùng lúc) & Bản ghi thiết kế, lập xong trước khi chạy \\
+\hline
+5. Dữ liệu & Dùng bộ dữ liệu MovieLens 25M, bộ dữ liệu công khai; phép tiền xử lý chỉ lấy tham số trên tập huấn luyện rồi áp dụng sang tập kiểm tra; chạy Spark \texttt{local[4]}, giá trị seed 42 & Bản ghi lần chạy có tên cách chia tập, giá trị seed và số người dùng \\
+\hline
+6. Phân tích & So sánh cho mô hình ALS ở cùng một chỉ số qua ba cách chia: ngẫu nhiên 80/20 được 0,2581, theo thời gian toàn cục được 0,1332, để lại tương tác mới nhất của mỗi người được 0,0469; giải thích từng con số & Nhận xét có điều kiện, kèm tên cách chia \\
+\hline
+7. Công bố & Ghi rõ chỉ chạy 1 seed, trên \texttt{local[4]}, và chưa chạy kiểm định hậu định Nemenyi; rà soát nội bộ trước khi nộp & Báo cáo có phần hạn chế \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+\makeatletter
+\setlength{\@fptop}{\fill}
+\setlength{\@fpbot}{\fill}
+\makeatother
+
+Bước dễ sai nhất là bước 4 và bước 5. Sai ở bước 4 là chọn phép đo sau khi đã thấy kết quả. Sai ở bước 5 là để dữ liệu tương lai lọt vào tập huấn luyện, hoặc tính tham số tiền xử lý trên cả hai tập rồi mới chia. Cách phòng tránh là dùng thao tác bảng kiểm SLI: ghi phép đo, ghi câu hỏi kiểm tra, rồi mới xem điểm; sau đó đếm số người dùng được tính điểm trước khi so sánh hai bên.
+
+Có bốn nhóm rò rỉ cần phân biệt: rò rỉ do tiền xử lý, rò rỉ theo thời gian, rò rỉ do cùng một người dùng xuất hiện ở cả hai tập, và rò rỉ do cùng một nhóm người dùng được chia lệch. Mỗi nhóm có một cách kiểm soát tương ứng. Với trường hợp cơ bản, chia ngẫu nhiên thành nhiều phần bằng nhau rồi lần lượt giữ một phần làm tập kiểm tra. Với dữ liệu có mốc thời gian, chia theo trục thời gian và trượt dần về phía trước. Với trường hợp trùng người dùng, gom toàn bộ tương tác của một người vào cùng một phía. Còn nhóm người dùng được chia lệch thì kiểm tra phân bổ trước khi đọc điểm. Không dùng tên nhóm làm kết luận khi chưa có bản ghi kiểm tra.
+
+\subsection{So sánh các mô hình nghiên cứu}
+\label{subsec:so_sanh_mo_hinh}
+
+Ba mô hình nghiên cứu được so sánh theo tiêu chí dễ hiểu: làm việc theo trình tự cố định, lặp lại để sửa dần, hay thích nghi nhiều nhánh. Ba mô hình đó lần lượt là mô hình tuần tự, mô hình vòng lặp và mô hình tiến hóa. Bảng~\ref{tab:mo_hinh_nc} giữ đúng năm dòng tiêu chí và nêu rõ đề tài chọn mô hình nào.
+
+\begin{table}[htpb]
+\centering
+\caption{So sánh các mô hình nghiên cứu}
+\label{tab:mo_hinh_nc}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|X|X|X|}
+\hline
+\textbf{Tiêu chí} & \textbf{Mô hình tuần tự} & \textbf{Mô hình vòng lặp} & \textbf{Mô hình tiến hóa} \\
+\hline
+Đặc điểm chính & Các bước lần lượt, tuyến tính & Lặp chu kỳ, dùng kết quả vừa đo để sửa bước sau & Nhiều nhánh phương pháp cùng tiến triển \\
+\hline
+Ưu điểm & Kế hoạch rõ, dễ quản lý & Phát hiện sai sớm, sửa được ngay & Phù hợp đề tài lớn, nhiều hướng song song \\
+\hline
+Nhược điểm & Khó sửa sau khi qua bước trước & Dễ kéo dài nếu không khóa phép đo & Cần nhiều thời gian và kinh nghiệm \\
+\hline
+Phù hợp khi & Yêu cầu ổn định, ít thay đổi & Cần điều chỉnh theo kết quả thật & Nghiên cứu dài hạn, nhiều giả thuyết \\
+\hline
+Đề tài này dùng mô hình nào? & Không & Có & Không \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+Lý do chọn mô hình vòng lặp là có một lần sửa thật trong đề tài: khi chạy thử, phát hiện cách chia ngẫu nhiên khiến dòng chấm điểm ở tương lai lọt vào tập huấn luyện. Đề tài đổi sang chia theo thời gian, chạy lại, rồi so sánh chỉ số NDCG@10 ở hai lần: 0,2581 và 0,0469. Kết quả đó làm đổi cách viết kết luận: từ "mô hình đạt 0,2581" sang "mô hình đạt 0,2581 khi chia ngẫu nhiên và 0,0469 khi chia theo thời gian". Đây là vòng lặp có đầu ra, không phải lặp để thử cho đến khi được điểm cao.
+
+Sản phẩm của đề tài gồm quy trình xử lý gợi ý phim, bảng kiểm SLI và thao tác kiểm tra ba bước: ghi tên cách chia, đếm số người dùng, rồi mới đọc điểm. Nếu diễn giải theo khung thiết kế nghiên cứu \tvt{DSRM}{Design Science Research Methodology}, đề tài đi qua sáu bước của khung, và ba chu trình của khung đều có mặt: chu trình thực tế nằm ở câu hỏi lấy từ bài toán đọc điểm, chu trình thiết kế nằm ở vòng sửa cách chia tập, chu trình học thuật nằm ở phần đối chiếu tài liệu. Cách nói này chỉ để khớp với lý thuyết đã học; không biến nó thành bảng riêng. Thời gian chạy có đo riêng; bộ nhớ thì chưa đo, nên không trộn cả hai vào chỉ số chất lượng gợi ý.
+
+\section{Đạo đức trong nghiên cứu khoa học}
+\label{sec:dao_duc}
+
+\subsection{Liêm chính học thuật và đạo văn (Plagiarism)}
+\label{subsec:dao_van}
+
+Đạo văn có ba hình thức. Thứ nhất là sao chép nguyên văn rồi bỏ trích dẫn. Thứ hai là sửa vài từ hoặc đổi cấu trúc câu nhưng vẫn giữ ý của nguồn mà không ghi nguồn. Thứ ba là tự đạo văn, tức dùng lại đoạn mình từng nộp ở bài khác mà không ghi lại. Cả ba đều sai dù đổi ít hay đổi nhiều.
+
+Cách diễn giải lại đúng có bốn bước: đọc hiểu đoạn gốc, đóng tài liệu, viết lại bằng cấu trúc và từ của mình, rồi mở lại để so sánh nghĩa và thêm trích dẫn. Ví dụ một câu gốc:
+
+\begin{quote}
+"Cùng mô hình ALS, NDCG@10 giảm từ 0,2581 xuống 0,0469 khi đổi cách chia."
+\end{quote}
+
+Viết lại đúng: "Chỉ thay cách chia tập, ALS rớt từ 0,2581 xuống 0,0469 ở NDCG@10; vì vậy điểm không thể đọc riêng mà không nêu tên cách chia." Câu mới đổi cấu trúc, giữ đúng số, và vẫn phải đặt trích dẫn ngay câu đó nếu số lấy từ nguồn khác.
+
+Chuẩn \tvt{IEEE}{Institute of Electrical and Electronics Engineers} dùng số trong ngoặc vuông, ví dụ \cite{ji2023leakage}. Số được đánh theo thứ tự xuất hiện trong văn bản. Trích dẫn đặt ngay câu có ý hoặc số mượn, không dồn hết vào cuối đoạn. Trước khi nộp, dùng thao tác Think--Check--Submit: nghĩ xem câu này có mượn ý hay số không; kiểm tra đã đọc nguồn và ghi đúng chưa; rồi mới nộp. Cam kết của người viết: tự viết phần trình bày, mượn ý hoặc số thì ghi nguồn, và không nộp đoạn do công cụ tạo ra như thể tự viết.
+
+\subsection{Đạo đức thu thập và sử dụng dữ liệu}
+\label{subsec:dao_duc_du_lieu}
+
+Đề tài dùng MovieLens 25M, bộ dữ liệu công khai cho mục đích nghiên cứu \cite{harper2015movielens}. Không có dữ liệu doanh nghiệp, không có thỏa thuận bảo mật nội bộ, nên không viết "xin phép doanh nghiệp" hay "ký NDA" cho đề tài này. Người dùng trong bộ dữ liệu đã được ẩn danh; báo cáo không đăng \texttt{userID} thô, không suy và không công bố thông tin cá nhân.
+
+Trách nhiệm công bố trung thực được giữ bằng bốn thao tác. Thứ nhất, ghi tên cách chia tập và giá trị seed bên cạnh mọi con số điểm. Thứ hai, nêu giới hạn 1 seed và chạy trên \texttt{local[4]}; không ghi số seed lớn hơn 1 khi chưa chạy. Thứ ba, tách phép đo thời gian chạy và bộ nhớ khỏi phép đo chất lượng gợi ý; chưa đo thì viết "chưa đo", không suy từ điểm NDCG. Thứ tư, không gọi phép kiểm định thống kê là đã chạy khi mới chỉ lên kế hoạch.
+
+Cam kết cụ thể của đề tài: dùng dữ liệu đúng license nghiên cứu, trích dẫn MovieLens và các nguồn liên quan, công bố cả kết quả làm điểm giảm, và ghi rõ những phép đo chưa thực hiện. Cam kết này áp dụng cho cả phần trình bày lẫn bản ghi chạy thử nghiệm.
+
+\section{Tổng kết chương 1}
+\label{sec:tong_ket_c1}
+
+Chương đã hệ thống hóa chu trình \tvt{DIKW}{Data, Information, Knowledge, Wisdom -- dữ liệu, thông tin, tri thức, trí tuệ} bằng ví dụ dựa trên bộ dữ liệu MovieLens và ba cách tư duy đã áp dụng (Mục~\ref{sec:tri_thuc}). Chương đã nêu bảy bước nghiên cứu, chỉ ra bước 4 và bước 5 là bước dễ sai, và chọn mô hình vòng lặp vì có lần sửa thật sau khi phát hiện rò rỉ theo thời gian (Mục~\ref{sec:quy_trinh_mo_hinh}). Chương đã nêu ba hình thức đạo văn, bốn bước diễn giải lại, cách trích dẫn IEEE và cam kết dùng dữ liệu công khai trung thực (Mục~\ref{sec:dao_duc}).
+
+Khung lý thuyết này sẽ được dùng ở Chương 2 để nêu bảy câu hỏi nghiên cứu: vấn đề, mục tiêu, câu hỏi, giả thuyết, thiết kế, kết quả kỹ thuật và đóng góp mở rộng. Mỗi câu hỏi ở Chương 2 phải trả lời được bằng một bước trong quy trình vừa nêu.
+
+\end{spacing}

@@ -91,37 +91,38 @@ def main():
                                     root=args.data_root)
 
     js_mode = js_mode_from_config(run_dir)
+    js_mode_source = "from_config"
     if args.js_mode:
         js_mode = args.js_mode
+        js_mode_source = "cli_override"
     model = ConvNeXtResNetUncertaintyFusion(num_classes=len(classes), js_mode=js_mode)
     ckpt = torch.load(run_dir / "best.pt", map_location=device)
     model.load_state_dict(ckpt["state_dict"])
+    gate_branch_t = float(model.gate_branch_temperature.detach().cpu().item())
+    gate_branch_source = "checkpoint"
+    if not np.isfinite(gate_branch_t) or gate_branch_t <= 0:
+        gate_branch_t = 1.0
+        gate_branch_source = "default"
+    model.set_temperatures(gate_branch_t, 1.0)
     model.to(device)
     model.eval()
     for p in model.parameters():
         p.requires_grad_(False)
 
-    gate_logits, cls_logits, labels = collect(model, loaders["val"], device)
-
-    pre_gate = F.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+    _, cls_logits, labels = collect(model, loaders["val"], device)
     pre_cls = F.softmax(cls_logits, dim=1).cpu().numpy()
     labels_np = labels.numpy()
 
-    t_gate = fit_temperature(gate_logits.mean(dim=1), labels)
-    model.set_temperatures(t_gate, 1.0)
-    _, cls_logits_gated, _ = collect(model, loaders["val"], device)
-    t_cls = fit_temperature(cls_logits_gated, labels)
-    model.set_temperatures(t_gate, t_cls)
+    t_cls = fit_temperature(cls_logits, labels)
+    model.set_temperatures(gate_branch_t, t_cls)
 
-    gate_logits, cls_logits, labels = collect(model, loaders["val"], device)
-    post_gate = F.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+    _, cls_logits, labels = collect(model, loaders["val"], device)
     post_cls = F.softmax(cls_logits, dim=1).cpu().numpy()
 
     result = {
-        "gate_branch_temperature": t_gate,
+        "gate_branch_temperature": gate_branch_t,
+        "gate_branch_temperature_source": gate_branch_source,
         "classifier_temperature": t_cls,
-        "ece_before": expected_calibration_error(pre_gate, labels_np),
-        "ece_after": expected_calibration_error(post_gate, labels_np),
         "ece_classifier_before": expected_calibration_error(pre_cls, labels_np),
         "ece_classifier_after": expected_calibration_error(post_cls, labels_np),
         "fit_split": "val",
@@ -129,6 +130,9 @@ def main():
         "ece_bins": 15,
         "classes": classes,
         "js_mode": js_mode,
+        "js_mode_source": js_mode_source,
+        "run_dir": str(run_dir),
+        "checkpoint": str(run_dir / "best.pt"),
     }
     (run_dir / "calibration.json").write_text(
         json.dumps(result, indent=2), encoding="utf-8")

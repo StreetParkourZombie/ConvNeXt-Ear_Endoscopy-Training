@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecture Comparison — Baseline vs SGA-Fusion vs Uncertainty</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --soft:#5a6580; --rule:rgba(45,49,66,0.12); --accent:#bf4520; --accent-tint:rgba(191,69,32,0.08); --link:#2e5aa8;
+      --font-sans:'Geist',system-ui,sans-serif; --font-mono:'Geist Mono',ui-monospace,monospace; }
+    body { background:var(--paper); color:var(--ink); font-family:var(--font-sans); padding:32px; }
+    .frame { max-width:1400px; margin:0 auto; }
+    .eyebrow { font:500 11px var(--font-mono); letter-spacing:.18em; color:var(--muted); text-transform:uppercase; }
+    h1 { font-family:'Instrument Serif',serif; font-size:34px; font-weight:400; margin:8px 0 20px; }
+    .diagram-container { width:100%; overflow-x:auto; margin-bottom:40px; }
+    svg { width:100%; min-width:1280px; display:block; }
+    .comparison-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:32px; }
+    .metric-card { background:white; border:1px solid var(--rule); border-radius:8px; padding:20px; }
+    .metric-card h3 { font-size:14px; font-weight:600; color:var(--muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:.08em; }
+    .metric-value { font-size:32px; font-weight:600; color:var(--accent); font-family:var(--font-mono); }
+    .metric-label { font-size:12px; color:var(--soft); margin-top:4px; }
+    footer { border-top:1px solid var(--rule); margin-top:32px; padding-top:12px; font:400 10px var(--font-mono); color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">RESEARCH · ARCHITECTURE COMPARISON</p>
+    <h1>Three Approaches to Multi-Scale Fusion</h1>
+    
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="compare-title compare-desc">
+        <title id="compare-title">Architecture Comparison: Baseline vs SGA-Fusion vs Uncertainty Fusion</title>
+        <desc id="compare-desc">Side-by-side comparison of three ConvNeXt-based architectures showing evolution from baseline to spatial-guided attention to uncertainty-aware dual-branch fusion</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+        
+        <!-- Background -->
+        <rect width="1280" height="900" fill="#f5f5f5"/>
+        
+        <!-- Section dividers -->
+        <rect x="0" y="0" width="410" height="800" fill="white" stroke="#e0e0e0" stroke-width="1"/>
+        <rect x="430" y="0" width="410" height="800" fill="white" stroke="#e0e0e0" stroke-width="1"/>
+        <rect x="860" y="0" width="420" height="800" fill="white" stroke="#e0e0e0" stroke-width="1"/>
+        
+        <!-- MODEL A - BASELINE -->
+        <text x="205" y="30" fill="#2d3142" font-size="16" font-weight="600" font-family="Geist" text-anchor="middle">Model A — Baseline</text>
+        <text x="205" y="52" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">ConvNeXt-Tiny · GAP → Classifier</text>
+        
+        <rect x="40" y="100" width="330" height="52" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="205" y="122" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">Input 224×224×3</text>
+        <text x="205" y="138" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">RGB image</text>
+        
+        <path d="M 205,152 V 180" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        
+        <rect x="80" y="180" width="250" height="52" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="205" y="202" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">ConvNeXt Stages 1→4</text>
+        <text x="205" y="218" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">96/192/384/768 channels</text>
+        
+        <path d="M 205,232 V 260" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        
+        <rect x="100" y="260" width="210" height="52" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="205" y="282" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">Global Avg Pool</text>
+        <text x="205" y="298" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">768-D vector</text>
+        
+        <path d="M 205,312 V 340" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+        
+        <rect x="80" y="340" width="250" height="52" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.5"/>
+        <text x="205" y="362" fill="#bf4520" font-size="13" font-weight="600" text-anchor="middle">Classifier Head</text>
+        <text x="205" y="378" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">Linear 768 → 5 classes</text>
+        
+        <text x="205" y="430" fill="#2d3142" font-size="11" font-weight="600" text-anchor="middle">Test: 90.44% / 0.906 F1</text>
+        <text x="205" y="448" fill="#5a6580" font-size="10" text-anchor="middle">27.8M params · 7.79ms</text>
+        
+        <!-- MODEL D - SGA -->
+        <text x="635" y="30" fill="#2d3142" font-size="16" font-weight="600" font-family="Geist" text-anchor="middle">Model D — SGA-Fusion ★</text>
+        <text x="635" y="52" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">Spatial Cross-Attention · Gated Residual</text>
+        
+        <rect x="470" y="100" width="330" height="52" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="635" y="122" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">Input 224×224×3</text>
+        
+        <path d="M 635,152 V 180" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        
+        <rect x="510" y="180" width="250" height="52" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="635" y="202" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">Stages 1→2</text>
+        
+        <!-- Stage 3 branch -->
+        <path d="M 635,232 L 540,260" stroke="#2e5aa8" stroke-width="1.5" marker-end="url(#arrow-link)"/>
+        <rect x="445" y="260" width="150" height="64" rx="6" fill="white" stroke="#2e5aa8" stroke-width="1.5"/>
+        <rect x="453" y="268" width="48" height="12" rx="2" fill="transparent" stroke="#2e5aa8" stroke-width="0.8"/>
+        <text x="477" y="277" fill="#2e5aa8" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">SPATIAL</text>
+        <text x="520" y="295" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Stage 3 K/V</text>
+        <text x="520" y="312" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">14×14 · 384→128</text>
+        
+        <!-- Stage 4 branch -->
+        <path d="M 635,232 L 730,260" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <rect x="655" y="260" width="150" height="64" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <rect x="663" y="268" width="48" height="12" rx="2" fill="transparent" stroke="#4f5d75" stroke-width="0.8"/>
+        <text x="687" y="277" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">SEMANTIC</text>
+        <text x="730" y="295" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Stage 4 Query</text>
+        <text x="730" y="312" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">GAP 768→128</text>
+        
+        <!-- Attention fusion -->
+        <path d="M 520,324 L 600,370" stroke="#2e5aa8" stroke-width="1.5" marker-end="url(#arrow-link)"/>
+        <path d="M 730,324 L 670,370" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        
+        <rect x="545" y="370" width="180" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <rect x="553" y="378" width="48" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+        <text x="577" y="387" fill="#bf4520" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">FUSION</text>
+        <text x="635" y="405" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Cross-Attn + Gate</text>
+        <text x="635" y="422" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">Q·K^T/√d + σ(α)·Attn</text>
+        
+        <path d="M 635,434 V 462" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+        
+        <rect x="560" y="462" width="150" height="52" rx="6" fill="white" stroke="#bf4520" stroke-width="1"/>
+        <text x="635" y="484" fill="#bf4520" font-size="13" font-weight="600" text-anchor="middle">Classifier</text>
+        <text x="635" y="500" fill="#5a6580" font-size="10" font-family="Geist Mono" text-anchor="middle">128 → 5 classes</text>
+        
+        <text x="635" y="550" fill="#bf4520" font-size="11" font-weight="600" text-anchor="middle">Test: 94.22% / 0.943 F1 ★</text>
+        <text x="635" y="568" fill="#5a6580" font-size="10" text-anchor="middle">28.0M params · 10.33ms</text>
+        <text x="635" y="586" fill="#bf4520" font-size="10" font-weight="500" text-anchor="middle">+3.78% accuracy, Myringo +11.2% F1</text>
+        
+        <!-- MODEL G - UNCERTAINTY -->
+        <text x="1070" y="30" fill="#2d3142" font-size="16" font-weight="600" font-family="Geist" text-anchor="middle">Model G — Uncertainty</text>
+        <text x="1070" y="52" fill="#5a6580" font-size="11" font-family="Geist Mono" text-anchor="middle">Dual-Branch · JS Divergence · Gate</text>
+        
+        <rect x="900" y="100" width="340" height="52" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="1070" y="122" fill="#2d3142" font-size="13" font-weight="600" text-anchor="middle">Input 224×224×3</text>
+        
+        <!-- ConvNeXt branch -->
+        <path d="M 1070,152 L 960,180" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <rect x="880" y="180" width="140" height="64" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="950" y="207" fill="#2d3142" font-size="11" font-weight="600" text-anchor="middle">ConvNeXt-Tiny</text>
+        <text x="950" y="224" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">Semantic · 768</text>
+        
+        <!-- ResNet branch -->
+        <path d="M 1070,152 L 1180,180" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <rect x="1100" y="180" width="140" height="64" rx="6" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="1170" y="207" fill="#2d3142" font-size="11" font-weight="600" text-anchor="middle">ResNet-18</text>
+        <text x="1170" y="224" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">Texture · 512</text>
+        
+        <!-- Projectors -->
+        <path d="M 950,244 V 280" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <rect x="880" y="280" width="140" height="48" rx="4" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="950" y="300" fill="#2d3142" font-size="10" font-weight="600" text-anchor="middle">Project 256-D</text>
+        <text x="950" y="315" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle">GAP→LN→Linear</text>
+        
+        <path d="M 1170,244 V 280" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <rect x="1100" y="280" width="140" height="48" rx="4" fill="white" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="1170" y="300" fill="#2d3142" font-size="10" font-weight="600" text-anchor="middle">Project 256-D</text>
+        <text x="1170" y="315" fill="#5a6580" font-size="8" font-family="Geist Mono" text-anchor="middle">GAP→LN→Linear</text>
+        
+        <!-- Uncertainty + JS -->
+        <path d="M 950,328 L 1020,370" stroke="#2e5aa8" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+        <path d="M 1170,328 L 1100,370" stroke="#2e5aa8" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+        
+        <rect x="980" y="370" width="180" height="56" rx="6" fill="white" stroke="#2e5aa8" stroke-width="1.5"/>
+        <text x="1070" y="392" fill="#2e5aa8" font-size="11" font-weight="600" text-anchor="middle">Uncertainty + JS</text>
+        <text x="1070" y="408" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">H,max,margin + D(p||q)</text>
+        
+        <path d="M 1070,426 V 454" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+        
+        <rect x="980" y="454" width="180" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <rect x="988" y="462" width="40" height="12" rx="2" fill="transparent" stroke="#bf4520" stroke-width="0.8"/>
+        <text x="1008" y="471" fill="#bf4520" font-size="8" font-family="Geist Mono" text-anchor="middle" letter-spacing="0.08em">GATE</text>
+        <text x="1070" y="489" fill="#2d3142" font-size="11" font-weight="600" text-anchor="middle">MLP Gate + Classifier</text>
+        <text x="1070" y="505" fill="#5a6580" font-size="9" font-family="Geist Mono" text-anchor="middle">519→128→2 weights</text>
+        
+        <text x="1070" y="555" fill="#2d3142" font-size="11" font-weight="600" text-anchor="middle">Test: 90.05% / 0.895 F1</text>
+        <text x="1070" y="573" fill="#5a6580" font-size="10" text-anchor="middle">39.5M params · 25.0ms</text>
+        <text x="1070" y="591" fill="#5a6580" font-size="9" font-style="italic" text-anchor="middle">Epoch 9 checkpoint (early stop)</text>
+        
+        <!-- Legend -->
+        <line x1="40" y1="820" x2="1240" y2="820" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="40" y="850" fill="#2d3142" font-size="12" font-weight="600" letter-spacing="0.1em">LEGEND</text>
+        
+        <line x1="140" y1="850" x2="200" y2="850" stroke="#4f5d75" stroke-width="2"/>
+        <text x="210" y="855" fill="#2d3142" font-size="11">Backbone flow</text>
+        
+        <line x1="340" y1="850" x2="400" y2="850" stroke="#2e5aa8" stroke-width="2"/>
+        <text x="410" y="855" fill="#2d3142" font-size="11">Spatial / Auxiliary</text>
+        
+        <line x1="560" y1="850" x2="620" y2="850" stroke="#bf4520" stroke-width="2"/>
+        <text x="630" y="855" fill="#2d3142" font-size="11">Fusion / Classifier</text>
+        
+        <line x1="800" y1="850" x2="860" y2="850" stroke="#2e5aa8" stroke-width="2" stroke-dasharray="4,3"/>
+        <text x="870" y="855" fill="#2d3142" font-size="11">Uncertainty signal</text>
+      </svg>
+    </div>
+    
+    <div class="comparison-grid">
+      <div class="metric-card">
+        <h3>Model A — Baseline</h3>
+        <div class="metric-value">0.906</div>
+        <div class="metric-label">Test Macro-F1</div>
+        <p style="margin-top:16px; font-size:12px; color:#5a6580;">Simple GAP pooling loses spatial information for small lesions.</p>
+      </div>
+      
+      <div class="metric-card">
+        <h3>Model D — SGA-Fusion ★</h3>
+        <div class="metric-value" style="color:#bf4520;">0.943</div>
+        <div class="metric-label">Test Macro-F1 (+3.7%)</div>
+        <p style="margin-top:16px; font-size:12px; color:#5a6580;">Cross-attention preserves 14×14 spatial map, dramatically improves Myringosclerosis detection.</p>
+      </div>
+      
+      <div class="metric-card">
+        <h3>Model G — Uncertainty</h3>
+        <div class="metric-value">0.895</div>
+        <div class="metric-label">Test Macro-F1 (epoch 9)</div>
+        <p style="margin-top:16px; font-size:12px; color:#5a6580;">Dual-branch + uncertainty gate; training incomplete (server crash), potential for improvement.</p>
+      </div>
+    </div>
+    
+    <footer>
+      Generated for research questions · diagram-design architecture · Based on src/models/{baseline,attention_fusion,model_g}.py
+      <br>Dataset: Kaggle Otoscopic (412 images after cluster), split 2100/468/432 · 5 classes · From scratch training
+    </footer>
+  </div>
+</body>
+</html>
+
