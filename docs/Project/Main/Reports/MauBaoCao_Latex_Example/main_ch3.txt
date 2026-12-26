@@ -1,0 +1,1480 @@
+                BỘ GIÁO DỤC VÀ ĐÀO TẠO
+           TRƯỜNG ĐẠI HỌC NGOẠI NGỮ – TIN HỌC
+                THÀNH PHỐ HỒ CHÍ MINH
+
+
+
+
+             BÀI TIỂU LUẬN CUỐI KỲ
+
+
+MÔN: PHƯƠNG PHÁP NGHIÊN CỨU KHOA HỌC
+
+
+ ĐỀ TÀI: HƯỚNG DẪN TRÌNH BÀY BÁO CÁO TIỂU LUẬN
+
+
+
+
+     GVHD         : TS. TRẦN MINH THÁI
+     HỌC VIÊN     :
+     MSHV         :
+     LỚP          :
+
+
+
+
+                Thành phố Hồ Chí Minh, tháng 12 năm 2026
+                        i
+
+        PHẦN NHẬN XÉT CỦA GIẢNG VIÊN
+
+
+
+
+ĐIỂM:
+
+
+    Bằng chữ: ……………………
+
+
+
+
+                Thành phố Hồ Chí Minh, ngày … tháng … năm 20…
+
+                             Giảng viên chấm bài
+                            (Ký tên và ghi rõ họ tên)
+                                 ii
+
+                         LỜI CAM ĐOAN
+
+Nội dung của phần này.
+
+
+
+
+                         Thành phố Hồ Chí Minh, ngày … tháng … năm 20…
+                                        Học viên thực hiện
+                                      (Ký tên và ghi rõ họ tên)
+                             iii
+
+                         LỜI CẢM ƠN
+
+Nội dung của phần này.
+                                                iv
+
+                                         TÓM TẮT
+
+
+Hướng dẫn viết mục này: Tóm tắt khoảng 250–300 từ, trình bày thành một hoặc hai đoạn văn liền
+mạch (không gạch đầu dòng), khái quát toàn bộ đề cương theo bốn phần: (1) bối cảnh và vấn đề nghiên
+cứu (dựa trên Problem Statement ở mục 2.1.3); (2) mục tiêu và câu hỏi nghiên cứu chính (mục 3.1.2,
+mục 3.2.1); (3) phương pháp và phạm vi dự kiến (mục 3.3.1); (4) kết quả và đóng góp dự kiến (mục 3.5.1,
+mục 3.5.3). Không dùng trích dẫn tài liệu tham khảo trong phần này.
+
+
+   Nội dung của phần này.
+                                      v
+
+                    DANH MỤC TỪ VIẾT TẮT
+
+
+Từ viết tắt   Ý nghĩa
+ALS           Alternating Least Squares
+CORE          Computing Research and Education – bảng xếp hạng hội thảo khoa
+              học máy tính
+DIKW          Data, Information, Knowledge, Wisdom – dữ liệu, thông tin, tri
+              thức, trí tuệ
+DSRM          Design Science Research Methodology
+FINER         Feasible, Interesting, Novel, Ethical, Relevant
+GO            General Objective – mục tiêu tổng quát
+IEEE          Institute of Electrical and Electronics Engineers
+MRQ           Main Research Question – câu hỏi nghiên cứu chính
+NDCG          Normalized Discounted Cumulative Gain – độ lợi tích lũy chiết
+              khấu chuẩn hóa
+NDCG@10       Normalized Discounted Cumulative Gain ở 10 kết quả đầu tiên
+Nemenyi       kiểm định hậu định so từng cặp mô hình
+ROI           Return on Investment – tỷ suất hoàn vốn
+RQ            Research Question – câu hỏi nghiên cứu
+SJR           SCImago Journal Rank – xếp hạng tạp chí theo Scopus
+SLI           bảng kiểm các phép đo và câu hỏi kiểm tra trước khi đọc điểm
+SO            Specific Objective – mục tiêu cụ thể
+W5H2          What, Who, Where, When, Why, How, How Much – bảy câu hỏi
+              phân tích vấn đề
+                                     vi
+
+                     DANH MỤC CÁC BẢNG
+
+
+TT                               Nội dung                                Trang
+      So sánh ba phương pháp tư duy khoa học và ứng dụng trong đề
+1.1                                                                        2
+      tài
+1.2   Ánh xạ bảy bước nghiên cứu vào kế hoạch đề tài                      4
+1.3   So sánh các mô hình nghiên cứu                                      5
+2.1   Thông tin bối cảnh khảo sát                                         9
+2.2   Phân tích vấn đề theo khung W5H2                                    10
+      Đánh giá độ tin cậy và xếp hạng của 10 bài báo và tài liệu mô tả
+2.3                                                                       15
+      bộ dữ liệu
+2.4   Ma trận tổng hợp 10 bài báo và tài liệu mô tả bộ dữ liệu            17
+3.1   Mục tiêu nghiên cứu tổng quát và cụ thể                             21
+3.2   Câu hỏi nghiên cứu và phương pháp trả lời                           22
+3.3   Kiểm tra đề tài theo khung FINER                                    23
+3.4   Kế hoạch thực hiện theo giai đoạn                                   26
+3.5   Nhận diện rủi ro và phương án ứng phó                               27
+3.6   Kết quả kỹ thuật dự kiến                                            28
+KL1   Tự đánh giá tính khả thi của đề cương                               31
+                                    vii
+
+             DANH MỤC CÁC HÌNH VẼ, ĐỒ THỊ
+
+
+TT                               Nội dung                             Trang
+1.1   Quy trình nghiên cứu khoa học cơ bản (7 bước)                     3
+2.1   Thư viện Zotero với mười bài nghiên cứu và tài liệu MovieLens    12
+2.2   Lọc thư viện theo thẻ xếp hạng SJR Q1                            13
+      Chi tiết metadata của bài Exploring Data Splitting Strategies
+2.3                                                                    13
+      trong Zotero
+2.4   Trích dẫn IEEE xuất từ Zotero                                    13
+      Khung chờ cho ảnh minh chứng tra cứu xếp hạng và thẩm định
+2.5                                                                    16
+      nguồn
+3.1   Sơ đồ thiết kế nghiên cứu tổng thể                               24
+                                             viii
+
+
+
+
+                                       MỤC LỤC
+
+
+
+LỜI CAM ĐOAN . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       ii
+
+LỜI CẢM ƠN . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    iii
+
+TÓM TẮT . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   iv
+
+DANH MỤC TỪ VIẾT TẮT . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .             v
+
+DANH MỤC CÁC BẢNG . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .           vi
+
+DANH MỤC CÁC HÌNH VẼ, ĐỒ THỊ . . . . . . . . . . . . . . . . . . . . . . . .                vii
+
+MỤC LỤC . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . viii
+
+CHƯƠNG 1.         Hệ thống hóa lý thuyết . . . . . . . . . . . . . . . . . . . . . . . .     1
+1.1     Hệ thống tri thức khoa học (Knowledge System) . . . . . . . . . . . . . .            1
+1.1.1     Chu trình DIKW – từ dữ liệu đến lý thuyết . . . . . . . . . . . . . . . . . .      1
+1.1.2     Ba phương pháp tư duy khoa học . . . . . . . . . . . . . . . . . . . . . . .       2
+1.2     Quy trình và mô hình nghiên cứu . . . . . . . . . . . . . . . . . . . . . . .        3
+1.2.1     Quy trình nghiên cứu khoa học cơ bản . . . . . . . . . . . . . . . . . . . .       3
+1.2.2     So sánh các mô hình nghiên cứu . . . . . . . . . . . . . . . . . . . . . . . .     5
+1.3     Đạo đức trong nghiên cứu khoa học . . . . . . . . . . . . . . . . . . . . . .        6
+1.3.1     Liêm chính học thuật và đạo văn (Plagiarism) . . . . . . . . . . . . . . . .       6
+1.3.2     Đạo đức thu thập và sử dụng dữ liệu . . . . . . . . . . . . . . . . . . . . .      6
+1.4     Tổng kết chương 1 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    7
+
+CHƯƠNG 2.         Xác lập nền tảng và ứng dụng công cụ . . . . . . . . . . . . . . .         8
+2.1     Phân tích bài toán định hướng . . . . . . . . . . . . . . . . . . . . . . . . .      8
+2.1.1     Tổng quan bối cảnh khảo sát . . . . . . . . . . . . . . . . . . . . . . . . . .    8
+2.1.2     Xác định vấn đề theo khung W5H2 . . . . . . . . . . . . . . . . . . . . . .        9
+2.1.3     Phát biểu vấn đề nghiên cứu (Problem Statement) . . . . . . . . . . . . . .       11
+2.2     Ứng dụng công cụ quản lý tài liệu (Mendeley/Zotero) . . . . . . . . . . .           11
+2.2.1     Giới thiệu công cụ và lý do lựa chọn . . . . . . . . . . . . . . . . . . . . .    11
+2.2.2     Minh chứng sử dụng công cụ (ảnh màn hình) . . . . . . . . . . . . . . . .         12
+2.3     Ma trận tổng hợp tài liệu (Synthesis Matrix) . . . . . . . . . . . . . . . . .      12
+                                              ix
+
+2.3.1     Tiêu chí chọn lọc và đánh giá độ tin cậy, xếp hạng bài báo . . . . . . . . .       12
+2.3.2     Ma trận tổng hợp 10 bài báo . . . . . . . . . . . . . . . . . . . . . . . . . .    16
+2.3.3     Phân tích khoảng trống nghiên cứu (Research Gap) . . . . . . . . . . . . .         18
+2.4     Tổng kết chương 2 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    19
+
+CHƯƠNG 3.         Xây dựng đề cương nghiên cứu chi tiết . . . . . . . . . . . . . .          20
+3.1     Tiêu đề và mục tiêu nghiên cứu . . . . . . . . . . . . . . . . . . . . . . . .       20
+3.1.1     Xây dựng tiêu đề nghiên cứu . . . . . . . . . . . . . . . . . . . . . . . . . .    20
+3.1.2     Mục tiêu nghiên cứu . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    21
+3.2     Câu hỏi nghiên cứu và kiểm tra FINER . . . . . . . . . . . . . . . . . . .           22
+3.2.1     Câu hỏi nghiên cứu (Research Questions) . . . . . . . . . . . . . . . . . .        22
+3.2.2     Kiểm tra tiêu chí FINER . . . . . . . . . . . . . . . . . . . . . . . . . . . .    23
+3.3     Phương pháp nghiên cứu dự kiến . . . . . . . . . . . . . . . . . . . . . . .         23
+3.3.1     Loại hình nghiên cứu và thiết kế tổng thể . . . . . . . . . . . . . . . . . . .    23
+3.3.2     Quy trình thu thập dữ liệu . . . . . . . . . . . . . . . . . . . . . . . . . . .   24
+3.3.3     Phương pháp phân tích và công nghệ sử dụng . . . . . . . . . . . . . . . .         25
+3.4     Kế hoạch thực hiện . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     26
+3.4.1     Bảng kế hoạch theo giai đoạn (Timeline) . . . . . . . . . . . . . . . . . . .      26
+3.4.2     Quản lý rủi ro (Risk Management) . . . . . . . . . . . . . . . . . . . . . .       26
+3.5     Kết quả dự kiến và ý nghĩa nghiên cứu . . . . . . . . . . . . . . . . . . . .        27
+3.5.1     Kết quả kỹ thuật dự kiến . . . . . . . . . . . . . . . . . . . . . . . . . . . .   27
+3.5.2     Tác động kinh doanh (Business Impact) . . . . . . . . . . . . . . . . . . .        28
+3.5.3     Đóng góp khoa học và hướng mở rộng . . . . . . . . . . . . . . . . . . . .         29
+3.6     Tổng kết chương 3 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    30
+
+KẾT LUẬN . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .     31
+1       Tóm tắt kết quả đạt được . . . . . . . . . . . . . . . . . . . . . . . . . . . .     31
+2       Tự đánh giá tính khả thi . . . . . . . . . . . . . . . . . . . . . . . . . . . .     31
+3       Những hạn chế của đề cương hiện tại . . . . . . . . . . . . . . . . . . . . .        31
+4       Bài học kinh nghiệm và hướng nghiên cứu tương lai . . . . . . . . . . . .            31
+
+TÀI LIỆU THAM KHẢO . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .           33
+
+PHỤ LỤC . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .    35
+Phụ lục A: Minh chứng nguồn tài liệu . . . . . . . . . . . . . . . . . . . . . . . . .       35
+Phụ lục B: Mã nguồn chương trình . . . . . . . . . . . . . . . . . . . . . . . . . .         36
+Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát . . . . . . . . . . . . . . . . . . . .        37
+Phụ lục D: Dữ liệu và kết quả bổ sung . . . . . . . . . . . . . . . . . . . . . . . . .      38
+                                            1
+
+                                      Chương 1
+
+                       HỆ THỐNG HÓA LÝ THUYẾT
+
+Giới thiệu chương
+     Bài toán gợi ý phim, suy cho cùng, chỉ đưa ra một bảng chấm điểm. Nếu nhìn vào
+một chỉ số chất lượng rồi kết luận ngay mô hình này tốt hơn mô hình kia thì người đọc chưa
+có đủ cơ sở, vì chỉ cần đổi cách chia tập là điểm đã khác đi, trong khi mô hình và dữ liệu
+vẫn giữ nguyên. Vì thế chương này không chạy đua tìm thuật toán mạnh nhất. Chương này
+sắp xếp lại cách tư duy: đặt câu hỏi cho đúng, thiết kế phép kiểm chứng cho đủ, và đọc kết
+quả cho trung thực.
+      Chương được chia thành ba phần, mỗi phần trả lời một câu hỏi riêng. Mục 1.1 hỏi
+làm sao biết mình đang có dữ liệu hay đã có tri thức, và nêu ba cách tư duy quen dùng trong
+nghiên cứu. Mục 1.2 hỏi một nghiên cứu được tiến hành theo những bước nào, rồi so sánh
+ba mô hình và giải thích vì sao đề tài chọn mô hình vòng lặp. Mục 1.3 hỏi khi công bố thì
+phải giữ những gì để kết quả không bị hiểu sai. Ba phần gắn với nhau thành một mạch: tri
+thức định hướng câu hỏi, quy trình kiểm chứng câu trả lời, và đạo đức giữ cho cách trình
+bày trung thực với người đọc.
+      Sau chương này, người đọc nắm được ba điều. Thứ nhất, phân biệt được bốn cấp của
+tri thức qua ví dụ cụ thể. Thứ hai, kể lại được bảy bước nghiên cứu và chỉ ra bước dễ sai
+nhất trong đề tài. Thứ ba, nêu được những cam kết liêm chính khi viết và cách trích dẫn
+nguồn theo chuẩn IEEE.
+1.1. Hệ thống tri thức khoa học (Knowledge System)
+1.1.1. Chu trình DIKW – từ dữ liệu đến lý thuyết
+      Chu trình DIKW có bốn cấp. Đi từ cấp thấp lên cấp cao không phải thêm nhiều dòng
+dữ liệu, mà là thêm ngữ cảnh, quy luật và quyết định. Bảng dưới đây dùng số liệu của đề
+tài để giải thích từng bước.
+
+Dữ liệu (Data) là những gì có trong tay trước khi giải thích. MovieLens 25M có 25.000.095
+      dòng chấm điểm, 162.541 người dùng và 59.047 phim. Mỗi dòng có bốn trường:
+      userID, movieId, rating, timestamp. Bốn trường này mới mô tả một dòng dữ
+      liệu được ghi những gì. Chúng chưa nói dòng đó có bị trùng không, có dòng nào
+      mang mốc thời gian bất thường không, hay phép đo dựng trên chúng có đáng tin
+      không.
+
+Thông tin (Information) là dữ liệu đặt trong ngữ cảnh. Sau khi kiểm tra, tập dữ liệu có
+     0 dòng trùng lặp. Có 1.799.454 nhóm người dùng chấm nhiều phim trong cùng một
+     giây. Trong tập kiểm tra, 8,76% dòng là phim chưa từng xuất hiện ở tập huấn luyện.
+     Ba con số này biến một bảng thô thành câu chuyện về cách chia tập.
+                                             2
+
+Tri thức (Knowledge) là quy luật lặp lại sau nhiều lần đo. Xét mô hình phân tích ma trận
+       thưa ALS, đo bằng chỉ số xếp hạng NDCG@10: NDCG@10 giảm từ 0,2581 xuống
+       0,0469 khi đổi cách chia tập từ ngẫu nhiên sang theo thời gian. Mức giảm gần 5,5
+       lần. Quy luật ở đây là: cách chia tập nằm trong giá trị của điểm, không phải yếu tố
+       ngoài lề.
+
+Trí tuệ (Wisdom) là quyết định trước khi đọc điểm. Trước khi so sánh hai mô hình, phải
+       ghi tên cách chia tập, số người dùng được tính điểm và giá trị seed (hạt giống ngẫu
+       nhiên). Nếu một bên có số người dùng được tính điểm lớn hơn 20%, chỉ viết ”điểm
+       cao hơn”, chưa viết ”mô hình tốt hơn”. Quyết định này ngăn người đọc nhầm giữa
+       điểm số và chất lượng mô hình.
+
+       Chuyển từ dữ liệu sang thông tin là thêm ngữ cảnh kiểm tra. Chuyển từ thông tin sang
+tri thức là lặp phép đo trên nhiều cách chia tập. Chuyển từ tri thức sang trí tuệ là biến quy
+luật thành thao tác bắt buộc trước khi công bố. Đề tài đóng góp chủ yếu ở cấp tri thức và
+trí tuệ: không tạo thêm thuật toán gợi ý mới, mà làm rõ cách chia tập đổi thì kết luận có đổi
+hay không [1, 2, 3, 4]. Đóng góp đó nằm ở khâu đo lường, nên cần được kiểm chứng bằng
+cùng một dữ liệu MovieLens và nhiều cách chia tập [5].
+1.1.2. Ba phương pháp tư duy khoa học
+     Ba cách tư duy được dùng nhiều trong nghiên cứu: diễn dịch, quy nạp và suy đoán.
+Mỗi cách có một hướng suy luận riêng. Bảng 1.1 nêu định nghĩa ngắn và gắn ngay với việc
+làm cụ thể trong đề tài.
+
+Bảng 1.1. So sánh ba phương pháp tư duy khoa học và ứng dụng trong đề tài
+
+ Phương pháp         Hướng suy luận               Ứng dụng trong đề tài
+ Diễn dịch           Lý thuyết chung →            Nếu phép đo lọt vào tập tương lai thì điểm
+ (Deductive)         Trường hợp cụ thể            bị đội lên. Áp dụng: kiểm tra timestamp
+                                                  trước khi huấn luyện; nếu có dòng tương lai
+                                                  lọt vào tập huấn luyện thì loại khỏi phép đo.
+ Quy nạp             Quan sát nhiều trường hợp    Chạy 5 mô hình, trong đó có ALS, trên cùng
+ (Inductive)         → Quy luật chung             3 cách chia tập và 25 triệu dòng. Ở chỉ
+                                                  số NDCG@10, ALS rớt từ 0,2581 xuống
+                                                  0,0469, rồi mới kết luận điểm phụ thuộc
+                                                  cách chia.
+ Suy đoán            Dữ kiện không đầy đủ →       Thấy điểm đổi dù thuật toán không đổi. Giả
+ (Abductive)         Giả thuyết tốt nhất          thuyết: rò rỉ theo thời gian hoặc phim mới
+                                                  lọt vào tập huấn luyện. Giả thuyết này vẫn
+                                                  là giả thuyết cho đến khi kiểm tra lại bằng
+                                                  bản ghi lần chạy.
+
+
+      Phương pháp chủ đạo của đề tài là quy nạp. Lý do: câu hỏi nghiên cứu không thể trả
+lời bằng một định nghĩa có sẵn, mà cần quan sát nhiều trường hợp. Ba cách chia tập, năm
+mô hình và 25 triệu dòng đủ để so sánh. Diễn dịch chỉ được dùng để suy ra hệ quả của một
+                                            3
+
+giả định đã kiểm tra. Suy đoán được dùng khi mới thấy điểm bất thường, nhưng phải gọi là
+giả thuyết cho đến khi có bản ghi kiểm chứng. Giữ đúng ba điểm này giúp báo cáo không
+biến phán đoán thành kết luận.
+1.2. Quy trình và mô hình nghiên cứu
+1.2.1. Quy trình nghiên cứu khoa học cơ bản
+     Quy trình nghiên cứu khoa học cơ bản gồm bảy bước, nối nhau như Hình 1.1. Bước
+sau chỉ vững khi bước trước có đầu ra rõ ràng. Ví dụ, không thể thiết kế phép đo khi chưa
+có câu hỏi; không thể đọc điểm khi chưa ghi tên cách chia tập.
+
+                                 Bước 1: Xác định vấn đề
+
+                                Bước 2: Tổng quan tài liệu
+
+                               Bước 3: Xây dựng giả thuyết
+
+                               Bước 4: Thiết kế nghiên cứu
+
+                                 Bước 5: Thu thập dữ liệu
+
+                              Bước 6: Phân tích và diễn giải
+
+                               Bước 7: Công bố và phản hồi
+
+                 Hình 1.1. Quy trình nghiên cứu khoa học cơ bản (7 bước)
+
+     Bảng 1.2 ánh xạ từng bước vào kế hoạch của đề tài. Cột cuối ghi đầu ra cụ thể, không
+ghi khái niệm chung. Trong bảng có bốn tên viết tắt, giải thích ngay tại đây. CORE là bảng
+xếp hạng hội thảo do cộng đồng khoa học máy tính công bố. FINER là năm tiêu chí đánh
+giá một câu hỏi nghiên cứu: khả thi, hấp dẫn, mới, hợp đạo đức và phù hợp. SLI là bảng
+kiểm phải lập xong trước khi xem điểm. Nemenyi là bước so từng cặp, chỉ chạy sau khi
+kiểm định Friedman bác bỏ giả thuyết các mô hình ngang nhau.
+                                                  4
+
+
+
+
+Bảng 1.2. Ánh xạ bảy bước nghiên cứu vào kế hoạch đề tài
+
+ Bước            Kế hoạch của đề tài                   Đầu ra
+ 1. Vấn đề       Báo cáo về gợi ý phim thường          Câu hỏi về độ nhạy của điểm theo cách chia
+                 nêu một con số điểm mà không
+                 nêu cách chia tập
+ 2. Tài liệu     Đọc 10 bài đã chọn trong kế           Bảng khoảng trống: rò rỉ, thiên lệch, chia tập, độ
+                 hoạch, gồm 5 bài thuộc hệ thống       hiệu lực của phép đo
+                 gợi ý có xếp hạng CORE hiện
+                 hành
+ 3. Giả thuyết   Viết câu hỏi theo năm tiêu chí        Giả thuyết: điểm của mô hình ALS đổi khi đổi
+                 FINER rồi phát biểu thành câu         cách chia
+                 hỏi nghiên cứu
+ 4. Thiết kế     Chọn 3 cách chia tập và 5 mô          Bản ghi thiết kế, lập xong trước khi chạy
+                 hình; lập bảng kiểm SLI; dự kiến
+                 kiểm định cặp Wilcoxon (so từng
+                 cặp trên cùng người dùng) và
+                 kiểm định Friedman (so nhiều
+                 mô hình cùng lúc)
+ 5. Dữ liệu      Dùng bộ dữ liệu MovieLens             Bản ghi lần chạy có tên cách chia tập, giá trị seed
+                 25M, bộ dữ liệu công khai; phép       và số người dùng
+                 tiền xử lý chỉ lấy tham số trên tập
+                 huấn luyện rồi áp dụng sang tập
+                 kiểm tra; chạy Spark local[4],
+                 giá trị seed 42
+ 6. Phân tích    So sánh cho mô hình ALS ở cùng        Nhận xét có điều kiện, kèm tên cách chia
+                 một chỉ số qua ba cách chia:
+                 ngẫu nhiên 80/20 được 0,2581,
+                 theo thời gian toàn cục được
+                 0,1332, để lại tương tác mới nhất
+                 của mỗi người được 0,0469; giải
+                 thích từng con số
+ 7. Công bố      Ghi rõ chỉ chạy 1 seed, trên          Báo cáo có phần hạn chế
+                 local[4], và chưa chạy kiểm
+                 định hậu định Nemenyi; rà soát
+                 nội bộ trước khi nộp
+                                               5
+
+     Bước dễ sai nhất là bước 4 và bước 5. Sai ở bước 4 là chọn phép đo sau khi đã thấy
+kết quả. Sai ở bước 5 là để dữ liệu tương lai lọt vào tập huấn luyện, hoặc tính tham số tiền
+xử lý trên cả hai tập rồi mới chia. Cách phòng tránh là dùng thao tác bảng kiểm SLI: ghi
+phép đo, ghi câu hỏi kiểm tra, rồi mới xem điểm; sau đó đếm số người dùng được tính điểm
+trước khi so sánh hai bên.
+      Có bốn nhóm rò rỉ cần phân biệt: rò rỉ do tiền xử lý, rò rỉ theo thời gian, rò rỉ do cùng
+một người dùng xuất hiện ở cả hai tập, và rò rỉ do cùng một nhóm người dùng được chia
+lệch. Mỗi nhóm có một cách kiểm soát tương ứng. Với trường hợp cơ bản, chia ngẫu nhiên
+thành nhiều phần bằng nhau rồi lần lượt giữ một phần làm tập kiểm tra. Với dữ liệu có mốc
+thời gian, chia theo trục thời gian và trượt dần về phía trước. Với trường hợp trùng người
+dùng, gom toàn bộ tương tác của một người vào cùng một phía. Còn nhóm người dùng
+được chia lệch thì kiểm tra phân bổ trước khi đọc điểm. Không dùng tên nhóm làm kết luận
+khi chưa có bản ghi kiểm tra.
+1.2.2. So sánh các mô hình nghiên cứu
+      Ba mô hình nghiên cứu được so sánh theo tiêu chí dễ hiểu: làm việc theo trình tự cố
+định, lặp lại để sửa dần, hay thích nghi nhiều nhánh. Ba mô hình đó lần lượt là mô hình
+tuần tự, mô hình vòng lặp và mô hình tiến hóa. Bảng 1.3 giữ đúng năm dòng tiêu chí và
+nêu rõ đề tài chọn mô hình nào.
+Bảng 1.3. So sánh các mô hình nghiên cứu
+
+ Tiêu chí          Mô hình tuần tự            Mô hình vòng lặp          Mô hình tiến hóa
+ Đặc điểm chính    Các bước lần lượt,         Lặp chu kỳ, dùng kết      Nhiều nhánh phương
+                   tuyến tính                 quả vừa đo để sửa bước    pháp cùng tiến triển
+                                              sau
+ Ưu điểm           Kế hoạch rõ, dễ quản lý    Phát hiện sai sớm, sửa    Phù hợp đề tài lớn,
+                                              được ngay                 nhiều hướng song song
+ Nhược điểm        Khó sửa sau khi qua        Dễ kéo dài nếu không      Cần nhiều thời gian và
+                   bước trước                 khóa phép đo              kinh nghiệm
+ Phù hợp khi       Yêu cầu ổn định, ít thay   Cần điều chỉnh theo kết   Nghiên cứu dài hạn,
+                   đổi                        quả thật                  nhiều giả thuyết
+ Đề tài này dùng   Không                      Có                        Không
+ mô hình nào?
+
+      Lý do chọn mô hình vòng lặp là có một lần sửa thật trong đề tài: khi chạy thử, phát
+hiện cách chia ngẫu nhiên khiến dòng chấm điểm ở tương lai lọt vào tập huấn luyện. Đề tài
+đổi sang chia theo thời gian, chạy lại, rồi so sánh chỉ số NDCG@10 ở hai lần: 0,2581 và
+0,0469. Kết quả đó làm đổi cách viết kết luận: từ ”mô hình đạt 0,2581” sang ”mô hình đạt
+0,2581 khi chia ngẫu nhiên và 0,0469 khi chia theo thời gian”. Đây là vòng lặp có đầu ra,
+không phải lặp để thử cho đến khi được điểm cao.
+      Sản phẩm của đề tài gồm quy trình xử lý gợi ý phim, bảng kiểm SLI và thao tác kiểm
+tra ba bước: ghi tên cách chia, đếm số người dùng, rồi mới đọc điểm. Nếu diễn giải theo
+khung thiết kế nghiên cứu DSRM, đề tài đi qua sáu bước của khung, và ba chu trình của
+                                             6
+
+khung đều có mặt: chu trình thực tế nằm ở câu hỏi lấy từ bài toán đọc điểm, chu trình thiết
+kế nằm ở vòng sửa cách chia tập, chu trình học thuật nằm ở phần đối chiếu tài liệu. Cách
+nói này chỉ để khớp với lý thuyết đã học; không biến nó thành bảng riêng. Thời gian chạy
+có đo riêng; bộ nhớ thì chưa đo, nên không trộn cả hai vào chỉ số chất lượng gợi ý.
+1.3. Đạo đức trong nghiên cứu khoa học
+1.3.1. Liêm chính học thuật và đạo văn (Plagiarism)
+      Đạo văn có ba hình thức. Thứ nhất là sao chép nguyên văn rồi bỏ trích dẫn. Thứ hai
+là sửa vài từ hoặc đổi cấu trúc câu nhưng vẫn giữ ý của nguồn mà không ghi nguồn. Thứ
+ba là tự đạo văn, tức dùng lại đoạn mình từng nộp ở bài khác mà không ghi lại. Cả ba đều
+sai dù đổi ít hay đổi nhiều.
+      Cách diễn giải lại đúng có bốn bước: đọc hiểu đoạn gốc, đóng tài liệu, viết lại bằng
+cấu trúc và từ của mình, rồi mở lại để so sánh nghĩa và thêm trích dẫn. Ví dụ một câu gốc:
+
+       ”Cùng mô hình ALS, NDCG@10 giảm từ 0,2581 xuống 0,0469 khi đổi cách
+       chia.”
+
+     Viết lại đúng: ”Chỉ thay cách chia tập, ALS rớt từ 0,2581 xuống 0,0469 ở NDCG@10;
+vì vậy điểm không thể đọc riêng mà không nêu tên cách chia.” Câu mới đổi cấu trúc, giữ
+đúng số, và vẫn phải đặt trích dẫn ngay câu đó nếu số lấy từ nguồn khác.
+      Chuẩn IEEE dùng số trong ngoặc vuông, ví dụ [1]. Số được đánh theo thứ tự xuất
+hiện trong văn bản. Trích dẫn đặt ngay câu có ý hoặc số mượn, không dồn hết vào cuối
+đoạn. Trước khi nộp, dùng thao tác Think–Check–Submit: nghĩ xem câu này có mượn ý
+hay số không; kiểm tra đã đọc nguồn và ghi đúng chưa; rồi mới nộp. Cam kết của người
+viết: tự viết phần trình bày, mượn ý hoặc số thì ghi nguồn, và không nộp đoạn do công cụ
+tạo ra như thể tự viết.
+1.3.2. Đạo đức thu thập và sử dụng dữ liệu
+     Đề tài dùng MovieLens 25M, bộ dữ liệu công khai cho mục đích nghiên cứu [5].
+Không có dữ liệu doanh nghiệp, không có thỏa thuận bảo mật nội bộ, nên không viết ”xin
+phép doanh nghiệp” hay ”ký NDA” cho đề tài này. Người dùng trong bộ dữ liệu đã được
+ẩn danh; báo cáo không đăng userID thô, không suy và không công bố thông tin cá nhân.
+      Trách nhiệm công bố trung thực được giữ bằng bốn thao tác. Thứ nhất, ghi tên cách
+chia tập và giá trị seed bên cạnh mọi con số điểm. Thứ hai, nêu giới hạn 1 seed và chạy trên
+local[4]; không ghi số seed lớn hơn 1 khi chưa chạy. Thứ ba, tách phép đo thời gian chạy
+và bộ nhớ khỏi phép đo chất lượng gợi ý; chưa đo thì viết ”chưa đo”, không suy từ điểm
+NDCG. Thứ tư, không gọi phép kiểm định thống kê là đã chạy khi mới chỉ lên kế hoạch.
+     Cam kết cụ thể của đề tài: dùng dữ liệu đúng license nghiên cứu, trích dẫn MovieLens
+và các nguồn liên quan, công bố cả kết quả làm điểm giảm, và ghi rõ những phép đo chưa
+thực hiện. Cam kết này áp dụng cho cả phần trình bày lẫn bản ghi chạy thử nghiệm.
+                                            7
+
+1.4. Tổng kết chương 1
+       Chương đã hệ thống hóa chu trình DIKW bằng ví dụ dựa trên bộ dữ liệu MovieLens
+và ba cách tư duy đã áp dụng (Mục 1.1). Chương đã nêu bảy bước nghiên cứu, chỉ ra bước
+4 và bước 5 là bước dễ sai, và chọn mô hình vòng lặp vì có lần sửa thật sau khi phát hiện
+rò rỉ theo thời gian (Mục 1.2). Chương đã nêu ba hình thức đạo văn, bốn bước diễn giải lại,
+cách trích dẫn IEEE và cam kết dùng dữ liệu công khai trung thực (Mục 1.3).
+      Khung lý thuyết này sẽ được dùng ở Chương 2 để nêu bảy câu hỏi nghiên cứu: vấn
+đề, mục tiêu, câu hỏi, giả thuyết, thiết kế, kết quả kỹ thuật và đóng góp mở rộng. Mỗi câu
+hỏi ở Chương 2 phải trả lời được bằng một bước trong quy trình vừa nêu.
+                                           8
+
+                                      Chương 2
+
+          XÁC LẬP NỀN TẢNG VÀ ỨNG DỤNG CÔNG CỤ
+
+Giới thiệu chương
+      Cùng một mô hình gợi ý nhưng điểm đánh giá đổi khi cách chia tập đổi. Tình huống
+đó đặt ra ba câu hỏi cho chương này. Bài toán được phân tích theo W5H2 và phát biểu lại
+thế nào để đo lường được? Dùng công cụ quản lý tài liệu và thẩm định nguồn ra sao? Ma
+trận tổng hợp chỉ ra khoảng trống nào? Chương đi theo mạch bài toán định hướng, công cụ
+quản lý bằng chứng, ma trận xác lập khoảng trống. Mục 2.1 xác lập bối cảnh và câu hỏi,
+Mục 2.2 trình bày cách quản lý bằng chứng, Mục 2.3 đối chiếu tài liệu để xác định khoảng
+trống. Sau chương, có ba kết quả: phân tích bài toán bằng bảy câu hỏi có số liệu nguồn
+thật, bộ mười bài nghiên cứu cùng một tài liệu dữ liệu được trích dẫn IEEE, và đoạn phân
+tích khoảng trống gồm Known, Critical Gap, Proposed làm cơ sở cho Chương 3.
+2.1. Phân tích bài toán định hướng
+2.1.1. Tổng quan bối cảnh khảo sát
+      Đề tài không dùng dữ liệu nội bộ của doanh nghiệp. Bối cảnh khảo sát là bộ dữ liệu
+công khai MovieLens phiên bản ml-25m, được xử lý trên hạ tầng cục bộ có sẵn trong đề
+tài. Đây là bộ dữ liệu đã ẩn danh, có cột thời gian liên tục và quy mô đủ lớn để chạy ba
+cách chia tập trên cùng một bản gốc. Thông tin tổng hợp được trình bày tại Bảng 2.1.
+      Bộ gốc gồm sáu tệp, nhưng ma trận tương tác chỉ dựng từ ratings.csv. Tệp này ghi
+25.000.095 dòng, mỗi dòng có userID, movieId, rating thang 0,5 đến 5,0 và timestamp
+tính bằng giây Unix; mốc đọc được bằng Spark là từ 1995-01-09 11:46:49 đến 2019-11-
+21 09:15:03. Các tệp còn lại giữ vai trò bổ trợ: movies.csv chứa 62.423 phim kèm thể
+loại, tags.csv chứa hơn một triệu lượt gắn thẻ, links.csv chứa định danh phim ở nguồn
+ngoài, còn genome-scores.csv nặng 435 MB nên không nạp vào quy trình này.
+      Người dùng trong tệp đã được ẩn danh và mỗi người có ít nhất hai mươi lượt chấm,
+nên đề tài tập trung vào cách chia tập thay vì vào vấn đề lạnh khởi động người dùng. HDFS
+giữ tệp gốc, Spark đọc và dựng ma trận, còn MongoDB lưu số liệu kiểm toán; ba thành
+phần này không trộn kết quả chất lượng với số chi phí.
+                                             9
+Bảng 2.1. Thông tin bối cảnh khảo sát
+
+ Tiêu chí                      Thông tin bối cảnh khảo sát
+ Nguồn dữ liệu                 Bộ dữ liệu công khai MovieLens ml-25m, trích dẫn theo giấy
+                               phép GroupLens [5]
+ Khối lượng                    25.000.095 lượt chấm điểm của 162.541 người dùng, trên
+                               59.047 phim được chấm
+ Khoảng thời gian              Từ 1995-01-09 đến 2019-11-21
+ Tệp gốc                       ratings.csv, dung lượng 678.260.987 bytes
+ Trường dữ liệu                userID, movieId, rating, timestamp
+ Hạ tầng phần cứng, phần       HDFS năm container với Hadoop 3.2.1, PySpark 4.2.0, Mon-
+ mềm                           goDB, R/Python, Streamlit; Spark chạy local[4]; GPU RTX
+                               4050 Laptop 6 GB dùng cho SASRec+CE
+ Mức độ số hóa                 Quy trình xử lý dữ liệu lớn chạy cục bộ, có lưu vết thực nghiệm;
+                               SASRec+CE là đối chuẩn, không phải mô hình đề xuất
+
+
+      Bảng tóm tắt sáu tiêu chí, nhưng bốn trường dữ liệu mới mô tả một dòng được ghi:
+ai chấm, phim nào, mấy sao, lúc nào. Quy mô lớn không tự bảo đảm phép đo đáng tin, và
+local[4] không phải cụm phân tán. Mốc thời gian đọc từ timestamp chứ không suy từ
+thứ tự dòng, nên ma trận người dùng—phim phải dựng lại từ cặp userID—movieId sau
+khi khóa mốc; rating cho biết mức chấm nhưng không cho biết phim đã từng được phơi
+bày. Vì thế phần tiếp theo tách bốn nhóm rò rỉ và hai phép đo trước khi đọc bất kỳ điểm
+nào.
+2.1.2. Xác định vấn đề theo khung W5H2
+      Bảy chiều của khung W5H2 được trả lời cho ml-25m, mỗi chiều gắn với một con số
+lấy từ quy trình đã chạy thay vì một nhận xét chung. Khung được dùng trước khi đọc điểm,
+vì nó buộc nói rõ ai chịu ảnh hưởng, lỗi phát sinh lúc nào và mức sai lệch bao nhiêu. Bỏ
+bước này thì một con số cao dễ được gọi là mô hình tốt, dù nguyên nhân nằm ở cách chia
+tập; chiều WHY vì thế phải chỉ ra nguyên nhân gốc rễ chứ không dừng ở triệu chứng. Kết
+quả phân tích được tổng hợp tại Bảng 2.2.
+                                                 10
+
+Bảng 2.2. Phân tích vấn đề theo khung W5H2
+
+Chiều         Câu hỏi                       Phân tích chi tiết (có số liệu)
+WHAT?         Bài toán hay thách thức       Rò rỉ dữ liệu và thiên lệch phổ biến làm sai kết luận khi
+              cụ thể là gì?                 đánh giá ngoại tuyến. Ở cách chia ngẫu nhiên, 98,91%
+                                            tương tác kiểm tra rò rỉ theo lịch sử của chính người dùng;
+                                            ở cách chia theo thời gian toàn cục, 96,1% mẫu đánh giá bị
+                                            loại. Điểm cao vì thế có thể đến từ tương tác tương lai nằm
+                                            sẵn trong tập huấn luyện.
+WHO?          Ai bị ảnh hưởng?              Người dùng nhận gợi ý, nhất là nhóm phim đuôi dài bị
+                                            giảm mức phơi bày trên 59.047 phim được chấm. Người
+                                            đọc báo cáo đánh giá cũng chịu ảnh hưởng, vì kết luận
+                                            dựng trên điểm chưa kiểm rò rỉ. Đề tài không có bộ phận
+                                            doanh nghiệp nội bộ nên không quy trách nhiệm cho một
+                                            đơn vị vận hành.
+WHERE?        Vấn đề xảy ra tại đâu?        Trong quy trình xử lý dữ liệu lớn cục bộ: HDFS năm
+                                            container Hadoop 3.2.1, PySpark 4.2.0, MongoDB, R và
+                                            Streamlit. Khâu phát sinh là bước tách 25.000.095 tương
+                                            tác thành tập huấn luyện và tập kiểm tra, rồi tính chỉ số trên
+                                            tập kiểm tra. Spark chạy local[4], SASRec+CE chạy trên
+                                            RTX 4050 Laptop 6 GB, nên mọi so sánh giữ cùng một hạ
+                                            tầng.
+WHEN?         Tần suất và thời điểm xảy Dữ liệu phủ 1995-01-09 đến 2019-11-21, gần 24,8 năm.
+              ra?                       Rò rỉ phát sinh tại thời điểm tách tập và lặp lại mỗi lần đổi
+                                        chiến lược chia, tức ba lần trong phép đo chất lượng.
+                                        Không khóa mốc trước khi chia thì mỗi lần chạy lại phải
+                                        kiểm lại từ đầu.
+WHY?          Nguyên nhân gốc rễ là gì? Nguyên nhân gốc rễ không phải mô hình yếu mà là chia
+                                        ngẫu nhiên bỏ qua trật tự thời gian của tương tác. Trên
+                                        25.000.095 lượt chấm trải gần 24,8 năm, thứ tự đó là biến
+                                        duy nhất bị loại khỏi phép chia. Vì vậy mẫu kiểm tra có thể
+                                        cũ hơn lượt chấm mới nhất của chính người đó và đã nằm
+                                        trong tập huấn luyện; sửa chỉ số mà không sửa cách chia thì
+                                        không xử lý được nguyên nhân.
+HOW?          Xử lý thế nào?                Chạy ba cách chia trên cùng bản gốc: ngẫu nhiên 80/20,
+                                            theo thời gian toàn cục, và để lại tương tác mới nhất của
+                                            mỗi người. Đo chỉ số rò rỉ tương đối trước khi đọc điểm,
+                                            với hai mốc 0,05 và 0,30 chia ba mức an toàn, nhẹ và
+                                            nghiêm trọng. Phép đo chất lượng ghi NDCG@10, độ phủ
+                                            danh mục, độ phủ đuôi dài, Gini phơi bày và tỷ lệ thiên
+                                            lệch phổ biến; phép đo chi phí chạy riêng.
+HOW           Chi phí, tổn thất cụ thể là   Định nghĩa toàn cục gán 99,9988% rò rỉ cho cách chia để
+MUCH?         bao nhiêu?                    lại tương tác mới nhất, còn định nghĩa tương đối cho 0%,
+                                            chênh gần một trăm điểm phần trăm. Phép đo chi phí riêng
+                                            trên RTX 4050 ghi tổng thời gian ba cách chia của năm mô
+                                            hình từ 0,91 đến 1269,70 giây; 1015,43 giây là phiên chạy
+                                            tiếp sau khi phiên đầu bị hủy. Chi phí tiền không có số liệu,
+                                            và bảng chi phí GPU không so trực tiếp với thời gian CPU
+                                            của phép đo chất lượng.
+                                            11
+
+      Bốn nhóm rò rỉ đã tách ở Mục 1.2.1 trở thành bốn câu hỏi kiểm trước khi đọc điểm:
+tiền xử lý, thời gian, cùng một người dùng ở cả hai tập, và cùng một nhóm người dùng bị
+chia lệch. Nếu câu trả lời là có ở bất kỳ nhóm nào, điểm NDCG@10 của cách chia đó phải
+đọc kèm điều kiện đã tạo ra nó, không đọc như năng lực mô hình. Bảng kiểm vì thế ghi bốn
+câu trả lời cho từng cách chia, rồi mới ghi tỷ lệ rò rỉ và số người còn lại; Chương 3 dùng
+nguyên bảng kiểm này cho thiết kế quy trình kiểm toán.
+2.1.3. Phát biểu vấn đề nghiên cứu (Problem Statement)
+      Bối cảnh khảo sát là hệ thống gợi ý phim đánh giá ngoại tuyến trên bộ dữ liệu công
+khai MovieLens 25M, quy mô 25.000.095 lượt chấm của 162.541 người dùng cho 59.047
+phim trải từ 1995-01-09 đến 2019-11-21, vận hành trên quy trình dữ liệu lớn cục bộ gồm
+HDFS năm container, Spark local[4] và MongoDB. Vấn đề nằm ở cách chia tập chứ
+không ở mô hình: chia ngẫu nhiên 80/20 bỏ qua trật tự thời gian, nên khi đo theo lịch sử
+của chính từng người thì 98,91% tương tác kiểm tra đã có mặt trong tập huấn luyện, và
+mẫu kiểm tra có thể cũ hơn lượt chấm mới nhất của người đó. Hậu quả đo được, khi giữ
+nguyên ALS, dữ liệu và một seed 42: ở NDCG@10, mô hình đạt 0,2581 dưới chia ngẫu
+nhiên nhưng chỉ còn 0,1332 dưới chia theo thời gian toàn cục và 0,0469 khi để lại tương tác
+mới nhất của mỗi người, tức chênh gần 5,5 lần giữa cách đầu và cách cuối. Mặc dù ba cách
+chia đã chạy trên cùng quy trình, chưa cách nào vừa sạch rò rỉ vừa giữ được mẫu đánh giá:
+chia theo thời gian toàn cục loại được rò rỉ nhưng bỏ 96,1% mẫu, còn cách để lại tương tác
+mới nhất nhận 99,9988% rò rỉ theo định nghĩa toàn cục dù chỉ 0% theo định nghĩa tương
+đối. Khoảng trống là chưa có nghiên cứu đo đồng thời mức đảo thứ hạng mô hình, mức tồn
+tại của thiên lệch phổ biến và chi phí xử lý trên cùng quy trình quy mô lớn, với chỉ số rò
+rỉ được định nghĩa ở cả hai mức toàn cục và tương đối. Đề tài đề xuất quy trình kiểm toán
+gồm chỉ số rò rỉ hai mức, số người thực sự được đánh giá và một bộ chỉ số thống nhất cho
+ba cách chia, để mỗi điểm NDCG@10 phải được đọc kèm điều kiện tạo ra nó thay vì đọc
+như năng lực mô hình.
+2.2. Ứng dụng công cụ quản lý tài liệu (Mendeley/Zotero)
+2.2.1. Giới thiệu công cụ và lý do lựa chọn
+      Đề tài chọn Zotero thay vì Mendeley vì ba lý do. Công cụ miễn phí và lưu thư viện
+cục bộ, nên không phụ thuộc tài khoản trả phí. Phần mở rộng trên trình duyệt lưu được
+thông tin xuất bản và tệp toàn văn ngay từ ACM Digital Library và SpringerLink. Zotero
+xuất trích dẫn theo chuẩn IEEE, nên danh mục tài liệu tham khảo được tạo thống nhất với
+cách trích dẫn trong báo cáo.
+      Quy trình làm việc gồm bốn bước. Bước thứ nhất đặt từ khóa theo ba trục: trục đối
+tượng gồm hệ thống gợi ý và đánh giá ngoại tuyến, trục phương pháp gồm chiến lược chia
+tập và rò rỉ dữ liệu, trục phạm vi gồm thiên lệch phổ biến và độ phủ danh mục. Trong cùng
+một trục, các từ đồng nghĩa được nối bằng OR; giữa các trục dùng AND để thu hẹp kết quả,
+nhờ đó một truy vấn không kéo về cả nhánh Big Data nằm ngoài trọng tâm. Bước thứ hai
+nhập kết quả vào Zotero ngay lúc đọc, kèm DOI, tên ấn phẩm, nhà xuất bản và năm. Bước
+                                            12
+
+thứ ba đối chiếu bản nhà xuất bản với bản tải về; tệp chỉ có dạng preprint thì không đưa vào
+bảng xếp hạng. Bước thứ tư gắn thẻ chủ đề và xếp hạng, rồi xuất sang IEEE.
+      Ở bước thẩm định, người viết theo nguyên tắc Think–Check–Submit: nghĩ xem nguồn
+có đáng tin không, kiểm tra bản gốc và thông tin xuất bản, rồi mới đưa vào danh sách trích
+dẫn. Cách này giữ lại mười bài nghiên cứu và một tài liệu mô tả MovieLens, đồng thời
+khớp với bốn ảnh chụp mà mục sau yêu cầu: thư viện, thẻ phân loại, metadata và thao tác
+xuất trích dẫn.
+2.2.2. Minh chứng sử dụng công cụ (ảnh màn hình)
+       Mục này dùng bốn ảnh chụp từ thư viện Zotero để minh chứng chuỗi thao tác từ nhập
+tài liệu đến xuất trích dẫn.
+
+
+
+
+          Hình 2.1. Thư viện Zotero với mười bài nghiên cứu và tài liệu MovieLens
+
+     Ảnh 2.1 cho thấy thư viện gồm mười bài nghiên cứu và tài liệu mô tả MovieLens. Cột
+thông tin và bảng thẻ bên trái thể hiện trạng thái sau khi bổ sung dữ liệu xuất bản và gắn
+nhãn phân loại.
+     Ảnh 2.2 cho thấy thẻ SJR Q1 được dùng để lọc thư viện. Kết quả còn đúng năm bài
+sau khi lọc, phản ánh cách phân loại và thu hẹp tập tài liệu trước khi trích dẫn.
+     Ảnh 2.3 mở chi tiết bản ghi của bài “Exploring Data Splitting Strategies for the Eval-
+uation of Recommendation Models’. Các trường hiển thị gồm loại ấn phẩm, DOI, tên kỷ
+yếu RecSys 2020, nhà xuất bản, ngày, số tập và số trang.
+     Ảnh 2.4 cho thấy kết quả xuất trích dẫn ở định dạng IEEE. Cấu trúc gồm số thứ tự
+trong ngoặc vuông, tên tác giả với chữ cái đầu, tên ấn phẩm viết tắt, tập, số, ngày và DOI.
+2.3. Ma trận tổng hợp tài liệu (Synthesis Matrix)
+2.3.1. Tiêu chí chọn lọc và đánh giá độ tin cậy, xếp hạng bài báo
+      Từ khóa được kết hợp theo ba trục: vấn đề, phương pháp và phạm vi. Trong cùng một
+trục dùng toán tử OR, giữa các trục dùng toán tử AND. ACM Digital Library và Springer-
+                                        13
+
+
+
+
+                 Hình 2.2. Lọc thư viện theo thẻ xếp hạng SJR Q1
+
+
+
+
+Hình 2.3. Chi tiết metadata của bài Exploring Data Splitting Strategies trong Zotero
+
+
+
+
+                     Hình 2.4. Trích dẫn IEEE xuất từ Zotero
+                                            14
+
+Link là hai cơ sở dữ liệu đã dùng để tra cứu. Mười bài được giữ lại vì trực tiếp bàn về đánh
+giá ngoại tuyến, cách chia tập, rò rỉ dữ liệu hoặc thiên lệch phổ biến; mỗi bài có bản nhà
+xuất bản và DOI kiểm tra được.
+      Tiêu chí vào gồm: có bình duyệt, bản nhà xuất bản, liên quan trực tiếp đến rò rỉ dữ
+liệu, cách chia tập hoặc thiên lệch phổ biến. Tiêu chí loại gồm bản preprint, tóm tắt hội
+thảo ngắn không phải bài nghiên cứu, ấn phẩm không rõ nguồn gốc và bài ngoài trục đề tài.
+Độ tin cậy được thẩm định bằng CRAAP và Think–Check–Submit: kiểm tra tính cập nhật,
+nguồn gốc, khả năng đọc và mục đích của ấn phẩm trước khi trích. Tạp chí đối chiếu SJR;
+hội thảo đối chiếu CORE. Với tạp chí ACM TOIS và UMAI, xếp hạng SJR Q1 được giữ
+theo ghi nhận trong tài liệu nội bộ; riêng TORS đã được xác nhận SJR Q1. Riêng RecSys
+’20 ghi CORE2020 B; CORE2023 xếp A. Bài năm 2026 chỉ dùng để mở rộng phạm vi,
+không làm bằng chứng định lượng chính.
+      Mười bài nghiên cứu được đọc ba lượt theo Keshav. Lượt một đọc tóm tắt và kết luận
+để quyết định giữ hay loại; lượt hai đọc phương pháp để ghi rõ cách chia và tập dữ liệu;
+lượt ba đọc bảng và phụ lục để đối chiếu số liệu trích dẫn. Trước khi trích, từng bài được
+kiểm tra bản nhà xuất bản và quy chuẩn Think–Check–Submit; bài có đính chính hoặc thu
+hồi không dùng làm bằng chứng chính.
+                                                  15
+
+      Bảng 2.3 có mười một dòng: mười bài nghiên cứu và một tài liệu mô tả bộ dữ liệu
+[5] ở dòng [5]. Dòng [5] trích nguồn MovieLens theo giấy phép GroupLens; nó không tính
+vào mười bài. Caption bảng kể tên cả hai nhóm.
+
+Bảng 2.3. Đánh giá độ tin cậy và xếp hạng của 10 bài báo và tài liệu mô tả bộ dữ liệu
+
+  Bài báo   Tên ấn phẩm & NXB               CSDL chỉ      Xếp hạng (SJR   Thẩm định độ tin cậy
+                                              mục           / CORE)       (Think–Check–Submit)
+    [1]     ACM Transactions on            Scopus, WoS    SJR Q1; không   Tạp chí ACM bình duyệt kín
+            Information Systems 41(3),                      có CORE       hai chiều; DOI hợp lệ; PDF là
+            Art. 75                                                       bản nhà xuất bản, không phải
+                                                                          preprint.
+    [2]     ACM Transactions on            Scopus, WoS    SJR Q1; không   Tạp chí ACM mới lập, cùng
+            Recommender Systems 2(1),                       có CORE       nhà xuất bản với bài [1]; DOI
+            Art. 5                                                        hợp lệ; PDF là bản nhà xuất
+                                                                          bản.
+    [3]     RecSys ’25, Vienna, Austria,   DBLP, Scopus     CORE A        Hội thảo đầu ngành hệ thống
+            tr. 874–883                                                   gợi ý; bình duyệt kín; DOI
+                                                                          hợp lệ.
+    [4]     RecSys ’26, tr. 410–418        DBLP, Scopus     CORE A        Cùng hội thảo với bài [3]; bản
+                                                                          2026 chỉ dùng để mở rộng
+                                                                          phạm vi, không làm bằng
+                                                                          chứng định lượng chính.
+    [5]     ACM Transactions on            Scopus, WoS    SJR Q1; không   Tài liệu dữ liệu bắt buộc trích
+            Interactive Intelligent                         có CORE       dẫn theo giấy phép
+            Systems 5(4), Art. 19                                         GroupLens; tạp chí ACM
+                                                                          bình duyệt; DOI hợp lệ.
+    [6]     ACM Transactions on            Scopus, WoS    SJR Q1; không   Bài tổng quan có bình duyệt;
+            Information Systems 41(3),                      có CORE       DOI hợp lệ.
+            Art. 67
+    [7]     User Modeling and              Scopus, WoS    SJR Q1; không   Tạp chí Springer, giấy phép
+            User-Adapted Interaction                        có CORE       CC-BY, bản nhà xuất bản.
+            34(5), tr. 1777–1834
+    [8]     RecSys ’25, Vienna, Austria,   DBLP, Scopus     CORE A        Cùng hội thảo với bài [3]; bài
+            6 tr.                                                         ngắn 6 trang, có bình duyệt.
+    [9]     ACM Transactions on            Scopus, WoS    SJR Q1; không   Tạp chí ACM; DOI hợp lệ;
+            Information Systems 42(2),                      có CORE       PDF là bản nhà xuất bản.
+            Art. 52
+   [10]     RecSys ’21, tr. 708–713        DBLP, Scopus     CORE A        Hội thảo đầu ngành; bình
+                                                                          duyệt kín; DOI hợp lệ.
+   [11]     RecSys ’20, tr. 681–686        DBLP, Scopus   CORE2020 B;     Hội thảo đầu ngành; bài tiền
+                                                          CORE2023 xếp    thân trực tiếp của [3]; DOI
+                                                              A           hợp lệ.
+                                        16
+
+
+                             [Chỗ chờ ảnh minh chứng]
+                         Tra cứu SCImago: tên tạp chí, phân
+                         hạng Q1/Q2, chỉ số SJR và Scopus.
+                         Tra cứu CORE Portal: tên hội thảo,
+                         niên khóa, xếp hạng A*, A hoặc B.
+                        Tra cứu chỉ mục và an toàn xuất bản:
+                          Master Journal List hoặc CRAAP.
+                        Minh chứng tra cứu xếp hạng và thẩm
+                          định nguồn chưa được đính kèm.
+
+
+     Hình 2.5. Khung chờ cho ảnh minh chứng tra cứu xếp hạng và thẩm định nguồn
+
+
+2.3.2. Ma trận tổng hợp 10 bài báo
+                                                             17
+
+      Bảng 2.4 có mười một dòng: mười nghiên cứu liên quan và tài liệu mô tả bộ dữ liệu
+MovieLens ở dòng [5]. Dòng [5] giữ nguyên để số trích dẫn không bị hẩy, nhưng không
+tính vào nhóm mười bài. Cột đầu ghi số trích dẫn, kèm xếp hạng học thuật. Tên chỉ số và
+điều kiện được ghi ngay trong ô kết quả.
+Bảng 2.4. Ma trận tổng hợp 10 bài báo và tài liệu mô tả bộ dữ liệu
+Bài báo &   Vấn đề nghiên cứu       Phương pháp             Dữ liệu                Kết quả nổi bật         Hạn chế (GAP)
+Xếp hạng
+[1]         Rò rỉ dữ liệu trong     Phân loại bốn kiểu rò MovieLens 25M,           Đổi mốc thời gian     Thiếu bảng kiểm theo
+(SJR Q1)    đánh giá ngoại tuyến    rỉ, chạy BPR, NeuMF, Yelp, Amazon              trong chia để-lại-một lịch sử từng người
+                                    SASRec, LightGCN                               làm NDCG@20 đổi từ
+                                                                                   −5,4% đến +16,8%
+[2]         Thiên lệch phổ biến     Chạy 11 thuật toán lọc MovieLens 1M,           Trên LastFM, cách lấy Chưa báo chi phí chạy
+(SJR Q1)    phụ thuộc cách đánh     cộng tác, chia nhóm    LastFM,                 tập kiểm tra đổi độ   và mức đổi thứ hạng
+            giá                     người dùng             Book-Crossing           phủ danh mục trung
+                                                                                   bình từ 0,1762 lên
+                                                                                   0,6469
+[3]         Chọn chiến lược chia So sáu chiến lược chia Tám tập dữ liệu chuỗi      Trên Beauty,           Chỉ xét mô hình
+(CORE A)    tập cho mô hình chuỗi trên tám tập dữ liệu,                            NDCG@10 của            chuỗi; chưa đo thiên
+                                  chín mục tiêu                                    SASRec+ tăng từ        lệch và chi phí
+                                                                                   0,022 lên 0,040 sau
+                                                                                   khi tính tham số lại
+                                                                                   trên tập huấn luyện và
+                                                                                   tập kiểm tra gộp
+[4]         Độ hội tụ giữa các      So đánh giá trên dữ     MovieLens 32M,         Trên Tafeng,            Chưa gắn nền tảng dữ
+(CORE A)    thiết kế đánh giá       liệu thưa với chuẩn     KuaiRec                NDCG@10 của NMF         liệu lớn; thiếu thiên
+                                    tham chiếu dày                                 tăng từ 0,0879 ở chia   lệch ở quy mô lớn
+                                                                                   để-lại-một-item lên
+                                                                                   0,1811 ở chia theo
+                                                                                   thời gian toàn cục
+[5]         Nguồn gốc và cách       Mô tả lịch sử thu thập, MovieLens 100K đến     Bộ dữ liệu ẩn danh, có Chỉ mô tả dữ liệu,
+(SJR Q1)    xây dựng bộ             cấu trúc trường và các 20M                     giấy phép dùng cho     không đánh giá cách
+            MovieLens               phiên bản                                      nghiên cứu             chia tập
+[6]         Hệ thống hóa các loại Tổng quan tài liệu,       Không có bộ dữ liệu    Phân thành bốn nhóm: Không có thực nghiệm
+(SJR Q1)    thiên lệch và cách khử phân loại theo nguồn     riêng                  chọn mẫu, vị trí, phơi trên các cách chia tập
+                                   gốc thiên lệch                                  bày và phổ biến
+[7]         Đo và giảm thiên lệch   Tổng quan 54 bài, hệ    Không có bộ dữ liệu    Chuẩn hóa định nghĩa    Chỉ tổng quan, không
+(SJR Q1)    phổ biến                thống hóa thước đo      riêng                  độ phủ danh mục, hệ     chạy thực nghiệm
+                                                                                   số Gini, chênh lệch
+                                                                                   phơi bày
+[8]         Thiên lệch phổ biến   Cho mô hình phim          Amazon Clothing,       Mô hình phim mới kế Chưa xét ảnh hưởng
+(CORE A)    lan sang mô hình phim mới học theo mô hình      Amazon Electronics,    thừa và làm nặng thêm của cách chia tập
+            mới                   lọc cộng tác đã huấn      Microlens              thiên lệch phổ biến
+                                  luyện
+[9]         Giảm thiên lệch phổ    Học tăng cường có        MovieLens 20M,         Tăng tỷ lệ phơi bày     Cần môi trường mô
+(SJR Q1)    biến trong gợi ý tương thưởng theo độ đa        Netflix, KuaiRec; mô   phim đuôi dài có chất   phỏng, không dùng
+            tác                    dạng và độ mới           phỏng VirtualTaobao    lượng                   được cho đánh giá
+                                                                                                           ngoại tuyến tĩnh
+[10]        Cùng tên chỉ số nhưng So định nghĩa trong       MovieLens 20M          Chỉ độ chính xác được Chưa xét chỉ số thay
+(CORE A)    cách tính khác nhau   bài báo khoa học với                             hiểu thống nhất; 47% đổi thế nào theo cách
+                                  cài đặt trong thư viện                           trường hợp không rõ   chia tập
+                                                                                   định nghĩa
+[11]        Cách chia tập ảnh       So ba chiến lược chia   Tafeng, Dunnhumby      Cách chia là biến gây   Chưa đo chi phí chạy;
+(CORE A)    hưởng thứ hạng mô       trên bảy mô hình hiện                          nhiễu, làm đảo thứ      dữ liệu chưa ở quy mô
+            hình                    đại                                            hạng mô hình            lớn
+
+
+
+      Ma trận không chỉ để tóm tắt từng bài. Cột ”Vấn đề” và ”Phương pháp” được gom
+                                             18
+
+lại để xem hiện tượng nào đã có người đo; cột ”Kết quả” và ”Hạn chế” được gom lại để
+xem điều gì còn thiếu. Khi cùng một nhóm tác giả đã đo rò rỉ nhưng chưa gắn với chi phí,
+hoặc đã đo thiên lệch nhưng không đổi cách chia, khoảng trống nằm ở chỗ chưa đo đồng
+thời. Cách đọc ma trận này tạo ba nhóm: Known là điều đã có bằng chứng, Critical Gap
+là phần chưa được đo đồng thời, Proposed là quy trình do đề tài đề xuất để lấp phần đó.
+Vì vậy, đoạn Research Gap ở phần sau không thêm phát hiện mới ngoài mười bài; nó chỉ
+kéo hệ quả từ chính các cột của ma trận. Đọc theo cột thì thấy ba chỗ trống. Ở cột phương
+pháp, chỉ bốn bài thật sự đổi cách chia là Ji, Gusak, Parajuli và Meng; phần còn lại đo thiên
+lệch hoặc so định nghĩa chỉ số mà giữ nguyên cách chia. Ở cột dữ liệu, quy mô dừng ở
+20 đến 32 triệu lượt chấm trên MovieLens hoặc vài tập nhỏ như Tafeng, nên chưa bài nào
+chạy trên quy trình dữ liệu lớn có HDFS và Spark. Ở cột kết quả, mỗi bài báo một chỉ số:
+NDCG@20 của Ji, độ phủ danh mục của Daniil, NDCG@10 của Gusak và Parajuli; Tamm
+ghi 47% trường hợp không rõ định nghĩa chỉ số, nên so chéo kết quả là không an toàn.
+2.3.3. Phân tích khoảng trống nghiên cứu (Research Gap)
+      Đã biết (Known). Đánh giá ngoại tuyến hệ thống gợi ý phụ thuộc cách chia tập,
+nhưng cách chia ngẫu nhiên chưa được kiểm chứng theo trật tự thời gian. Ji và cộng sự [1]
+chỉ ra cách chia này tạo rò rỉ dữ liệu và làm sai lệch thứ hạng mô hình. Daniil và cộng sự
+[2] chứng minh thiên lệch phổ biến có thể không lộ ra dưới chia ngẫu nhiên. Gusak và cộng
+sự [3] cho thấy chiến lược chia tác động đến thứ hạng mô hình chuỗi, còn Parajuli và cộng
+sự [4] đặt vấn đề hội tụ giữa các thiết kế đánh giá.
+      Khoảng trống cốt lõi (Critical Gap). Chưa nghiên cứu nào đo đồng thời ba việc trên
+cùng một quy trình xử lý dữ liệu lớn: mức đảo chiều thứ hạng mô hình, mức tồn tại của
+thiên lệch phổ biến và chi phí xử lý. Công trình trước xét từng khía cạnh riêng lẻ hoặc ở quy
+mô vừa. Chỉ số rò rỉ thời gian cũng còn thiếu định nghĩa tương đối theo lịch sử của từng
+người; định nghĩa toàn cục cho kết quả khác với định nghĩa tương đối. Sơ bộ trên ml-25m,
+chia ngẫu nhiên rò rỉ 98,91% tương tác kiểm tra so với lượt mới nhất của chính người đó,
+trong khi chia theo thời gian toàn cục loại được rò rỉ nhưng mất 96,1% mẫu đánh giá. Đây
+là hai mặt của cùng một lựa chọn chia tập.
+      Đề xuất (Proposed). Đề tài kiểm toán ba cách chia trên cùng bộ MovieLens ml-25m:
+ngẫu nhiên 80/20, theo thời gian toàn cục và để lại tương tác mới nhất của mỗi người.
+Bộ chỉ số gồm vi phạm thời gian toàn cục và tương đối, tỷ lệ phim chưa từng xuất hiện,
+NDCG@10, độ phủ danh mục, độ phủ đuôi dài, hệ số Gini phơi bày và tỷ lệ thiên lệch phổ
+biến. Phép đo áp dụng cho baseline phổ biến và mô hình ALS trên nền tảng Spark, HDFS
+và MapReduce. Cấu hình hiện dùng một seed 42 và local[4]; phép đo chi phí riêng đã
+ghi RAM tại ranh giới giai đoạn, VRAM ở mức phân bổ cao nhất của PyTorch sau khi đặt
+lại theo giai đoạn, serendipity ở định nghĩa hẹp đã đo, định nghĩa đầy đủ theo bài giảng
+chưa đo, Friedman và Nemenyi đã chạy, và chưa có dấu vết bộ nhớ liên tục. Đóng góp của
+đề tài là quy trình kiểm tra trước khi đọc điểm, không phải thuật toán gợi ý mới.
+                                           19
+
+2.4. Tổng kết chương 2
+     Bài toán rò rỉ và thiên lệch đã được phân tích bằng W5H2 và phát biểu thành năm
+phần có số liệu nguồn thật. Việc quản lý tài liệu và thẩm định nguồn đã tạo bộ mười bài
+nghiên cứu cùng một tài liệu dữ liệu với trích dẫn IEEE, và phần minh chứng bằng bốn ảnh
+chụp màn hình đã được bổ sung tại mục 2.2.2. Ma trận tổng hợp đã tách Known, Critical
+Gap và Proposed; khoảng trống nằm ở phép đo đồng thời trên cùng một quy trình dữ liệu
+lớn.
+      Ba nội dung trên khép lại phần nền tảng nhưng chưa khép lại phần bằng chứng. Mục
+2.2.2 đã trình bày bốn ảnh minh chứng thao tác trong Zotero. Phép đo chất lượng hiện dùng
+một seed 42 trên local[4], đã có Friedman và Nemenyi post-hoc nhưng chỉ cho bốn mô
+hình dùng chung tập user. Chỉ số serendipity ở định nghĩa hẹp đã đo, định nghĩa đầy đủ
+cần model nguyên thuỷ làm mốc thì chưa đo, chưa có dấu vết bộ nhớ liên tục, và phép đo
+chi phí chạy riêng với phép đo chất lượng. Những khoảng này được ghi lại để Chương 3
+đưa vào kế hoạch thay vì để người đọc tự suy.
+                                             20
+
+                                       Chương 3
+
+          XÂY DỰNG ĐỀ CƯƠNG NGHIÊN CỨU CHI TIẾT
+
+Giới thiệu chương
+      Một bảng kết quả có thể đẹp vì tương tác tương lai đã nằm sẵn trong tập huấn luyện.
+Chương này biến rủi ro đó thành đề cương kiểm toán được. Mục 3.1 đặt tiêu đề và mục tiêu
+đo được. Mục 3.2 khóa câu hỏi chính, bốn câu hỏi phụ và khung FINER có bằng chứng.
+Mục 3.3 mô tả thiết kế thực nghiệm, nguồn dữ liệu và công thức chỉ số. Mục 3.4 chia năm
+giai đoạn, kèm rủi ro và cách xử lý. Mục 3.5 nối kết quả kỹ thuật với tác động và đóng góp.
+Sau chương, người đọc có bốn đầu ra: tiêu đề và mục tiêu rõ, câu hỏi khớp mục tiêu, khung
+khả thi có bằng chứng, đề cương triển khai được kèm mốc và sản phẩm.
+3.1. Tiêu đề và mục tiêu nghiên cứu
+3.1.1. Xây dựng tiêu đề nghiên cứu
+     Tiêu đề chính thức của đề tài là Phân tích rò rỉ, thiên lệch phổ biến trong hệ thống gợi
+ý bằng kiểm toán chiến lược chia tập trên Spark. Ba thành phần của tiêu đề trả lời đúng ba
+câu hỏi cần có.
+      Câu hỏi thứ nhất là dùng phương pháp hay công nghệ gì. Đề tài dùng kiểm toán chiến
+lược chia tập, triển khai bằng Spark trên dữ liệu lớn; ở Chương 2 cụm từ này gắn với quy
+trình xử lý gồm Spark, HDFS và MapReduce Java. Câu hỏi thứ hai là làm gì. Đề tài phân
+tích rò rỉ theo thời gian và thiên lệch phổ biến, để kiểm tra xem điểm đẹp có đến từ tương
+tác tương lai lọt vào tập huấn luyện hay không; kết quả không phải một mô hình mới mà
+là SLI và giao thức kiểm toán ba bước. Câu hỏi thứ ba là cho ai và ở đâu. Người dùng là
+nhà nghiên cứu đánh giá ngoại tuyến và người triển khai hệ thống gợi ý; người dùng cuối
+chịu ảnh hưởng là nhóm phim đuôi dài bị che khuất. Phạm vi là hệ thống gợi ý phim trên
+MovieLens 25M, gồm 25.000.095 tương tác từ 1995 đến 2019, với ba cách chia ngẫu nhiên
+80/20, theo thời gian và để lại tương tác mới nhất của mỗi người.
+      Tiêu đề này nối trực tiếp với khoảng trống ở Mục 2.3.3. Công trình trước chỉ ra rò rỉ
+làm sai thứ hạng [1], thiên lệch phổ biến thay đổi theo chiến lược đánh giá [2], và cách chia
+tập tác động đến thứ hạng mô hình chuỗi [3]. Chưa công trình nào đo đồng thời đảo thứ
+hạng, mức tồn tại của thiên lệch và chi phí xử lý trên cùng một quy trình dữ liệu lớn. Vì
+vậy từ khóa trung tâm của tiêu đề là kiểm toán, không phải huấn luyện thêm một mô hình
+mới. Chỉ số do đề tài đề xuất, gọi là SLI, được dùng để đọc điểm sau khi đã kiểm tra cách
+chia tập.
+      Một tiêu đề thay thế từng được cân nhắc là So sánh hiệu quả mô hình gợi ý trên
+MovieLens 25M. Tiêu đề đó ngắn hơn nhưng làm mất hai ý cốt lõi. Nó không nói cách chia
+tập có làm đảo thứ hạng hay không, cũng không nói rò rỉ theo lịch sử cá nhân bị bỏ qua như
+thế nào. Tiêu đề đã chọn giữ lại cả đối tượng bị kiểm toán lẫn công cụ kiểm toán, nên khớp
+hơn với bằng chứng đã có.
+                                                21
+
+3.1.2. Mục tiêu nghiên cứu
+     Mục tiêu tổng quát được cụ thể hóa thành bốn mục tiêu, lần lượt bao phủ dữ liệu,
+mô hình, đối chuẩn và độ nhạy, theo đúng tỷ trọng đã trình bày: 20%, 40%, 20%, 20%
+(Bảng 3.1). Mỗi mục tiêu đi kèm một chỉ số định lượng ngay trong bảng để mức hoàn
+thành kiểm được. GO bắt đầu bằng động từ hành động và nói đúng sản phẩm của đề tài:
+kiểm toán ba cách chia tập để đánh giá tác động đến tín hiệu đo và thiên lệch phổ biến trên
+hệ thống gợi ý phim xây bằng Spark và HDFS, MovieLens 25M. Bốn SO lấy tên từ bốn
+nhóm dữ liệu, mô hình, đối chuẩn và độ nhạy trong slide.
+
+Bảng 3.1. Mục tiêu nghiên cứu tổng quát và cụ thể
+
+ Mục tiêu       Nội dung                                                    Chỉ số đo lường
+ GO             Kiểm toán ba cách chia tập theo đúng cấu trúc hiệu quả      N/A – bao quát bốn SO.
+                – cách chia – tín hiệu đo đã trình bày ở slide: đánh giá
+                tác động của chiến lược chia đến tín hiệu đo và thiên
+                lệch phổ biến trên hệ thống gợi ý phim Spark/HDFS,
+                MovieLens 25M.
+ SO1            Chuẩn hóa MovieLens 25M gồm 25.000.095 dòng từ              162.541 người dùng;
+                1995 đến 2019; sinh ba cách chia gồm ngẫu nhiên 80/20,      59.047 phim; ba cách chia;
+                theo thời gian và để lại tương tác mới nhất; dùng MapRe-    ba tệp kết quả đếm phổ
+                duce Java để đếm tương tác phổ biến.                        biến.
+ SO2            Đề xuất SLI tương đối theo từng người dùng với ba           Ba mức tại 0,05 và 0,30;
+                ngưỡng và giao thức kiểm toán ba bước; xử lý các cặp        SLI 98,91% ở chia ngẫu
+                so sánh có mẫu lệch quá ngưỡng nội bộ.                      nhiên; giao thức chặn 3/3
+                                                                            cặp lệch quá 1,2 lần.
+ SO3            Chạy đối chuẩn ba tầng gồm sàn, kinh điển và mô hình        NDCG@10 của ALS lần
+                chuỗi trên ba cách chia; ghi kết quả chất lượng riêng với   lượt 0,2581 khi chia ngẫu
+                phép đo chi phí.                                            nhiên, 0,1332 khi chia theo
+                                                                            thời gian và 0,0469 khi để
+                                                                            lại tương tác mới nhất.
+ SO4            Đo độ nhạy khi đổi ngưỡng liên quan, giảm mẫu và            Nemenyi CD 0,0663; độ
+                hai định nghĩa SLI; bổ sung Friedman và Nemenyi cho         bất ngờ ở định nghĩa hẹp
+                nhóm mô hình cùng tập người dùng.                           đã đo, định nghĩa đầy đủ
+                                                                            chưa đo.
+
+
+      Bốn SO nối thành một mạch, theo đúng thứ tự slide: SO1 tạo dữ liệu và ba cách chia;
+SO2 tạo chỉ số và giao thức, là phần nặng nhất với 40%; SO3 đối chuẩn ba tầng để kiểm
+hiệu ứng; SO4 thử độ nhạy và kiểm định. Tỷ trọng của SO2 lớn nhất vì đề tài phải trả lời
+câu hỏi về độ tin cậy của phép đo trước khi so sánh mô hình. Nếu bỏ SO2, bốn mục tiêu
+còn lại chỉ là báo cáo chạy mô hình. SO1 và SO3 giữ SO2 khỏi rơi vào khái niệm suông:
+một bên cung cấp dữ liệu có mốc thời gian, bên kia cho thấy hiệu ứng có lặp lại qua đối
+chuẩn hay không. SO4 đứng cuối để thử giới hạn của chính chỉ số do đề tài nêu. Mục 3.2
+tiếp theo khóa từng mục tiêu vào câu hỏi mà slide đã gắn: SO2 trả lời RQ1 và RQ2, SO3
+trả lời RQ1, SO4 trả lời RQ2 và RQ4.
+                                               22
+
+3.2. Câu hỏi nghiên cứu và kiểm tra FINER
+3.2.1. Câu hỏi nghiên cứu (Research Questions)
+      Bộ câu hỏi gồm một MRQ và bốn RQ phụ. Mỗi câu phụ trả lời bằng một đầu ra cụ
+thể, không phải bằng nhận định chung. Bảng 3.2 liên kết từng câu hỏi với cách trả lời và
+kết quả kỳ vọng.
+
+Bảng 3.2. Câu hỏi nghiên cứu và phương pháp trả lời
+
+ Câu hỏi     Nội dung                              Phương pháp trả lời       Kết quả kỳ vọng
+ MRQ         Cách chia tập làm sai lệch phép đo    Chạy ba cách chia trên    Bộ bảng có SLI, xếp
+             đến mức nào trên hệ thống gợi ý       cùng dữ liệu, đọc SLI     hạng, thiên lệch và
+             phim quy mô lớn?                      trước, rồi đọc điểm và    giới hạn cấu hình.
+                                                   chi phí.
+ RQ1         Chiến lược chia có làm đảo thứ hạng   So sánh thứ hạng của      Thứ hạng kèm khoảng
+             mô hình không?                        đối chuẩn và ALS qua      cách điểm; Nemenyi
+                                                   ba cách chia; dùng        CD 0,0663 cho bốn mô
+                                                   Friedman và Nemenyi       hình dùng chung tập
+                                                   khi cùng tập người        người dùng.
+                                                   dùng.
+ RQ2         Thiên lệch phổ biến thay đổi bao      Tính độ phủ danh mục,     Bảng chỉ số công bằng
+             nhiêu khi đổi cách chia?              độ phủ đuôi dài, Gini     theo từng cách chia,
+                                                   phơi bày và tỷ lệ thiên   tách khỏi phép đo chi
+                                                   lệch phổ biến cạnh SLI.   phí.
+ RQ3         Chi phí vận hành của mỗi cách chia    Ghi thời gian chạy,       Bảng chi phí có cấu
+             lớn đến đâu?                          RAM, VRAM và hoạt         hình phần cứng; không
+                                                   động đĩa trong phép đo    trộn với kết quả chất
+                                                   chi phí riêng.            lượng.
+ RQ4         Giao thức kiểm toán ba bước có chặn   Áp dụng ba bước cho       Danh sách cặp bị chặn
+             được so sánh không hợp lệ không?      các cặp cách chia, đối    kèm lý do; ngưỡng nội
+                                                   chiếu mức lệch mẫu với    bộ 1,2 lần.
+                                                   ngưỡng nội bộ.
+
+
+      Câu hỏi chính bao trùm bốn câu phụ, nên không câu phụ nào đứng riêng. RQ1 và
+RQ3 nối trực tiếp với SO3, RQ2 và RQ4 nối với SO2 và SO4. RQ5 về chuyển miền được
+giữ làm hướng mở rộng ở Mục 3.5.3; đưa vào bảng lúc này sẽ hứa một phép đo ngoài phạm
+vi dữ liệu đang có. Cách giữ năm dòng như trên giúp người đọc đối chiếu từng câu hỏi với
+một sản phẩm cụ thể.
+     Cách chia bảng theo bốn câu phụ cũng tránh gộp nhầm hai loại chi phí. RQ3 hỏi chi
+phí vận hành, nên câu trả lời là thời gian, bộ nhớ và hoạt động đĩa trong phép đo riêng. RQ1
+và RQ2 hỏi tín hiệu đo, nên câu trả lời là SLI, độ phủ và thứ hạng. Nếu gộp hai loại đó vào
+một câu, người đọc dễ kết luận mô hình chạy lâu hơn thì tốt hơn, trong khi đề tài không đo
+quan hệ nhân quả đó. Việc tách câu hỏi giúp bảng kết quả sau này có cột riêng cho từng ý.
+     Cách chia bảng theo bốn câu phụ cũng tránh gộp nhầm hai loại chi phí. RQ3 hỏi chi
+phí vận hành, nên câu trả lời là thời gian, bộ nhớ và hoạt động đĩa trong phép đo riêng. RQ1
+và RQ2 hỏi tín hiệu đo, nên câu trả lời là SLI, độ phủ và thứ hạng. Nếu gộp hai loại đó vào
+một câu, người đọc dễ kết luận mô hình chạy lâu hơn thì tốt hơn, trong khi đề tài không đo
+quan hệ nhân quả đó. Việc tách câu hỏi giúp bảng kết quả sau này có cột riêng cho từng ý.
+                                                  23
+
+3.2.2. Kiểm tra tiêu chí FINER
+    Khung FINER được kiểm bằng bằng chứng đã có, không bằng câu trả lời có hay đạt.
+Bảng 3.3 ghi năm tiêu chí và bằng chứng tương ứng.
+Bảng 3.3. Kiểm tra đề tài theo khung FINER
+
+ Tiêu chí               Câu hỏi đánh giá                Bằng chứng cụ thể
+ F – Feasible (Khả      Có đủ dữ liệu, kỹ năng, thời    MovieLens 25M đã tải và đo; khung thực
+ thi)                   gian và phần cứng?              nghiệm chạy được; PySpark 4.2.0, HDFS,
+                                                        MapReduce Java, MongoDB, R và Streamlit đã
+                                                        dùng được.
+ I – Interesting (Thú   Kết quả có ý nghĩa với cách     Câu hỏi trung tâm là cách đo có đúng hay không,
+ vị)                    đọc điểm không?                 nên ảnh hưởng đến mọi so sánh mô hình. Chỉ
+                                                        số SLI cho thấy điểm đẹp nhất đi với rò rỉ nặng
+                                                        nhất.
+ N – Novel (Mới mẻ)     Có gì khác so với nghiên cứu    SLI do đề tài định nghĩa. Với cách để lại tương
+                        đã có?                          tác mới nhất, định nghĩa toàn cục cho 99,9988%
+                                                        rò rỉ trong khi định nghĩa tương đối cho 0%;
+                                                        Mục 2.3.3 ghi khoảng trống này.
+ E – Ethical (Đạo       Dữ liệu hợp pháp và có trích    Người dùng được ẩn danh, bộ dữ liệu dùng cho
+ đức)                   nguồn không?                    nghiên cứu và được trích dẫn từ tài liệu mô tả
+                                                        chính thức [5].
+ R – Relevant (Liên     Kết quả giải quyết vấn đề nào   Giao thức dùng được cho tập dữ liệu có
+ quan)                  đã nêu?                         timestamp; Mục 2.1.3 đã nêu hậu quả của rò
+                                                        rỉ và mất mẫu đánh giá.
+
+      Năm dòng FINER có hai dòng mang nặng bằng chứng nhất. Dòng mới mẻ nối thẳng
+vào khoảng trống đã xác lập ở Chương 2, vì phát hiện về hai định nghĩa SLI không được
+gán cho bài trước. Dòng liên quan nối thẳng vào phát biểu vấn đề, vì giao thức chỉ có giá
+trị khi giải được tình huống điểm cao do rò rỉ. Ba dòng còn lại khóa bằng dữ liệu, quy trình
+đã chạy và nguồn dữ liệu có trích dẫn.
+       Ba dòng FINER còn lại cũng cần bằng chứng. Dòng khả thi không viện dẫn thiết bị
+chưa mua mà kể đúng thành phần đã chạy. Dòng thú vị đặt câu hỏi về cách đo, vì một chỉ
+số xếp hạng cao không tự chứng minh phép đo đúng. Dòng đạo đức gắn trách nhiệm với
+nguồn dữ liệu đã trích. Cả năm ô vì thế có thể bị phản biện bằng cách yêu cầu xem lại dữ
+liệu, log hoặc trích dẫn tương ứng.
+       Ba dòng FINER còn lại cũng cần bằng chứng. Dòng khả thi không viện dẫn thiết bị
+chưa mua mà kể đúng thành phần đã chạy. Dòng thú vị đặt câu hỏi về cách đo, vì một chỉ
+số xếp hạng cao không tự chứng minh phép đo đúng. Dòng đạo đức gắn trách nhiệm với
+nguồn dữ liệu đã trích. Cả năm ô vì thế có thể bị phản biện bằng cách yêu cầu xem lại dữ
+liệu, log hoặc trích dẫn tương ứng.
+3.3. Phương pháp nghiên cứu dự kiến
+3.3.1. Loại hình nghiên cứu và thiết kế tổng thể
+     Đề tài dùng thực nghiệm kết hợp phân tích thiết kế đánh giá. Lý do chọn loại hình
+này là hiệu ứng của cách chia tập chỉ lộ ra khi cùng một dữ liệu được đo lại với cùng một
+mô hình. Thiết kế tổng thể gồm năm chặng, được minh họa tại Hình 3.1.
+                                             24
+
+   Dữ liệu Movie-    Ba cách chia tập      SLI và giao
+                                                          Đối chuẩn và ALS   Đánh giá và kiểm định
+     Lens 25M                            thức kiểm toán
+
+
+                        Hình 3.1. Sơ đồ thiết kế nghiên cứu tổng thể
+
+
+      Chặng kiểm toán đứng trước chặng đọc điểm, nên SLI không bị kéo theo kỳ vọng về
+điểm cao. Biến độc lập là ba cách chia: ngẫu nhiên 80/20, theo thời gian toàn cục và để
+lại tương tác mới nhất của mỗi người. Biến phụ thuộc gồm SLI, NDCG@10, tỷ lệ đảo thứ
+hạng, bộ chỉ số thiên lệch và chi phí. Biến kiểm soát gồm seed 42, ngưỡng rating >=
+4.0, K = 10 và local[4]. Phần kiểm định dùng Friedman và Nemenyi cho bốn mô hình
+dùng chung tập người dùng; SASRec+CE chạy trên RTX 4050 Laptop 6 GB và không đưa
+vào nhóm so cặp đó.
+      Loại hình thực nghiệm được chọn vì đề tài cần kiểm một hiệu ứng có thể lặp lại, không
+chỉ kể một trường hợp. Phân tích thiết kế đánh giá đi kèm để giải thích tại sao cùng một
+mô hình cho điểm khác nhau khi đổi cách chia. Cách kết hợp này cũng tránh kết luận quá
+đà từ một bảng: mọi nhận định về thứ hạng chỉ đúng trong cấu hình đã ghi, gồm seed 42,
+ngưỡng liên quan và tập người dùng được đánh giá. Phần kiểm chứng vì thế gồm cả đối
+chiếu số liệu lẫn đối chiếu điều kiện đo.
+      Loại hình thực nghiệm được chọn vì đề tài cần kiểm một hiệu ứng có thể lặp lại, không
+chỉ kể một trường hợp. Phân tích thiết kế đánh giá đi kèm để giải thích tại sao cùng một
+mô hình cho điểm khác nhau khi đổi cách chia. Cách kết hợp này cũng tránh kết luận quá
+đà từ một bảng: mọi nhận định về thứ hạng chỉ đúng trong cấu hình đã ghi, gồm seed 42,
+ngưỡng liên quan và tập người dùng được đánh giá. Phần kiểm chứng vì thế gồm cả đối
+chiếu số liệu lẫn đối chiếu điều kiện đo.
+3.3.2. Quy trình thu thập dữ liệu
+      Nguồn dữ liệu là bộ MovieLens ml-25m, gồm sáu tệp ở định dạng dấu phẩy. Tệp
+ratings.csv dựng ma trận tương tác với bốn trường userID, movieId, rating và timestamp.
+Tệp này có 25.000.095 dòng, 162.541 người dùng và 59.047 phim; mốc thời gian chạy từ
+1995-01-09 đến 2019-11-21. Nguồn dữ liệu được trích theo tài liệu mô tả chính thức [5].
+Các tệp còn lại giữ thể loại, thẻ, liên kết ngoài và điểm genome; chúng không thay thế ma
+trận tương tác.
+     Quy trình xử lý bắt đầu từ HDFS, chuyển sang Parquet, rồi lọc tương tác có rating
+>= 4.0. Mốc thời gian được khóa từ timestamp, không suy từ thứ tự dòng. Sau đó đề tài
+sinh ba cách chia trên cùng bản gốc và tính SLI trước khi đọc bất kỳ điểm xếp hạng nào.
+MapReduce Java đếm tương tác phổ biến, PySpark dựng ma trận, MongoDB giữ số liệu
+kiểm toán và R với Streamlit trình bày kết quả. Nếu một khâu lệch khóa, quy trình quay lại
+bước khóa mốc thay vì sửa số liệu đầu ra.
+      Khi dữ liệu lệch mốc, đề tài xử lý ngay ở bước khóa thời gian thay vì cắt dòng theo
+cảm tính. Trường hợp tương tác có cùng giây được giữ lại và chỉ coi là rò rỉ khi mốc của
+tập kiểm tra sớm hơn mốc cuối của chính người đó. Nếu một người bị đưa sang cả hai phía
+                                                     25
+
+với mốc không khớp, quy trình ghi lại số lượng trước khi sửa cách chia. Cách làm này giữ
+cho SLI phản ánh cấu trúc dữ liệu, không phản ánh thao tác sửa tay.
+      Khi dữ liệu lệch mốc, đề tài xử lý ngay ở bước khóa thời gian thay vì cắt dòng theo
+cảm tính. Trường hợp tương tác có cùng giây được giữ lại và chỉ coi là rò rỉ khi mốc của
+tập kiểm tra sớm hơn mốc cuối của chính người đó. Nếu một người bị đưa sang cả hai phía
+với mốc không khớp, quy trình ghi lại số lượng trước khi sửa cách chia. Cách làm này giữ
+cho SLI phản ánh cấu trúc dữ liệu, không phản ánh thao tác sửa tay.
+3.3.3. Phương pháp phân tích và công nghệ sử dụng
+      SLI là chỉ số do đề tài đề xuất, không phải chỉ số trích từ bài trước. Với mỗi người
+dùng u, gọi t(u)
+              max là mốc cuối cùng mà tập huấn luyện còn thấy về người đó. Một tương tác
+trong tập kiểm tra bị coi là rò rỉ khi mốc của nó sớm hơn t(u)max . Công thức (3.1) lấy trung
+bình tỷ lệ rò rỉ trên từng người, thay vì gộp toàn bộ tập kiểm tra làm một mẫu.
+
+                               1        X                                     (u)
+                                                 {(u, i, t) ∈ Dtest (u) : t < tmax }
+                    SLI =                                                               (3.1)
+                            |Utest |                         |Dtest (u)|
+                                       u∈Utest
+
+      Chất lượng xếp hạng được đọc bằng NDCG ở K = 10. Công thức (3.2) cho thấy điểm
+chỉ có nghĩa sau khi danh sách được xếp theo mức liên quan và chuẩn hóa bằng danh sách
+lý tưởng.
+
+                           DCG@k                                X
+                                                                k
+                                                                    2relr − 1
+                 NDCG@k =        ,                      DCG@k =                         (3.2)
+                          IDCG@k                                  log2 (r + 1)
+                                                                      r=1
+
+      Ba tầng đối chuẩn gồm MostPopular và Random ở tầng sàn, ALS và ItemKNN ở tầng
+kinh điển, SASRec+CE ở tầng mô hình chuỗi. ALS và ItemKNN chạy trong Spark trên
+CPU; SASRec+CE dùng GPU RTX 4050 Laptop 6 GB và chỉ đưa vào phép đo riêng khi
+tập người dùng khác tập dùng cho Nemenyi. Ngưỡng SLI gồm 0,05 và 0,30; đây là ngưỡng
+nội bộ do đề tài chọn từ số liệu đo được, không phải ngưỡng chuẩn công bố. Giao thức ba
+bước gồm báo SLI trước điểm, báo số người dùng có tương tác liên quan song song và chặn
+so sánh khi hai mẫu lệch quá 1,2 lần.
+     Kiến trúc hệ thống gồm bốn tầng. Tầng lưu trữ giữ dữ liệu gốc và dạng Parquet trên
+HDFS. Tầng xử lý dùng MapReduce Java cho đếm số lượt phổ biến và PySpark cho ma trận
+tương tác. Tầng kết quả lưu số liệu kiểm toán trong MongoDB để truy vết theo từng cấu
+hình. Tầng trình bày dùng R và Streamlit để đọc bảng SLI cạnh bảng điểm. SASRec+CE
+được thêm ở cuối như mô hình chuỗi đối chiếu, không thay thế ba tầng kia.
+     Kiến trúc hệ thống gồm bốn tầng. Tầng lưu trữ giữ dữ liệu gốc và dạng Parquet trên
+HDFS. Tầng xử lý dùng MapReduce Java cho đếm số lượt phổ biến và PySpark cho ma trận
+tương tác. Tầng kết quả lưu số liệu kiểm toán trong MongoDB để truy vết theo từng cấu
+hình. Tầng trình bày dùng R và Streamlit để đọc bảng SLI cạnh bảng điểm. SASRec+CE
+được thêm ở cuối như mô hình chuỗi đối chiếu, không thay thế ba tầng kia.
+                                              26
+
+3.4. Kế hoạch thực hiện
+3.4.1. Bảng kế hoạch theo giai đoạn (Timeline)
+     Kế hoạch có năm giai đoạn từ 12/2026 đến 06/2027. Mỗi giai đoạn có hoạt động và
+đầu ra kiểm được, được gom tại Bảng 3.4.
+
+Bảng 3.4. Kế hoạch thực hiện theo giai đoạn
+
+ Giai đoạn              Thời gian   Hoạt động chi tiết                      Kết quả đầu ra
+ G1: Hoàn thiện thực     12/2026    Thêm lặp seed ngoài seed 42, đối        Bảng kết quả có nhiều
+ nghiệm                             chuẩn EASE và khóa lại bảng ba cách     lặp seed; cấu hình
+                                    chia.                                   được ghi rõ.
+ G2: Chuẩn hóa kiểm     01/2027     Chuẩn hóa và trình bày kết quả Fried-   Bảng kiểm định có CD
+ định                               man, Nemenyi; bổ sung khoảng tin        0,0663 và kết luận
+                                    cậy và Wilcoxon khi cùng tập người      từng cặp so sánh.
+                                    dùng.
+ G3: Viết báo cáo và    02/2027     Viết nháp đề cương, dựng bảng SLI       Bản nháp có đủ bảng,
+ minh họa                           và bản demo trực quan.                  sơ đồ và giải thích giới
+                                                                            hạn.
+ G4: Phản biện và sửa   03/2027     Rà soát số liệu, nhãn, câu dẫn và các   Bản cuối có danh mục
+                                    phép đo còn thiếu.                      lỗi đã sửa.
+ G5: Bảo vệ và bàn      06/2027     Trình bày đề cương, nhận phản biện      Slide bảo vệ và bộ kết
+ giao                               và bàn giao quy trình tái lập.          quả truy vết được.
+
+
+      Mốc G1 và G2 chỉ là kế hoạch, dù một phần kiểm định đã chạy. Friedman và Nemenyi
+đã có kết quả từ 2026-12-01, nên G2 không viết lại như việc chưa từng làm; việc cần làm là
+chuẩn hóa cách trình bày và bổ sung phép phù hợp cho từng nhóm mô hình. G5 chốt bằng
+quy trình tái lập, không chỉ bằng slide. Các mốc này khớp với khung thời gian đã dùng khi
+thuyết trình.
+      Thứ tự năm mốc có phụ thuộc. G1 phải khóa cấu hình trước vì G2 chỉ có ý nghĩa khi
+biết nhóm mô hình nào dùng chung tập người dùng. G3 không bắt đầu khi bảng kiểm định
+còn thiếu điều kiện đọc, nếu không bản nháp sẽ phải sửa ngay ở G4. G5 giữ lại một tháng
+sau G4 để có thời gian nhận phản biện và bàn giao. Cách xếp mốc này không hứa thêm kết
+quả mới; nó bảo đảm mỗi mốc có đầu ra để nghiệm thu.
+      Thứ tự năm mốc có phụ thuộc. G1 phải khóa cấu hình trước vì G2 chỉ có ý nghĩa khi
+biết nhóm mô hình nào dùng chung tập người dùng. G3 không bắt đầu khi bảng kiểm định
+còn thiếu điều kiện đọc, nếu không bản nháp sẽ phải sửa ngay ở G4. G5 giữ lại một tháng
+sau G4 để có thời gian nhận phản biện và bàn giao. Cách xếp mốc này không hứa thêm kết
+quả mới; nó bảo đảm mỗi mốc có đầu ra để nghiệm thu.
+3.4.2. Quản lý rủi ro (Risk Management)
+      Năm rủi ro dưới đây đều có bằng chứng từ cấu hình thực tế. Phương án xử lý ghi rõ
+việc phải làm, không dừng ở lời hứa. Bảng 3.5 ghi xác suất, mức ảnh hưởng và cách xử lý.
+                                                 27
+Bảng 3.5. Nhận diện rủi ro và phương án ứng phó
+
+ Rủi ro                             Xác suất          Ảnh hưởng    Phương án ứng phó cụ thể
+ Kết quả chỉ có seed 42, chưa đủ      Cao                Cao       Ghi seed trong mọi bảng, thêm lặp
+ bằng chứng ổn định.                                               seed ở G1 và tách số liệu cũ khỏi
+                                                                   số liệu bổ sung.
+ Spark chạy local[4], không            Cao            Trung bình   Giữ nhãn cấu hình ngay cạnh
+ phải cụm phân tán.                                                bảng kết quả; dùng MapReduce
+                                                                   Java làm phần xử lý phân tán đã
+                                                                   kiểm.
+ Chia theo thời gian toàn cục làm      Cao               Cao       Báo số người dùng được đánh giá
+ tập đánh giá co lại.                                              cạnh SLI và điểm; không so sánh
+                                                                   điểm giữa các cách chia khi tập
+                                                                   người dùng khác nhau.
+ SASRec+CE và bốn mô hình kia       Trung bình           Cao       Giữ kiểm định trong nhóm bốn
+ không dùng chung tập đánh giá.                                    mô hình dùng chung tập người
+                                                                   dùng, với Nemenyi CD 0,0663;
+                                                                   báo SASRec+CE ở phép đo riêng.
+ Ảnh minh chứng cho thao tác        Trung bình          Thấp       Bổ sung ảnh thật vào phần phụ lục
+ kiểm toán chưa đủ.                                                trước G4; nếu chưa có thì ghi rõ
+                                                                   nội dung ảnh trong caption.
+
+
+      Rủi ro đầu tiên và thứ ba đáng chú ý nhất vì đổi trực tiếp kết luận. Seed đơn không cho
+phép nói kết quả ổn định, và tập đánh giá co lại không cho phép so điểm như thể ba cách
+chia cùng một mẫu. Hai rủi ro cuối liên quan đến cách trình bày: một số mô hình không
+thể đưa vào cùng bảng kiểm định, và ảnh minh chứng cần nội dung thật trước khi bảo vệ.
+Cách xử lý được ghi ngay trong từng dòng để G4 chỉ việc đối chiếu.
+      Mỗi rủi ro được đi kèm một tín hiệu phát hiện. Seed đơn được nhận diện khi bảng kết
+quả không có cột cấu hình lặp. Cấu hình local[4] được nhận diện khi nhãn phần cứng bị
+thiếu. Tập đánh giá co lại được nhận diện qua số người dùng được đánh giá ở cạnh SLI.
+Cặp mô hình không cùng tập người dùng được nhận diện khi kiểm định không thể gom vào
+một bảng. Ảnh minh chứng được nhận diện khi caption không mô tả được nội dung nhìn
+thấy. Nhờ vậy G4 đối chiếu từng rủi ro với một ô cụ thể.
+      Mỗi rủi ro được đi kèm một tín hiệu phát hiện. Seed đơn được nhận diện khi bảng kết
+quả không có cột cấu hình lặp. Cấu hình local[4] được nhận diện khi nhãn phần cứng bị
+thiếu. Tập đánh giá co lại được nhận diện qua số người dùng được đánh giá ở cạnh SLI.
+Cặp mô hình không cùng tập người dùng được nhận diện khi kiểm định không thể gom vào
+một bảng. Ảnh minh chứng được nhận diện khi caption không mô tả được nội dung nhìn
+thấy. Nhờ vậy G4 đối chiếu từng rủi ro với một ô cụ thể.
+3.5. Kết quả dự kiến và ý nghĩa nghiên cứu
+3.5.1. Kết quả kỹ thuật dự kiến
+     Ba nhóm kết quả kỹ thuật được đối chiếu với số đã có và cơ sở khoa học từ Chương
+2. Bảng 3.6 ghi rõ điều kiện của từng số, tránh đọc nhầm giữa ba cách chia.
+                                               28
+Bảng 3.6. Kết quả kỹ thuật dự kiến
+
+ Chỉ số                            Hiện trạng             Mục tiêu        Cơ sở khoa học
+ SLI tương đối                   Chia ngẫu nhiên       Báo SLI trước      SLI do đề tài đề xuất; rò
+                                98,91%; chia theo      mọi bảng điểm,     rỉ đổi thứ hạng đã được
+                                thời gian và để lại    kèm ba mức tại     chỉ ra [1].
+                               tương tác mới nhất       0,05 và 0,30.
+                                     đều 0%.
+ Đảo thứ hạng                 ALS ở NDCG@10            Báo độ chênh       Chiến lược chia tác động
+                                 được 0,2581 khi      kèm kiểm định;      đến thứ hạng mô hình
+                                 chia ngẫu nhiên,      Nemenyi CD         chuỗi [3].
+                              0,1332 khi chia theo    0,0663 cho bốn
+                              thời gian và 0,0469     mô hình cùng tập
+                              khi để lại tương tác      người dùng.
+                                    mới nhất.
+ Thiên lệch và độ phủ            Bộ chỉ số đã đo       Trình bày cạnh     Thiên lệch phổ biến thay
+                                 riêng, chưa gộp      SLI; tách phép đo   đổi theo chiến lược đánh
+                              thành kết luận chéo      chi phí ra bảng    giá [2].
+                                     với SLI.               riêng.
+
+
+      Số liệu trong bảng chỉ là hiện trạng đã đo, không phải lời hứa số mới. SLI tính theo
+Công thức (3.1) giải thích vì sao cách chia ngẫu nhiên có điểm cao nhất nhưng không đáng
+tin. NDCG@10 tính theo Công thức (3.2) cho thấy độ chênh giữa ba cách chia lớn đến mức
+nào. Ba sản phẩm đầu ra gồm bảng SLI, bảng kiểm định và bảng chỉ số thiên lệch; phép đo
+chi phí riêng đứng ngoài ba bảng này.
+      Ba nhóm kết quả trên không đứng riêng. SLI là điều kiện để đọc NDCG@10, NDCG@10
+là nơi thấy độ chênh giữa ba cách chia, và bộ chỉ số thiên lệch cho biết độ chênh đó đi kèm
+thay đổi gì về công bằng. Nếu thiếu một nhóm, kết luận sẽ lệch: chỉ có SLI thì không biết
+hệ quả trên xếp hạng; chỉ có NDCG thì không biết điểm cao có đến từ rò rỉ hay không; chỉ
+có thiên lệch thì không biết chi phí của cách chia sạch. Đây là lý do bảng giữ ba dòng và
+khóa mỗi dòng bằng một trích dẫn đã có.
+      Ba nhóm kết quả trên không đứng riêng. SLI là điều kiện để đọc NDCG@10, NDCG@10
+là nơi thấy độ chênh giữa ba cách chia, và bộ chỉ số thiên lệch cho biết độ chênh đó đi kèm
+thay đổi gì về công bằng. Nếu thiếu một nhóm, kết luận sẽ lệch: chỉ có SLI thì không biết
+hệ quả trên xếp hạng; chỉ có NDCG thì không biết điểm cao có đến từ rò rỉ hay không; chỉ
+có thiên lệch thì không biết chi phí của cách chia sạch. Đây là lý do bảng giữ ba dòng và
+khóa mỗi dòng bằng một trích dẫn đã có.
+3.5.2. Tác động kinh doanh (Business Impact)
+      ROI không được ghi số giả vì đề tài không có số liệu quy đổi tiền. Phép đo chi phí
+riêng đã ghi thời gian chạy, RAM, VRAM và hoạt động đĩa trên RTX 4050 Laptop 6 GB;
+bốn mô hình đối chuẩn chạy trong Spark trên CPU. Nhóm số đó mô tả chi phí vận hành,
+không phải chất lượng dự báo, nên không đưa vào cùng bảng với NDCG@10.
+     Tác động thiết thực nằm ở việc rút ngắn kiểm toán và tránh chạy lại một so sánh sai.
+Giao thức bắt người đọc báo SLI trước khi báo điểm, nên một bảng có rò rỉ nghiêm trọng
+                                            29
+
+bị chặn sớm. Với người triển khai hệ thống gợi ý, điều này tiết kiệm thời gian kiểm tra lại
+và giảm nguy cơ chọn mô hình chỉ vì tập kiểm tra lọt tương tác tương lai. Tác động này
+được tính bằng thời gian kiểm toán và số cặp so sánh bị chặn, không bằng VNĐ suy diễn.
+      Giá trị kinh tế vì thế được trình bày theo cấp độ ra quyết định. Cấp đầu là tránh chạy
+lại một so sánh sai, đo bằng số cặp bị chặn. Cấp kế là rút ngắn thời gian kiểm toán, đo bằng
+thời gian tính SLI cho một cách chia mới. Cấp cuối là chọn đúng cách chia trước khi triển
+khai mô hình, đo bằng việc bảng kết quả có hay không có cột SLI. Ba cấp này không quy
+đổi ra tiền, nhưng đều kiểm được khi bàn giao.
+      Giá trị kinh tế vì thế được trình bày theo cấp độ ra quyết định. Cấp đầu là tránh chạy
+lại một so sánh sai, đo bằng số cặp bị chặn. Cấp kế là rút ngắn thời gian kiểm toán, đo bằng
+thời gian tính SLI cho một cách chia mới. Cấp cuối là chọn đúng cách chia trước khi triển
+khai mô hình, đo bằng việc bảng kết quả có hay không có cột SLI. Ba cấp này không quy
+đổi ra tiền, nhưng đều kiểm được khi bàn giao.
+3.5.3. Đóng góp khoa học và hướng mở rộng
+     Đề tài tạo ba tạo tác nối đúng vào khoảng trống ở Mục 2.3.3. Thứ nhất là SLI, thuộc
+dạng khái niệm và mô hình, với công thức, mẫu số theo từng người dùng và ba ngưỡng nội
+bộ. Thứ hai là giao thức kiểm toán ba bước, thuộc dạng phương pháp, với luật chặn so sánh
+khi hai mẫu lệch quá ngưỡng đã chọn. Thứ ba là quy trình tái lập, thuộc dạng hiện thực
+hóa, gồm cách sinh ba cách chia, cách tính SLI và cách ghi cấu hình. Đây là đóng góp về
+đánh giá, không phải thuật toán gợi ý mới.
+      Ba hướng mở rộng được giữ lại sau đề cương. Thứ nhất là thêm lặp seed để kiểm
+mức ổn định của bảng xếp hạng. Thứ hai là chuyển miền, tức áp dụng giao thức cho tập dữ
+liệu có cấu trúc tương tác khác MovieLens. Thứ ba là bổ sung mô hình chuỗi khác ngoài
+SASRec+CE trong cùng điều kiện đánh giá. Công trình trước đã đặt vấn đề về độ hiệu lực
+của thiết kế đánh giá [4], nên ba hướng này cần giữ nguyên cách báo cáo SLI trước khi so
+điểm.
+      Đề tài có tiềm năng trình bày dạng đề cương tại hội nghị chuyên ngành hoặc gửi bài
+dài hơn tới tạp chí ACM TOIS sau khi có thêm lặp seed. Đây mới là định hướng công bố,
+không phải khẳng định bài đã được nộp hay đã được chấp nhận. Sản phẩm sẵn có để bàn
+giao là bảng kết quả, giao thức và quy trình tái lập, đúng ba tạo tác đã nêu.
+     Ba tạo tác cũng được phân biệt bằng nơi dùng. SLI được dùng khi đọc một bảng kết
+quả, nên thuộc dạng khái niệm và mô hình. Giao thức ba bước được dùng khi quyết định
+cặp nào được so sánh, nên thuộc dạng phương pháp. Quy trình tái lập được dùng khi người
+khác chạy lại từ dữ liệu gốc, nên thuộc dạng hiện thực hóa. Phân biệt ba chỗ dùng giúp hội
+đồng kiểm đóng góp mà không nhầm lẫn giữa chỉ số, luật chặn và bản chạy lại.
+     Ba tạo tác cũng được phân biệt bằng nơi dùng. SLI được dùng khi đọc một bảng kết
+quả, nên thuộc dạng khái niệm và mô hình. Giao thức ba bước được dùng khi quyết định
+cặp nào được so sánh, nên thuộc dạng phương pháp. Quy trình tái lập được dùng khi người
+khác chạy lại từ dữ liệu gốc, nên thuộc dạng hiện thực hóa. Phân biệt ba chỗ dùng giúp hội
+                                           30
+
+đồng kiểm đóng góp mà không nhầm lẫn giữa chỉ số, luật chặn và bản chạy lại.
+3.6. Tổng kết chương 3
+      Tiêu đề, mục tiêu và câu hỏi nghiên cứu đã được khóa thành một bộ; mỗi câu hỏi có
+phương pháp và đầu ra đo được. Thiết kế thực nghiệm, nguồn dữ liệu và kế hoạch năm giai
+đoạn đã làm rõ cách chạy đề tài và cách xử lý rủi ro. Kết quả dự kiến, tác động và ba tạo
+tác đã nối đề tài trở lại khoảng trống đã xác lập ở Chương 2. Toàn bộ đề cương này sẽ được
+nhìn lại và tự đánh giá trong phần Kết luận.
+                                                    31
+
+                                            KẾT LUẬN
+
+
+  Hướng dẫn viết mục này: Trọng số: 5% tổng điểm. Độ dài khuyến nghị: 1–2 trang. Phần này không
+  phải là tóm tắt lại toàn bộ nội dung đã viết, vì người đọc đã đọc nội dung đó rồi. Đây là nơi nhìn lại toàn
+  bộ hành trình nghiên cứu với góc nhìn tổng thể, tự đánh giá trung thực, và chỉ ra con đường tiếp theo.
+
+
+1. Tóm tắt kết quả đạt được
+
+  Hướng dẫn viết mục này: Không quá nửa trang. Tóm tắt mỗi chương bằng hai đến ba câu: Chương
+  1 đã hệ thống hóa được gì; Chương 2 xác định vấn đề gì và tìm thấy Gap nào; Chương 3 đề xuất giải
+  pháp gì và dự kiến kết quả ra sao. Dùng ngôn ngữ kết nối giữa các chương, không liệt kê rời rạc.
+
+
+     Nội dung của phần này.
+2. Tự đánh giá tính khả thi
+
+  Hướng dẫn viết mục này: Đánh giá trung thực bốn yếu tố: dữ liệu, kỹ năng, ngân sách, thời gian.
+  Không nói ”tất cả đều ổn” nếu có rủi ro thực sự.
+
+
+     Nội dung của phần này. Kết quả tự đánh giá được tổng hợp tại Bảng KL1.
+
+Bảng KL1. Tự đánh giá tính khả thi của đề cương
+
+ Yếu tố                   Tự đánh giá (Học viên điền)                                Mức độ sẵn sàng
+ Dữ liệu                  [Đã được cam kết cấp phép / Chưa xác nhận / Cần            [Cao / TB / Thấp]
+                          phương án dự phòng]
+ Kỹ năng kỹ thuật         [Đã thành thạo / Cần học thêm X / Cần hỗ trợ từ            [Cao / TB / Thấp]
+                          Y]
+ Ngân sách                [Đã có nguồn / Cần xin thêm / Dùng free tier đủ]           [Cao / TB / Thấp]
+ Thời gian                [Khả thi / Có rủi ro trễ GĐ X / Cần điều chỉnh             [Cao / TB / Thấp]
+                          GĐ Y]
+
+
+3. Những hạn chế của đề cương hiện tại
+
+  Hướng dẫn viết mục này: Nêu thẳng hai đến ba hạn chế của đề cương (phạm vi giới hạn, giả định
+  chưa kiểm chứng...); giải thích tại sao các hạn chế này chấp nhận được trong bối cảnh tiểu luận thạc sĩ.
+  Đây không phải điểm trừ, vì người chấm đánh giá cao học viên nhận thức được giới hạn của mình.
+
+
+     Nội dung của phần này.
+4. Bài học kinh nghiệm và hướng nghiên cứu tương lai
+                                                32
+
+Hướng dẫn viết mục này: Nêu bài học về phương pháp luận; bài học về công cụ (Mendeley/Zotero);
+và hai đến ba hướng nghiên cứu tương lai cụ thể, liên kết với mục 3.5.3.
+
+
+   Nội dung của phần này.
+                                            33
+
+                            TÀI LIỆU THAM KHẢO
+
+ [1] Y. Ji, A. Sun, J. Zhang, and C. Li, “A critical study on data leakage in recommender
+     system offline evaluation,” ACM Transactions on Information Systems, vol. 41, pp. 1–
+     31, May 2023.
+
+ [2] S. Daniil et al., “Reproducing popularity bias in recommendation: The effect of evalu-
+     ation strategies,” ACM Transactions on Recommender Systems, vol. 2, pp. 1–24, Mar.
+     2024.
+
+ [3] D. Gusak, A. Volodkevich, A. Klenitskiy, A. Vasilev, and E. Frolov, “Time to split:
+     Exploring data splitting strategies for offline evaluation of sequential recommenders,”
+     in Proceedings of the 19th ACM Conference on Recommender Systems, RecSys ’25,
+     (Vienna, Austria), pp. 874–883, Association for Computing Machinery, Sept. 2025.
+
+ [4] S. Parajuli, S. V. Barenji, and M. D. Ekstrand, “On the convergent validity of offline
+     evaluation designs for recommender systems,” in Proceedings of the 20th ACM Con-
+     ference on Recommender Systems, RecSys ’26, pp. 410–418, Association for Com-
+     puting Machinery, Sept. 2026.
+
+ [5] F. M. Harper and J. A. Konstan, “The MovieLens datasets: History and context,”
+     ACM Transactions on Interactive Intelligent Systems, vol. 5, pp. 1–19, Dec. 2015.
+
+ [6] J. Chen, H. Dong, X. Wang, F. Feng, M. Wang, and X. He, “Bias and debias in recom-
+     mender system: A survey and future directions,” ACM Transactions on Information
+     Systems, vol. 41, no. 3, pp. 1–39, 2023.
+
+ [7] A. Klimashevskaia, D. Jannach, M. Elahi, and C. Trattner, “A survey on popularity
+     bias in recommender systems,” User Modeling and User-Adapted Interaction, vol. 34,
+     no. 5, pp. 1777–1834, 2024.
+
+ [8] G. Meehan and J. Pauwels, “On inherited popularity bias in cold-start item recom-
+     mendation,” in Proceedings of the 19th ACM Conference on Recommender Systems,
+     RecSys ’25, (Vienna, Austria), pp. 1–6, Association for Computing Machinery, Sept.
+     2025.
+
+ [9] X. Shi, Q. Liu, H. Xie, D. Wu, B. Peng, M. Shang, and D. Lian, “Relieving popularity
+     bias in interactive recommendation: A diversity-novelty-aware reinforcement learn-
+     ing approach,” ACM Transactions on Information Systems, vol. 42, no. 2, pp. 1–30,
+     2023.
+
+[10] Y.-M. Tamm, R. Damdinov, and A. Vasilev, “Quality metrics in recommender sys-
+     tems: Do we calculate metrics consistently?,” in Proceedings of the 15th ACM Con-
+                                           34
+
+     ference on Recommender Systems, RecSys ’21, pp. 708–713, Association for Com-
+     puting Machinery, Sept. 2021.
+
+[11] Z. Meng, R. McCreadie, C. Macdonald, and I. Ounis, “Exploring data splitting strate-
+     gies for the evaluation of recommendation models,” in Proceedings of the 14th ACM
+     Conference on Recommender Systems, RecSys ’20, pp. 681–686, Association for
+     Computing Machinery, Sept. 2020.
+                                            35
+
+                                      PHỤ LỤC
+
+Phụ lục A: Minh chứng nguồn tài liệu
+      Ảnh chụp của 5 tài liệu liên quan nhất với nghiên cứu. Mỗi tài liệu chụp 3 phần: trang
+đầu tiên, trang chứa thuật toán chính và trang kết luận.
+                                      36
+
+Phụ lục B: Mã nguồn chương trình (nếu có)
+    Nội dung của phần này (nếu có).
+                                         37
+
+Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát (nếu có)
+     Nội dung của phần này (nếu có).
+                                        38
+
+Phụ lục D: Dữ liệu và kết quả bổ sung (nếu có)
+     Nội dung của phần này (nếu có).
+

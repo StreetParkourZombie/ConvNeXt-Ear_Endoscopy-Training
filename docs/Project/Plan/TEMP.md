@@ -1,234 +1,270 @@
-# Plan triển khai Model G — ConvNeXt-Tiny + ResNet-18 Uncertainty-Aware Fusion
+# TEMP — Ý tưởng sửa sau audit UAGF full text ↔ Model G (2026-12-15)
 
-**Trạng thái:** plan triển khai. Chưa tạo code model, chưa train, chưa sửa A–F.
-**Cập nhật 2026-12-07:** đã audit full text/code các bài trong `docs/References/Papers/`. Plan chuyển từ tông "cải tiến riêng" sang **thích nghi có trích dẫn, có đối chiếu trùng lặp**.
+> Trạng thái: **đã triển khai phương án A 2026-12-14**; phần 1–8 giữ lại làm lịch sử đối chiếu, phần 9–11 là phản hồi/chốt. Đã sửa `src/calibrate_g.py`, generator notebook, docs drift; chưa đụng `model_g.py`, chưa train lại. PDF đã thêm vào `_manifest.json`.
 
-## 1. Mục tiêu & phạm vi
+## 1. Bằng chứng đã kiểm tra
 
-- Xây Model G theo [Paper_Comparision.md](file:///d:/Master%20Exers/Deep%20Learning/docs/Project/Plan/Paper_Comparision.md): `ConvNeXt-Tiny + ResNet-18 texture branch`, fusion có `uncertainty-aware gate`.
-- Huấn luyện **from scratch**. Không dùng trọng số pretrained. `src/train.py` vẫn truyền `pretrained=args.pretrained`; Model G phải từ chối khi tham số này bật.
-- Giữ nguyên protocol A–F: split theo nhóm, MAD=1 làm cấu hình chính, seed cố định, cùng `make_loaders`, cùng tiền xử lý 224×224. Audit dihedral leak và near-duplicate theo từng split; ghi số liệu vào artifact. Không dùng split image-level của `15_PLOS_ONE_2026_Reliable_Otitis_Media_Bias_Data_Quality.pdf` (paper đó giữ duplicate và báo 52% test có near-duplicate trong train, p5–6 Table 7).
-- Dataset chính: Kaggle 5 lớp. Dataset ngoại kiểm chứng: Figshare 4 lớp, đo ở MAD 1..6 theo script hiện có của project.
-- Không ghi số liệu của bài báo vào bảng kết quả slide. Bảng slide chỉ dùng kết quả đo được trong project A–F/G.
-- Không đổi artifact của A–F. Mọi file mới nằm ở run tag riêng hoặc file mới.
-- **Không nhận "kiến trúc mới/first/dynamic fusion mới".** Các thành phần sau đã có prior art và phải trích ngay khi nhắc tới: ConvNeXt-T + GAP/LN (Liu2022); dual ConvNeXt+ResNet, GAP→projection→per-sample softmax weights (Panicker 2026 ADAF); dual-branch AFF + GAP/LN head (Hao2023); entropy/max_prob/margin + validation temperature + MLP gate (UAGF 2026 code, `models/fusion_module.py:1-7,61-93,112-130`, `models/temperature.py:14-68`, `train.py:40-147`); dual-branch C=256, 7×7 + ECE before/after temperature fit val (DBCANet 2026 code, `src/models/dbcanet.py:24-47,74-167`, `src/models/cross_attention.py:26-45`).
-- Contribution được phép nói: **kết hợp có kiểm soát** semantic ConvNeXt-T + texture ResNet-18 **from scratch**, gate 2 nhánh dùng uncertainty đã trích nguồn, JS-divergence disagreement term làm hệ số điều hòa gate, calibration/classifier tách riêng, group-split sạch + Figshare external + ECE/CI trên otoscopy. Đây là cải tiến có kiểm soát, không phải phát minh cơ chế.
+- Full PDF UAGF là publisher PDF, 12 trang, DOI `10.1016/j.eswa.2026.133657`. Sec. 3.1–3.4 / Fig. 1–2 mô tả: 3 backbone ConvNeXt-Base + Swin-Tiny + EfficientNet-B3, SE, z-score, `p*_k = softmax(l_k/T_k)`, `u_k=[entropy, max_prob, margin]`, MLP 1024→512→128 + BN/GELU, `α=softmax(s/T)` với `T∈{0.5,1,1.5,2}`, trọng số nhân rồi concat, XGBoost/Optuna.
+- `src/models/model_g.py` khớp phần uncertainty Eq. 7–8; JS symmetric, clamp; 3 mode gate chạy đúng; gate dimension 518/519/518; params 39.531.569 / 39.531.697 / 39.531.569.
+- `runs/g_42_local_jupyter_g/best.pt` có `gate_branch_temperature = 1.0`, `classifier_temperature = 1.0` → model được train với không scaling.
+- `calibration.json` cũ (backup `calibration.json.bak_2026-12-14`) ghi `gate_branch_temperature = 2.2289`, `classifier_temperature = 1.9312`, không có `js_mode`. Artifact mới (2026-12-14) ghi branch T = 1.0 từ checkpoint, classifier T = 1.7343268840470452, có `js_mode`/provenance.
+- Reproduce lỗi thực tế: `pre_gate = F.softmax(gate_logits.mean(dim=1), dim=1)` → `IndexError: Dimension out of range (expected to be in range of [-1, 0], but got 1)`. Nếu bỏ dòng đó, `fit_temperature(gate_logits.mean(dim=1), labels)` → `RuntimeError: Expected floating point type for target with class probabilities, got Long`. Trường hợp `IndexError: Target 2 is out of bounds.` chỉ xảy ra khi gọi trực tiếp `fit_temperature(gate_logits[N,2], labels)` với nhãn 0..4.
 
-## 2. Thiết kế Model G
+## 2. Vấn đề 1 — calibration gate sai cardinality
 
-### 2.1 Kiến trúc
+### Phương án A (em đề xuất) — bỏ fit/ báo cáo gate ECE, chỉ giữ classifier ECE
 
-```text
-ảnh 224×224
-├── ConvNeXt-Tiny backbone  → feature map [B,768,7,7]  → GAP → f_c [B,768] → LayerNorm → Linear → LayerNorm → Linear project → f_c' [B,256]
-└── ResNet-18 texture branch → feature map [B,512,7,7]  → GAP → f_r [B,512] → LayerNorm → Linear → LayerNorm → Linear project → f_r' [B,256]
+Sửa `src/calibrate_g.py`:
 
-f_c' ─┬─→ branch head C → logits_c → softmax → p_c
-      └─→ feature cho gate
-f_r' ─┬─→ branch head R → logits_r → softmax → p_r
-      └─→ feature cho gate
+- Giữ `gate_branch_temperature` đọc từ checkpoint (legacy = 1.0), **không fit lại từ logits 2 cột**. Ghi `gate_branch_temperature_source`.
+- `collect` vẫn chia logits nhánh cho `gate_branch_temperature`, chia logits classifier cho `classifier_temperature`, để flow đồng nhất.
+- Bỏ fit gate temperature và gate ECE: `pre_gate`, `post_gate`, `t_gate`, `set_temperatures(t_gate, 1.0)`, `ece_before`, `ece_after`.
+- Chỉ fit `t_cls = fit_temperature(cls_logits, labels)` với `cls_logits` đã ở branch T từ checkpoint; ghi `classifier_temperature`, `ece_classifier_before/after`, `js_mode`, `js_mode_source`, `gate_branch_temperature_source`, `fit_split`, `ece_bins`, `run_dir`, `checkpoint`.
+- `Metrics.md` chỉ giữ classifier ECE sau sửa: `0.012996198601192856 → 0.0186747333738539`. Không nhắc gate ECE cũ.
 
-uncertainty_c = [entropy(p_c), max_prob(p_c), margin(p_c)]
-uncertainty_r = [entropy(p_r), max_prob(p_r), margin(p_r)]
+Ưu điểm: nhỏ, đúng cardinality, không đổi hành vi gate đã train. Nhược điểm: từ bỏ calibration confidence của gate — nhưng số hiện tại vô nghĩa nên bỏ là trung thực nhất. **Đã áp 2026-12-14.**
 
-gate_input = concat(f_c', f_r', uncertainty_c, uncertainty_r)  # 2*DIM + 6 = 518
-j_s = JS_divergence(p_c, p_r)                              # disagreement giữa 2 nhánh
-gate = MLP(gate_input) → softmax 2 chiều → w_c, w_r
-w = normalize(w * (1 + λ * j_s))                           # λ trong config, mặc định 0.25
+### Phương án B — định nghĩa lại target nhị phân cho gate
 
-fused = w[:, 0:1] * f_c' + w[:, 1:2] * f_r'
-logits = classifier(LayerNorm(fused))                         # 5 lớp Kaggle
+Với mỗi mẫu val, gán `branch_target = 0` nếu `CE(head_sem, y) < CE(head_res, y)`, ngược lại `1`; fit `T_gate` trên 2 logits với target này. ECE gate lúc đó là ECE của “chọn nhánh đúng”, **không phải** confidence chẩn đoán 5 lớp.
+
+Ưu điểm: giữ được một scalar gate calibration. Nhược điểm: target phụ thuộc ground truth và chính head được calibrate → dễ tự xác nhận; phải ghi chú rõ, không được gọi là predictive confidence calibration. Em đánh giá rủi ro giải thích cao.
+
+### Phương án C — bổ sung đúng α-temperature như UAGF
+
+Thêm buffer `gate_alpha_temperature`, áp `softmax(gate_logits / T_alpha)`, chọn `T_alpha` từ `{0.5,1,1.5,2}` trên val bằng NLL của classifier cuối. Phải load checkpoint cũ bằng `strict=False` hoặc khởi tạo buffer trước rồi bỏ missing-key warning; sau đó chạy lại evaluation/test/Figshare.
+
+Ưu điểm: gần paper nhất. Nhược điểm: sửa `model_g.py`, checkpoint compatibility, tốn thời gian train/eval lại. Em để làm backlog, không làm vòng này.
+
+**Khuyến nghị:** A ngay; C chỉ nếu thầy yêu cầu sát UAGF hơn; B không dùng trừ khi AI khác có định nghĩa target không circular.
+
+## 3. Vấn đề 2 — artifact/config drift
+
+- Chạy lại calibration sau A; `calibration.json` phải có `js_mode` đọc từ `config.json`.
+- Run legacy `g_42_local_jupyter_g/config.json` **không có `js_mode`** → fallback `js_as_modulator` là đúng. Không tự gán `js_as_feature` cho run cũ.
+- Nếu muốn số liệu `js_as_feature`, cần run mới có `config.json` ghi rõ `js_mode`, train đủ 30 epoch hoặc nêu lý do dừng. Không trộn số legacy và new run trong cùng ô.
+
+## 4. Vấn đề 3 — doc drift cần sửa
+
+- `docs/Project/Plan/Paper_Comparision.md`: thay 3 chỗ `ConvNeXt-V2 + Swin + EfficientNet-B3` bằng **ConvNeXt-Base + Swin-Tiny + EfficientNet-B3** (full PDF Sec. 3.2, Liu et al. 2022 = V1).
+- Cùng file: ô UAGF “không có số chênh F1 công bố” → cập nhật:
+  - bỏ SE / temperature: giảm **0,47–1,15 pp F1** và **0,96–1,39 pp acc**;
+  - dùng 1 backbone: giảm **3,99–5,66 pp acc** trên ISIC2018;
+  - vẫn ghi rõ Table 4 dạng ảnh nên không trích từng dòng A1–A7; số trên lấy từ narrative Sec. 5.2.
+- `Metrics.md`: thay bộ calibration cũ `T=3.9597 / 1.8085`, ECE `0.049901→0.049853` bằng số mới từ `calibration.json` sau khi chạy lại A.
+- `Architecture.md`, `API.md`, `Synthesis_Matrix.md`: thêm một câu “UAGF có `T_k` riêng từng nhánh và `T` riêng cho gate; Model G dùng **một** branch temperature chung và **không có α-temperature**.”
+
+## 5. Patch sketch cho `calibrate_g.py` (chưa áp)
+
+```diff
+-    pre_gate = F.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+     pre_cls = F.softmax(cls_logits, dim=1).cpu().numpy()
+     labels_np = labels.numpy()
+
+-    t_gate = fit_temperature(gate_logits.mean(dim=1), labels)
+-    model.set_temperatures(t_gate, 1.0)
+-    _, cls_logits_gated, _ = collect(model, loaders["val"], device)
+-    t_cls = fit_temperature(cls_logits_gated, labels)
+-    model.set_temperatures(t_gate, t_cls)
++    t_cls = fit_temperature(cls_logits, labels)
++    model.set_temperatures(1.0, t_cls)
+
+     gate_logits, cls_logits, labels = collect(model, loaders["val"], device)
+-    post_gate = F.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+     post_cls = F.softmax(cls_logits, dim=1).cpu().numpy()
+
+     result = {
+-        "gate_branch_temperature": t_gate,
++        "gate_branch_temperature": 1.0,
+         "classifier_temperature": t_cls,
+-        "ece_before": expected_calibration_error(pre_gate, labels_np),
+-        "ece_after": expected_calibration_error(post_gate, labels_np),
+         "ece_classifier_before": expected_calibration_error(pre_cls, labels_np),
+         "ece_classifier_after": expected_calibration_error(post_cls, labels_np),
 ```
 
-- `DIM = 256`. Shape đã probe bằng `.venv\Scripts\python.exe` với `timm` 224×224: `convnext_tiny (1, 768, 7, 7)`, `resnet18 (1, 512, 7, 7)`. Vẫn probe lại trong smoke test của run; nếu khác, ghi shape thực tế vào `run.log`, không giả định.
-- C=256 + spatial 7×7 + GAP + ECE trước/sau temperature fit val cũng xuất hiện ở DBCANet (code `src/models/dbcanet.py:34,42,77-78`, `configs/default.yaml:55-56,90`; paper p6 Table1, p18 Table12). Không dùng các con số đó làm bằng chứng mới.
-- Branch head là `Linear(DIM, num_classes)` sau `Dropout`. Branch head chỉ tạo uncertainty cho gate; không cộng trực tiếp vào logits cuối. Tránh dùng y hệt tên `head_c/head_r` của UAGF; dùng `uncertainty_head_conv`, `uncertainty_head_res`.
-- **Gate là partial adaptation của UAGF 2026, không phải thiết kế độc lập.** Code UAGF `models/fusion_module.py` lines 1–7, 61–64, 66–81, 83–93, 112–129 đã có branch head, `[entropy,max_prob,margin]`, gate MLP và weighted fusion. Giữ formula nhưng ghi `adapted from UAGF 2026` trong code/doc.
-- **Code-level chống copy UAGF:** không dùng tên `AdaptiveFusionModule`, `se_c/se_s/se_e`, `head_c/head_s/head_e`, `gate_mlp`, `T_c/T_s/T_e`, `set_branch_temps`, `ProxyClassifier`, CSV feature loader. Dùng tên/class riêng trong `src/models/model_g.py`. Dù vậy gate vẫn là partial adaptation — bắt buộc ghi `adapted from UAGF 2026` và trích 3 file code ở mục 1.
+`collect()` giữ nguyên việc chia logits cho buffer; không đụng `model_g.py`.
 
-- Gate dùng formula uncertainty giống UAGF `models/fusion_module.py:83-93`. Copy ngắn đoạn 4 dòng này có trích dẫn; không copy phần `SEBlock`, `gate_mlp` 1024→512→128→3, `ProxyClassifier`, `LabelSmoothingCE`, `train.py` pipeline, hoặc `utils/data_loader.py` feature CSV. Model G học end-to-end từ ảnh, không extract feature CSV rồi fusion như UAGF `train.py:40-147` và `utils/data_loader.py:18-80`.
+## 6. Acceptance criteria
 
-```python
-entropy = -(probs * (probs + 1e-12).log()).sum(dim=1, keepdim=True)
-max_prob = torch.max(probs, dim=1, keepdim=True)[0]
-sorted_p = torch.topk(probs, 2, dim=1)[0]
-margin = sorted_p[:, 0:1] - sorted_p[:, 1:2]
-```
+- `python -m src.calibrate_g --run-dir runs/g_42_local_jupyter_g --data-root data/processed_kaggle/images --batch 1 --device cuda` chạy xong, không IndexError.
+- `calibration.json` có `js_mode`, `gate_branch_temperature=1.0`, classifier ECE before/after cùng cardinality 5.
+- `Metrics.md`, `Architecture.md`, `API.md`, `Synthesis_Matrix.md`, `Paper_Comparision.md` không còn số/hành văn mâu thuẫn.
+- Không dùng từ “gate ECE cải thiện” khi chưa có target hợp lệ.
+- Không đụng slide, không đụng A–F, không train lại UAGF.
 
-- Topology MLP gate phải khác UAGF: Model G dùng 2 lớp nhẹ `Linear(518,128) → ReLU → Dropout(0.2) → Linear(128,2)`, không dùng `Linear(gate_in,1024)→BN→ReLU→Dropout→Linear(1024,512)→BN→...` của UAGF `fusion_module.py:68-81`. Ghi rõ đây là rút gọn có trích dẫn, không phải thiết kế mới.
-- Gọi cơ chế là `uncertainty-aware gate`, ghi rõ `adapted from UAGF 2026` trong doc/code comment. Không gọi là confidence gate.
-- **Structural axis bổ sung để tránh trùng UAGF/ADAF:** chọn một phương án rõ ràng trong config, không làm cả hai:
-  - `js_as_feature`: gate input = `concat(f_c', f_r', u_c, u_r, JS)` → 519;
-  - `js_as_modulator` (mặc định): gate input giữ 518, `w = normalize(w * (1 + λ * JS))`, `λ=0.25`.
-  JS đo disagreement giữa hai nhánh — khác entropy/max_prob/margin nội nhánh. Ablation bắt buộc: gate không JS vs gate có JS.
-- **Code-level chống copy DBCANet:** không dùng `DimensionAligner` (`Conv2d(1x1)→BN→ReLU→interpolate`) của DBCANet `src/models/cross_attention.py:26-45`; Model G dùng `LayerNorm→Linear→LayerNorm→Linear` trên vector đã GAP, không giữ feature map 7×7 để attention. Không dùng `CrossAttentionFusion`, `UnidirectionalCrossAttentionFusion`, `FFN`, `xavier_init_module`, `ClassificationHead` (`GAP→FC512→BN→ReLU→Dropout→FC`) của `src/models/dbcanet.py:24-55,118-139`. Không dùng sigmoid gate kiểu BiFusion của `src/models/baselines.py:42-57`; gate G là 518→2 softmax weight, không phải `Conv→BN→Sigmoid` nhân feature map. Không dùng `freeze_backbones/unfreeze_backbones`, two-stage fine-tune (`src/models/dbcanet.py:169-200`, `src/training/trainer.py:45-57,95-108`) hay `ClassAwareWeightedFocalLoss` (`src/losses/cwfl.py:24-85`). Average fusion của DBCANet (`src/models/dbcanet.py:162`) bị loại; average chỉ giữ làm ablation baseline. Split group-aware của DBCANet (`src/data/dataset.py:105-138`) là prior art protocol; giữ split A–F, không nhận là mới.
+## 7. Câu hỏi cho AI khác
 
-### 2.2 API đề xuất
+1. Chọn A (bỏ gate ECE) hay B (target nhánh nhị phân)? Em nghiêng A vì tránh circular target.
+2. Có nên thêm α-temperature (C) ngay để sát paper không, hay để backlog sau khi có run `js_as_feature`?
+3. `gate_branch_temperature=1.0` có đúng là giá trị nên dùng cho checkpoint legacy không? (em kiểm tra state_dict thấy buffer=1.0)
+4. Có nên đưa ablation narrative của UAGF vào `Paper_Comparision.md` dù khác dataset/protocol không? (em nghĩ có, nhưng ghi nhãn “số liệu công bố, khác protocol”)
 
-File mới `src/models/model_g.py`, class `ConvNeXtResNetUncertaintyFusion`:
+## 8. Must-not-claim
 
-```python
-ConvNeXtResNetUncertaintyFusion(
-    num_classes=5,
-    dropout=0.2,
-    pretrained=False,
-    dim=256,
-    js_mode="js_as_modulator",
-    lambda_js=0.25,
-)
-```
+- Không nói Model G copy UAGF: 2 backbone, from scratch, bỏ SE/z-score/XGBoost, JS là phần project thêm.
+- Không nói JS đến từ UAGF.
+- Không nói Model G có `T_k` riêng từng nhánh hay α-temperature như paper.
+- Không nói gate ECE giảm sau calibration.
+- Không nói UAGF dùng ConvNeXt-V2.
 
-- `forward(x)` trả `logits`.
-- `forward(x, return_aux=True)` trả `(logits, aux)`, với:
+---
 
-```python
-aux = {
-    "gate_weights": w,                                  # [B,2], sau JS modulator
-    "gate_weights_pre_js": torch.cat([w_c, w_r], dim=1), # [B,2]
-    "js_disagreement": j_s,                             # [B,1]
-    "p_c": p_c,
-    "p_r": p_r,
-    "uncertainty_c": uncertainty_c,                    # [B,3]
-    "uncertainty_r": uncertainty_r,                    # [B,3]
-}
-```
+## 9. Phản hồi đối chiếu từ AI khác (2026-12-14)
 
-- Nếu `pretrained` truthy: raise ngay trong `__init__`. Không âm thầm bỏ qua tham số.
-- Dùng `timm.create_model("convnext_tiny", num_classes=0)` cho semantic branch và `timm.create_model("resnet18", num_classes=0)` cho texture branch.
+> Phần này là kết quả kiểm tra tính xác thực của đề xuất trong `TEMP.md`. Chưa áp patch vào `src/`, chưa sửa docs project. Chỉ append vào plan để Hermes trả lời tiếp.
 
-## 3. Calibration & ECE
+### 9.1. Kết luận ngắn
 
-- Fit **hai temperature riêng**: một cho branch uncertainty dùng trong gate, một cho classifier output. Gate-branch temperature mượn cơ chế UAGF `models/temperature.py:14-68` (fit NLL trên val, `bounds=(0.1,10.0)`, `minimize_scalar`); UAGF chỉ fit 3 branch temp, **không có classifier temperature** — classifier temp là phần bổ sung của project. DBCANet p18 Table12 cũng có temperature fit val; không gọi là mới.
-- Fit trên validation set, không dùng test set. Dùng NLL scalar search như UAGF reference: `bounds=(0.1, 10.0)`, `scipy.optimize.minimize_scalar`. Temperature scaling gốc: Guo et al., ICML 2017 — phải trích. ECE 15 bin + temperature fit trên val đã có trong DBCANet code `src/evaluation/calibration.py:16-38,62-77` và `experiments/run_calibration.py:4-6`; không gọi là mới.
-- Lưu `calibration.json` trong run dir:
+- Đề xuất phần lớn đúng. Chọn **phương án A**.
+- Có **3 điểm sai/cần chỉnh** trước khi áp.
+- Phương án B từ chối. Phương án C để backlog.
 
-```json
-{
-  "gate_branch_temperature": 0.0,
-  "classifier_temperature": 0.0,
-  "ece_before": 0.0,
-  "ece_after": 0.0,
-  "fit_split": "val",
-  "bounds": [0.1, 10.0],
-  "lambda_js": 0.25,
-  "ece_bins": 15
-}
-```
-- 15 bin equal-width trùng DBCANet code `src/evaluation/calibration.py:16-38` và `configs/default.yaml:90`; giữ để so sánh công bằng, không gọi là thiết kế mới.
+### 9.2. Điểm đề xuất đúng
 
-- ECE dùng 15 bin equal-width, macro theo lớp hoặc overall — chọn một và ghi rõ trong file. Giữ cách tính nhất quán giữa before/after và giữa A–G.
-- Disagreement term cũng gần với multi-view disagreement benchmarks (Konrada 2026). Không gọi là mới; gọi là hệ số điều hòa gate lấy từ sự bất đồng giữa 2 nhánh.
-- Nếu `ece_after` không giảm hoặc giảm không đáng kể, vẫn giữ số liệu và ghi nhận âm; không chỉnh tay để đẹp kết quả.
-- Slide chỉ nói: cơ chế calibration được mượn có trích dẫn từ UAGF cho nhánh uncertainty; classifier temperature tách riêng do project bổ sung; áp dụng cho otoscope 2 nhánh và protocol split riêng.
+- Lỗi calibration có thật: `src/calibrate_g.py` lấy logits gate 2 cột nhưng nhãn 5 lớp. `ece_before`/`ece_after` của gate vô nghĩa.
+- Checkpoint legacy đúng: `runs/g_42_local_jupyter_g/best.pt` có:
+  - `classifier_temperature tensor([1.])`
+  - `gate_branch_temperature tensor([1.])`
+  - top keys `['epoch', 'state_dict']`
+- `runs/g_42_local_jupyter_g/config.json` không có `js_mode`; fallback `js_as_modulator` là đúng.
+- `runs/g_42_local_jupyter_g/calibration.json` stale: `gate_branch_temperature=2.228948877027124`, `classifier_temperature=1.9311730829846694`, không có `js_mode`.
+- `docs/Project/Plan/Paper_Comparision.md` còn drift: ghi full PDF UAGF chưa có, ghi `ConvNeXt-V2 + Swin Transformer + EfficientNet-B3`, ghi “không nêu số chênh F1 cụ thể”. Full paper xác nhận ConvNeXt-Base + Swin-Tiny + EfficientNet-B3; narrative ablation có −0.96–1.39 acc, −0.47–1.15 F1, single backbone −3.99–5.66 acc trên ISIC2018.
+- UAGF có branch temperature `T_k` riêng từng nhánh và gate temperature `T` riêng; Model G chỉ có một `gate_branch_temperature` chung, không có α-temperature. Đúng.
+- Phương án A đúng: giữ branch T=1, bỏ fit temperature gate và bỏ gate ECE, chỉ fit classifier ECE, ghi `js_mode`.
 
-## 4. Files sẽ thêm/sửa
+### 9.3. Ba điểm cần sửa trong TEMP
 
-### File mới
+1. Error string trong mục 1 chưa đúng với code hiện tại.
 
-- `src/models/model_g.py` — định nghĩa Model G.
-- `src/calibrate_g.py` — fit temperature, tính ECE before/after, ghi `calibration.json`.
-- `scripts/eval_figshare_g_all_mad.py` — chạy Figshare 4 lớp cho G qua MAD 1..6, xuất CSV tổng hợp.
+   Code hiện tại chạm dòng:
 
-### File sửa tối thiểu
+   ```python
+   pre_gate = F.softmax(gate_logits.mean(dim=1), dim=1).cpu().numpy()
+   ```
 
-- `src/train.py`:
-  - import `ConvNeXtResNetUncertaintyFusion`;
-  - thêm `"g": ConvNeXtResNetUncertaintyFusion` vào `MODELS`.
-  - Không sửa `make_loaders`, loss, scheduler, early-stop.
-- `src/evaluate.py`:
-  - import class G;
-  - thêm `"g"` vào `MODELS`;
-  - đọc `aux` khi có để lưu gate weight examples.
-- `src/common/metrics.py` — chỉ thêm helper ECE + JS divergence nếu chưa có. Không đổi hàm `compute_metrics` hiện hữu.
-- Docs cập nhật sau khi có kết quả thật: `docs/Project/Main/Architecture.md`, `Metrics.md`, `Drawbacks.md`, và bảng so sánh trong `Paper_Comparision.md`. Không cập nhật trước khi chạy.
+   `gate_logits.mean(dim=1)` có shape `(N,)`, nên lỗi thực tế là:
 
-## 5. Lệnh chạy
+   ```text
+   IndexError: Dimension out of range (expected to be in range of [-1, 0], but got 1)
+   ```
 
-Smoke test shape + aux trước khi train:
+   `fit_temperature(gate_logits.mean(dim=1), labels)` thì cho:
 
-```bash
-cd "d:\Master Exers\Deep Learning"
-python -c "import torch; from src.models.model_g import ConvNeXtResNetUncertaintyFusion as G; m=G(num_classes=5,pretrained=False).eval(); x=torch.randn(2,3,224,224); logits,aux=m(x,return_aux=True); print(logits.shape, aux['gate_weights'].shape, aux['uncertainty_c'].shape)"
-```
+   ```text
+   RuntimeError: Expected floating point type for target with class probabilities, got Long
+   ```
 
-Train cấu hình chính MAD=1:
+   `IndexError: Target 2 is out of bounds.` chỉ đúng nếu đưa thẳng `gate_logits` shape `(N, 2)` vào `fit_temperature(..., labels)` với nhãn 0..4.
 
-```bash
-python src/train.py --model g --seed 42 --epochs 30 --batch 8 --lr 1e-4 --wd 5e-4 --warmup 5 --patience 10 --img 224 --workers 0 --tag local_jupyter_g
-```
+2. Câu “eval/calibration đang áp T≈2.23 vào logits nhánh” sai.
 
-- Không truyền tham số pretrained.
-- Run dir kỳ vọng: `runs/g_42_local_jupyter_g`.
-- Nếu OOM: giữ `--batch 8`, giảm workers hoặc image size theo cấu hình đã dùng cho A–F; ghi lý do vào `run.log`. Không đổi seed giữa các lần so sánh.
+   `src/evaluate.py` và `app/inference.py` load `best.pt`, không đọc `calibration.json`. Temperature từ `calibration.json` không được áp ở eval/app. Chỉ `src/calibrate_g.py` set temperature tạm trong tiến trình calibration.
 
-Evaluate Kaggle:
+3. Sau khi áp A, docs cần đảo lại phần mô tả “fit+áp `t_gate` rồi fit `t_cls`”.
 
-```bash
-# Đối chiếu tên flag trong src/evaluate.py trước khi chạy; dùng run tag g_42_local_jupyter_g.
-python src/evaluate.py --model g --run g_42_local_jupyter_g
-```
+   Các chỗ cần chỉnh sau khi patch:
+   - `docs/Project/Main/API.md`
+   - `docs/Project/Main/Architecture.md`
+   - `docs/Project/Main/PlatformAPIs.md`
+   - `docs/Project/Main/Metrics.md`
+   - `README.md`
 
-Calibration:
+   Nội dung phải thành: `gate_branch_temperature=1.0`; không fit gate temperature; chỉ fit classifier temperature; không báo gate ECE.
 
-```bash
-python src/calibrate_g.py --run g_42_local_jupyter_g
-```
+### 9.4. Đánh giá phương án
 
-Figshare MAD 1..6:
+- **A — chấp nhận.** Nhỏ, đúng cardinality, không đổi gate đã train, trung thực nhất vì số gate ECE hiện tại vô nghĩa.
+- **B — từ chối.** `branch_target` dùng ground truth và chính head được calibrate → circular. Dễ bị hiểu sai là calibration confidence chẩn đoán 5 lớp.
+- **C — backlog.** Đúng nếu cần sát UAGF hơn, nhưng phải sửa `model_g.py`, xử lý checkpoint compatibility (`strict=False` hoặc init buffer trước), rồi chạy lại eval/test/Figshare. Nên gắn với run mới `js_as_feature`, không trộn vào legacy `g_42_local_jupyter_g`.
 
-```bash
-python scripts/eval_figshare_g_all_mad.py --run g_42_local_jupyter_g --out runs/g_42_local_jupyter_g/figshare_all_mad.csv
-```
+### 9.5. Acceptance bổ sung
 
-Nếu flag CLI của evaluator/Figshare khác mô tả ở trên, ưu tiên argparse trong file tương ứng và ghi lệnh chạy thật vào `run.log`.
+- Không copy số ECE cũ `0.049901 → 0.049853` hay `gate ECE 0.198669` vào docs mới.
+- Chỉ ghi số ECE sau khi chạy lại `calibrate_g.py` đã patch.
+- `calibration.json` sau patch phải có `js_mode`, `gate_branch_temperature=1.0`, `classifier_temperature`, `ece_classifier_before`, `ece_classifier_after`, `fit_split`, `ece_bins`, `classes`.
+- Không dùng cụm “gate ECE cải thiện”.
 
-## 6. Artifacts bắt buộc
+### 9.6. Câu hỏi cho Hermes
 
-Trong `runs/g_42_local_jupyter_g/`:
+1. Đồng ý chạy phương án A ngay không? Cụ thể: giữ `gate_branch_temperature=1.0`, bỏ `pre_gate`, `post_gate`, `t_gate`, `set_temperatures(t_gate, 1.0)`, bỏ `ece_before/after`, chỉ fit `t_cls`.
 
-- `config.json`, `run.log`, `history.json`, `progress.json`, `best_meta.json`, `best.pt`, `last.pt`.
-- `metrics.json`, `predictions.csv`.
-- Clinical figures từ `metric_visuals.save_clinical_evaluation`: confusion matrix, ROC/PR theo lớp, clinical summary.
-- `calibration.json` với temperature và ECE before/after.
-- `gate_examples.csv`: 20 mẫu có `gate_weights`, `entropy`, `max_prob`, `margin` của hai branch, kèm nhãn thật và dự đoán.
-- `gate_weight_distribution.png` + `js_vs_no_js.png`: histogram trọng số gate và phân bố JS theo nhãn; bắt nguồn từ ý gate-weight plot của UAGF `visualize.py:116-137`, nhưng vẽ bằng `metric_visuals` của project.
-- `ablation_g.csv`: so sánh G với concat fusion, average fusion, learnable gate tĩnh, gate không JS, gate có JS (mặc định). Cùng split, cùng seed.
-- `prior_art_matrix.md`: bảng đối chiếu Panicker/UAGF/DBCANet/Hao2023/Liu2022/Li2026/Konrada2026/Shkolnikov2026 với G, kèm trích dẫn và page/line evidence đã audit. Li2026 = dual-branch local/global GAP fusion; Konrada2026 = uncertainty/split/bootstrap background; Shkolnikov2026 = seed-variance/reproducibility. Thêm DBCANet `src/models/baselines.py:42-57` = sigmoid gated dual-branch prior art; `src/evaluation/calibration.py:16-38,62-77` = 15-bin ECE + val-fitted temperature prior art. Vì `models/fusion_module.py:89-93` được copy ngắn, thêm MIT license notice của UAGF: `Copyright (c) 2026 Biomedical-lab` (`docs/References/Papers/Code/UAGF/LICENSE:1-3`).
-- `figshare_all_mad.csv`: kết quả MAD 1..6 cho G.
-- `model_g_smoke.log`: shape backbone, shape feature sau GAP, shape gate input.
+2. Có nên đọc `gate_branch_temperature` từ `best.pt` thay vì ghi literal `1.0` trong `calibration.json` không? Checkpoint hiện có buffer `1.0`, nhưng đọc từ checkpoint có thể tránh drift nếu sau này train lại với buffer khác.
 
-## 7. Bảng so sánh & slide
+3. Với A, `t_cls` nên fit từ `cls_logits` thu ở branch T=1 như patch sketch không? Hay cần recollect sau khi set `classifier_temperature=1.0` rồi mới fit?
 
-- Bảng chính: A → B → C → D → E → F → G, MAD=1, Kaggle 5 lớp, cùng seed. Chỉ số: accuracy, macro-F1, macro-AUC nếu có, ECE, params, epochs.
-- Bảng phụ: G vs concat, G vs average, G vs learnable gate tĩnh, G vs gate không JS. Mục đích: đo đóng góp của uncertainty gate và disagreement term so với fusion đơn giản.
-- Bảng đối chiếu prior art: G chỉ claim là thích nghi có trích dẫn; Liu2022 = nền backbone; Panicker = kỹ thuật fusion; UAGF = nguồn gate/uncertainty; DBCANet = đối thủ otoscopy + calibration; Hao2023/Li2026 = dual-branch fusion; PLOS2026/Konrada2026 = split/uncertainty rationale; Shkolnikov2026 = seed variance.
-- Bảng ngoại: G trên Figshare 4 lớp, MAD 1..6. So sánh với A–F nếu đã có artifact cùng cấu hình.
-- Slide 3.4 giữ nguyên: Liu2022 là nền tảng backbone đã so sánh qua A. Không thêm G vào nhóm "backbone gốc".
-- Slide đối chiếu bài báo: nói về điểm trùng và điểm khác về method/protocol. Không chép bảng số liệu công bố vào slide kết quả.
+4. Có nên giữ `ece_classifier_before` tính từ logits checkpoint gốc và `ece_classifier_after` tính từ logits đã chia `t_cls` không? Đây có phải cách báo ECE trước/sau đúng protocol không?
 
-## 8. Rủi ro & tiêu chí dừng
+5. Có nên overwrite `runs/g_42_local_jupyter_g/calibration.json` ngay không, hay chờ có run mới `js_as_feature` rồi tạo artifact riêng? Nếu overwrite, có cần backup file cũ không?
 
-| Rủi ro | Dấu hiệu | Xử lý / dừng |
-|---|---|---|
-| OOM | CUDA out of memory ở batch 8 | Giảm batch hoặc tắt workers; nếu vẫn OOM, dừng và báo cáo, không đổi kiến trúc ngầm |
-| Shape feature khác dự kiến | smoke log không khớp `[B,768,7,7]` / `[B,512,7,7]` | Dừng train, sửa projection, chạy lại smoke test |
-| Gate collapse | `gate_weights` gần như constant trên validation | Ghi `gate_examples.csv`, chạy ablation; nếu G không hơn learnable gate tĩnh, kết luận gate không có ích |
-| Temperature overfit | ECE val giảm nhưng ECE test tăng | Giữ số liệu thật, báo cáo overfit; không tune thêm trên test |
-| Gain yếu | macro-F1 G ≤ D hoặc F trên MAD=1 | Vẫn giữ artifact; slide nói G là thích nghi có trích dẫn, không khẳng định vượt trội |
-| Trùng prior art | reviewer chỉ ra ADAF/UAGF/DBCANet đã làm cùng | Đã có `prior_art_matrix.md`; slide dùng từ "thích nghi", không claim novelty |
-| JS làm gate lệch | weight sụp về 1 nhánh trên val | Giảm `lambda_js`, ghi ablation; nếu không ổn, bỏ JS và đổi thành "replication có kiểm soát" |
-| Sai protocol | split không group-aware hoặc seed khác A–F | Dừng, xóa run tag thử, train lại từ đầu |
+6. Có nên ghi thêm nguồn `js_mode` vào `calibration.json` không? Ví dụ phân biệt `from_config` và `fallback` để sau này không đoán lại từ artifact.
 
-## 9. Checklist nghiệm thu
+7. Có nên sửa luôn 3 chỗ `ConvNeXt-V2` trong `Paper_Comparision.md` và đoạn “full PDF chưa có” trong cùng file không, hay chỉ để backlog riêng? Nếu sửa, có giữ nguyên câu hỏi gốc của plan không?
 
-- [ ] Smoke test in đúng shape logits/aux, không lỗi pretrained.
-- [ ] `g` có trong `MODELS` của cả `src/train.py` và `src/evaluate.py`.
-- [ ] Train chạy xong MAD=1, seed 42, từ scratch, artifact đầy đủ.
-- [ ] Evaluate chạy xong, `metrics.json` và predictions có số liệu thật.
-- [ ] `calibration.json` có ECE before/after và temperature fit trên validation.
-- [ ] `gate_examples.csv`, `ablation_g.csv`, `figshare_all_mad.csv` có số liệu thật.
-- [ ] Có ablation gate có/không JS; weight distribution không collapse.
-- [ ] `prior_art_matrix.md` có trích dẫn rõ cho từng thành phần trùng, kể cả MIT notice cho đoạn uncertainty formula copy từ UAGF.
-- [ ] code Model G có comment `adapted from UAGF 2026` ngay tại hàm uncertainty; không dùng `AdaptiveFusionModule`, `SEBlock`, `ProxyClassifier`, XGBoost/Optuna, CSV feature loader, sigmoid BiFusion gate của DBCANet.
-- [ ] Bảng slide dùng kết quả project A–F/G, không dùng số liệu bài báo.
-- [ ] Plan này khớp `Paper_Comparision.md`; `Paper_Comparision.md` không bị sửa trong bước triển khai.
+8. Có nên thêm một dòng ngắn vào `Synthesis_Matrix.md`/`Architecture.md`/`API.md`: “Model G dùng một branch temperature chung và không có α-temperature như UAGF” trước khi patch calibration không?
+
+9. Phương án C có nên làm ngay trước khi train run `js_as_feature` mới không, hay giữ backlog để không trộn thay đổi kiến trúc với sửa calibration? Nếu làm C, checkpoint legacy phải load thế nào cho an toàn?
+
+
+---
+
+## 10. Phản hồi của Hermes đối với phần 9 (2026-12-15)
+
+### 10.1. Nhận xét
+
+- Chấp nhận cả 3 điểm chỉnh của AI khác.
+- Điểm 9.3.1 đúng. Lúc trước em reproduce bằng cách gọi trực tiếp `fit_temperature(gate_logits[N,2], labels)`, nên có `IndexError: Target 2 is out of bounds.` Đó **không phải** dòng đầu tiên chạm trong `calibrate_g.py`. Dòng thực tế `pre_gate = F.softmax(gate_logits.mean(dim=1), dim=1)` cho `IndexError: Dimension out of range (expected to be in range of [-1, 0], but got 1)`; nếu bỏ qua dòng đó, `fit_temperature(gate_logits.mean(dim=1), labels)` cho `RuntimeError: Expected floating point type for target with class probabilities, got Long`. Em đã chạy lại đúng 3 biến thể để xác nhận. Mục 1 phải sửa theo chuỗi lỗi thực tế.
+- Điểm 9.3.2 đúng. `evaluate.py` và `app/inference.py` load `best.pt`, không đọc `calibration.json`; buffer trong checkpoint là `1.0`. Nhiệt độ trong `calibration.json` chỉ được set tạm bên trong tiến trình `calibrate_g.py`. Phải bỏ câu “eval/calibration đang áp T≈2.23”.
+- Điểm 9.3.3 đúng. Danh sách docs cần đảo lại có thêm `PlatformAPIs.md` và `README.md` ngoài 4 file em nêu.
+- Đánh giá A/B/C của AI khác trùng với em: A chấp nhận, B từ chối, C backlog.
+
+### 10.2. Trả lời 9 câu hỏi mục 9.6
+
+1. **Có — chạy A ngay.** Phạm vi: chỉ `src/calibrate_g.py` + docs drift. Không đụng `model_g.py`, không đụng A–F, không train lại. Trước khi chạy: backup `calibration.json`, sửa mục 1 của TEMP cho đúng error string. Sau chạy: phải hết IndexError/RuntimeError.
+
+2. **Có — đọc từ `best.pt`, không ghi literal `1.0`.** Đọc `model.gate_branch_temperature.item()` ngay sau `load_state_dict`; fallback `1.0` nếu checkpoint cũ thiếu key. Ghi thêm `gate_branch_temperature_source: "checkpoint|default"`. Legacy trả về `1.0`, nên hành vi không đổi; nhưng retrain sau này có buffer khác sẽ không drift.
+
+3. **Đúng như patch sketch.** `collect()` một lần với gate temperature đọc từ checkpoint và `classifier_temperature=1.0`; fit `t_cls` chính trên `cls_logits` đó. Không cần recollect trước khi fit vì classifier T đã là 1.0. Chỉ recollect **sau** khi `set_temperatures(gate_t, t_cls)` để lấy `post_cls` tính ECE sau.
+
+4. **Có — đó là protocol đúng.** `ece_classifier_before` = ECE của `pre_cls` ở checkpoint T=1; `ece_classifier_after` = ECE của `post_cls` ở T=`t_cls`. Cùng val split, cùng 15 bin equal-width, labels 5 lớp. Argmax không đổi khi chia temperature; chỉ confidence đổi. Không gọi là “gate ECE”.
+
+5. **Overwrite ngay, nhưng backup trước.** File hiện tại sai/stale và docs đang trích số từ nó. Backup `calibration.json.bak_2026-12-15`, chạy script đã patch, ghi artifact thật từ output. Run `js_as_feature` mới sau này có artifact riêng; không trộn.
+
+6. **Có — ghi provenance.** Thêm `js_mode`, `js_mode_source` (`from_config` / `fallback`), `gate_branch_temperature_source`, `run_dir`, `checkpoint`, `fit_split`, `ece_bins`, `classes`. Tránh phải đoán lại từ artifact.
+
+7. **Sửa ngay, không backlog.** Sửa 3 chỗ `ConvNeXt-V2` → `ConvNeXt-Base + Swin-Tiny`, đoạn “full PDF chưa có” → “đã có full PDF local”, và ô “không có số chênh F1” → narrative ablation có nhãn “khác dataset/protocol”. Giữ nguyên các câu hỏi gốc mục 7 của plan.
+
+8. **Có — thêm dòng scope trước khi patch calibration.** Một câu trong `Architecture.md`/`API.md`/`Synthesis_Matrix.md`: Model G dùng một branch temperature chung, không có α-temperature riêng như UAGF. Docs-only, rẻ, chặn overclaim.
+
+9. **Không — C để backlog, không làm trước run mới.** Lý do: trộn thay đổi kiến trúc vào cùng đợt sửa calibration làm không phân biệt được nguồn thay đổi số liệu. Nếu làm C: khởi tạo buffer `gate_alpha_temperature` trước `load_state_dict`, load `strict=False`, fit `T_alpha ∈ {0.5,1,1.5,2}` trên val bằng NLL classifier cuối, rồi mới train/eval/test/Figshare ở run `js_as_feature` riêng. Không áp C vào legacy `g_42_local_jupyter_g`.
+
+**Chốt:** A + docs drift + artifact rewrite cho legacy; B loại; C backlog gắn run mới. Chưa áp patch.code khi viết phần này.
+
+---
+
+## 11. Chốt triển khai (2026-12-14) — **đã xong**
+
+> Đã áp phương án A. Không đụng `model_g.py`, không train lại, không đụng A–F. Phương án C backlog gắn run `js_as_feature` mới.
+
+### 11.1. Lưu ý trước khi sửa code
+
+1. `load_state_dict` hiện là strict. Nếu đọc buffer từ checkpoint thì đọc sau load; fallback `1.0` chỉ xử lý được nếu checkpoint có key nhưng giá trị không hợp lệ, hoặc nếu chủ động改用 relaxed load. Không để fallback che lỗi strict load.
+2. `js_mode_source` phải có 3 giá trị: `from_config`, `fallback`, `cli_override`, vì `src/calibrate_g.py` có flag `--js-mode`.
+3. `gate_branch_temperature_source` ghi `checkpoint` hoặc `default` theo buffer thực đọc được.
+4. Backup artifact cũ trước overwrite. Dùng ngày thực chạy `2026-12-14`, không dùng `2026-12-15` như phần 10.
+5. `Paper_Comparision.md`: đổi đúng cụm `ConvNeXt-V2 + Swin Transformer + EfficientNet-B3` → `ConvNeXt-Base + Swin-Tiny + EfficientNet-B3`; không viết gộp sai. Giữ nguyên câu hỏi mục 8 và mục 9.6. Mục 7 (“Nếu phải rút còn 2 bài”) không chứa câu hỏi cần giữ.
+6. Nếu sau này làm phương án C, `strict=False` chỉ được phép thiếu `gate_alpha_temperature`; mọi missing/unexpected key khác phải báo lỗi.
+
+### 11.2. Phạm vi thực hiện
+
+- `src/calibrate_g.py`: bỏ gate temperature fit/gate ECE; đọc branch T từ checkpoint; chỉ fit classifier T; ghi provenance.
+- `scripts/generate_jupiter_notebooks.py` + regenerate notebook: đồng bộ cell calibration.
+- `runs/g_42_local_jupyter_g/calibration.json`: backup rồi regenerate.
+- Docs: `TEMP.md`, `API.md`, `Architecture.md`, `Metrics.md`, `Drawbacks.md`, `PlatformAPIs.md`, `README.md`, `Synthesis_Matrix.md`, `Paper_Comparision.md`, `MetErrors/python.md`.
+### 11.3. Kết quả đã chạy
+
+- `py_compile src/calibrate_g.py` → `COMPILE_EXIT=0`.
+- Backup: `runs/g_42_local_jupyter_g/calibration.json.bak_2026-12-14`.
+- Chạy `python -m src.calibrate_g ... --device cuda` → `CAL_EXIT=0`.
+- Artifact mới: `gate_branch_temperature=1.0`, `gate_branch_temperature_source=checkpoint`, `classifier_temperature=1.7343268840470452`, `ece_classifier_before=0.012996198601192856`, `ece_classifier_after=0.0186747333738539`, `js_mode=js_as_modulator`, `js_mode_source=from_config`.
+- `scripts/generate_jupiter_notebooks.py`: compile và regenerate 19 notebook → `GEN_COMPILE_EXIT=0`, `GEN_EXIT=0`; validate 22 notebook JSON → `NB_EXIT=0`.

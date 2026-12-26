@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hình 7: So sánh Model A vs Model D</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3142;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+        .baseline { fill: #e0e0e0; stroke: #999; }
+        .improved { fill: #a8dadc; stroke: #1d3557; }
+        .attention { fill: #f4a261; stroke: #e76f51; }
+        .text-label { font-family: 'Segoe UI', sans-serif; font-size: 11px; fill: #2d3142; }
+        .text-small { font-family: 'Segoe UI', sans-serif; font-size: 9px; fill: #666; }
+        .text-title { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; }
+        .arrow { stroke: #666; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+        .arrow-thick { stroke: #e76f51; stroke-width: 2.5; fill: none; marker-end: url(#arrowhead-red); }
+        .highlight-box { fill: #fff3cd; stroke: #ffc107; stroke-width: 2; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hình 7: So sánh pipeline Model A (baseline) vs Model D</h1>
+        
+        <svg width="1050" height="600" viewBox="0 0 1050 600" role="img">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                </marker>
+                <marker id="arrowhead-red" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#e76f51" />
+                </marker>
+            </defs>
+            
+            <!-- Title for Model A -->
+            <text x="250" y="30" text-anchor="middle" class="text-title" font-size="16" fill="#c1121f">MODEL A (BASELINE)</text>
+            <text x="250" y="50" text-anchor="middle" class="text-small">GAP sớm - mất thông tin vị trí</text>
+            
+            <!-- Model A: Stage 2 -->
+            <rect x="50" y="80" width="80" height="50" class="baseline" rx="4"/>
+            <text x="90" y="102" text-anchor="middle" class="text-label">Stage 2</text>
+            <text x="90" y="115" text-anchor="middle" class="text-small">28×28×192</text>
+            
+            <!-- Arrow -->
+            <line x1="130" y1="105" x2="170" y2="105" class="arrow"/>
+            
+            <!-- Model A: Stage 3 + GAP -->
+            <rect x="170" y="70" width="90" height="70" class="highlight-box" rx="4"/>
+            <text x="215" y="92" text-anchor="middle" class="text-label" font-weight="600">Stage 3</text>
+            <text x="215" y="105" text-anchor="middle" class="text-small">14×14×384</text>
+            <text x="215" y="118" text-anchor="middle" class="text-small">↓ GAP</text>
+            <text x="215" y="131" text-anchor="middle" class="text-small" font-weight="600" fill="#c1121f">1×1×384</text>
+            
+            <!-- Arrow -->
+            <line x1="260" y1="105" x2="300" y2="105" class="arrow"/>
+            
+            <!-- Model A: Stage 4 + GAP -->
+            <rect x="300" y="70" width="90" height="70" class="highlight-box" rx="4"/>
+            <text x="345" y="92" text-anchor="middle" class="text-label" font-weight="600">Stage 4</text>
+            <text x="345" y="105" text-anchor="middle" class="text-small">7×7×768</text>
+            <text x="345" y="118" text-anchor="middle" class="text-small">↓ GAP</text>
+            <text x="345" y="131" text-anchor="middle" class="text-small" font-weight="600" fill="#c1121f">1×1×768</text>
+            
+            <!-- Arrow -->
+            <line x1="390" y1="105" x2="430" y2="105" class="arrow"/>
+            
+            <!-- Model A: Classifier -->
+            <rect x="430" y="80" width="80" height="50" class="baseline" rx="4"/>
+            <text x="470" y="102" text-anchor="middle" class="text-label">Classifier</text>
+            <text x="470" y="115" text-anchor="middle" class="text-small">→ 5 classes</text>
+            
+            <!-- Annotation for Model A -->
+            <text x="250" y="170" text-anchor="middle" class="text-small" fill="#c1121f" font-weight="600">❌ Mất hoàn toàn thông tin vị trí sau GAP sớm</text>
+            
+            <!-- Divider line -->
+            <line x1="25" y1="220" x2="1025" y2="220" stroke="#dee2e6" stroke-width="2"/>
+            
+            <!-- Title for Model D -->
+            <text x="550" y="270" text-anchor="middle" class="text-title" font-size="16" fill="#2a9d8f">MODEL D (CẢI TIẾN)</text>
+            <text x="550" y="290" text-anchor="middle" class="text-small">Giữ spatial 14×14 + Cross-Attention</text>
+            
+            <!-- Model D: Stage 2 -->
+            <rect x="50" y="320" width="80" height="50" class="baseline" rx="4"/>
+            <text x="90" y="342" text-anchor="middle" class="text-label">Stage 2</text>
+            <text x="90" y="355" text-anchor="middle" class="text-small">28×28×192</text>
+            
+            <!-- Arrow split -->
+            <line x1="130" y1="345" x2="200" y2="345" class="arrow"/>
+            <line x1="200" y1="345" x2="250" y2="380" class="arrow-thick"/>
+            <line x1="200" y1="345" x2="250" y2="470" class="arrow-thick"/>
+            
+            <!-- Model D: Stage 3 Spatial (NO GAP) -->
+            <rect x="250" y="350" width="110" height="70" class="improved" rx="4"/>
+            <text x="305" y="370" text-anchor="middle" class="text-label" font-weight="600">Stage 3 Spatial</text>
+            <text x="305" y="383" text-anchor="middle" class="text-small" fill="#2a9d8f" font-weight="600">GIỮ 14×14×384</text>
+            <text x="305" y="396" text-anchor="middle" class="text-small">Conv 1×1→128</text>
+            <text x="305" y="409" text-anchor="middle" class="text-small" font-weight="600">196 tokens (K,V)</text>
+            
+            <!-- Model D: Stage 4 Context -->
+            <rect x="250" y="440" width="110" height="70" class="improved" rx="4"/>
+            <text x="305" y="460" text-anchor="middle" class="text-label" font-weight="600">Stage 4 Context</text>
+            <text x="305" y="473" text-anchor="middle" class="text-small">7×7×768</text>
+            <text x="305" y="486" text-anchor="middle" class="text-small">↓ GAP</text>
+            <text x="305" y="499" text-anchor="middle" class="text-small" font-weight="600">1 token (Q)</text>
+            
+            <!-- Arrows to Cross-Attention -->
+            <line x1="360" y1="385" x2="420" y2="430" class="arrow-thick"/>
+            <line x1="360" y1="475" x2="420" y2="445" class="arrow-thick"/>
+            
+            <!-- Model D: Cross-Attention -->
+            <rect x="420" y="410" width="120" height="70" class="attention" rx="4"/>
+            <text x="480" y="430" text-anchor="middle" class="text-label" font-weight="600">Cross-Attention</text>
+            <text x="480" y="443" text-anchor="middle" class="text-small">Q hỏi K, V</text>
+            <text x="480" y="456" text-anchor="middle" class="text-small">4 heads</text>
+            <text x="480" y="469" text-anchor="middle" class="text-small" font-weight="600">→ attended</text>
+            
+            <!-- Arrow -->
+            <line x1="540" y1="445" x2="600" y2="445" class="arrow-thick"/>
+            
+            <!-- Model D: Gated Fusion -->
+            <rect x="600" y="420" width="110" height="50" class="attention" rx="4"/>
+            <text x="655" y="438" text-anchor="middle" class="text-label" font-weight="600">Gated Fusion</text>
+            <text x="655" y="451" text-anchor="middle" class="text-small">Q+sigmoid(g)×A</text>
+            <text x="655" y="464" text-anchor="middle" class="text-small" font-weight="600">→ fused</text>
+            
+            <!-- Arrow -->
+            <line x1="710" y1="445" x2="770" y2="445" class="arrow"/>
+            
+            <!-- Model D: Classifier -->
+            <rect x="770" y="420" width="80" height="50" class="baseline" rx="4"/>
+            <text x="810" y="442" text-anchor="middle" class="text-label">Classifier</text>
+            <text x="810" y="455" text-anchor="middle" class="text-small">→ 5 classes</text>
+            
+            <!-- Annotation for Model D -->
+            <text x="550" y="540" text-anchor="middle" class="text-small" fill="#2a9d8f" font-weight="600">✓ Giữ được 196 vị trí spatial → định vị tổn thương nhỏ (1-2mm)</text>
+            
+            <!-- Bottom comparison box -->
+            <rect x="50" y="560" width="950" height="30" fill="#e9ecef" stroke="#adb5bd" rx="4"/>
+            <text x="525" y="580" text-anchor="middle" class="text-label" font-weight="600">
+                Điểm khác biệt: Model A mất spatial sau GAP sớm | Model D giữ 14×14 để cross-attention tìm vùng bất thường
+            </text>
+        </svg>
+    </div>
+</body>
+</html>
+

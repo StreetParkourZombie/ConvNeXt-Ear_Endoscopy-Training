@@ -1,0 +1,47 @@
+﻿\chapter{Giới thiệu}
+\label{ch:chuong1}
+
+\begin{spacing}{1.5}
+
+\section{Giới thiệu đề tài}
+\label{sec:gioi_thieu_de_tai}
+
+Ảnh nội soi tai cung cấp thông tin trực quan về màng nhĩ và ống tai, có thể hỗ trợ quá trình nhận biết các dấu hiệu bất thường. Tuy nhiên, việc diễn giải ảnh có thể khó khăn khi hình ảnh thay đổi về ánh sáng, góc chụp hoặc bị che khuất một phần. Bên cạnh đó, dữ liệu huấn luyện hạn chế hoặc mất cân bằng có thể khiến mô hình học chưa tốt ở một số lớp. Nếu các ảnh trùng hoặc biến thể từ cùng ảnh nguồn xuất hiện ở cả tập huấn luyện và tập kiểm tra, kết quả đánh giá cũng có thể bị sai lệch.
+
+Từ những vấn đề đó, đề tài khảo sát việc sử dụng học sâu để phân loại ảnh nội soi tai, tập trung vào ConvNeXt-Tiny và hướng hợp nhất đặc trưng đa tỉ lệ. Mục tiêu của hướng tiếp cận là đánh giá liệu đặc trưng ở các mức biểu diễn khác nhau có hỗ trợ phân biệt lớp ảnh hay không. Hiệu quả cần được kiểm tra bằng thực nghiệm; không giả định trước rằng hợp nhất đặc trưng luôn cải thiện kết quả. Mô hình được xem là công cụ nghiên cứu và hỗ trợ sàng lọc, không thay thế đánh giá của bác sĩ.
+
+\section{Mục tiêu và nội dung đề tài}
+\label{sec:muc_tieu_noi_dung}
+
+\textbf{Mục tiêu tổng quát.} Xây dựng và đánh giá cách tiếp cận phân loại ảnh nội soi tai dựa trên ConvNeXt-Tiny, đồng thời khảo sát ảnh hưởng của hợp nhất đặc trưng đa tỉ lệ đến khả năng phân loại.
+
+\textbf{Mục tiêu cụ thể.} Đề tài hướng đến: (i) tiền xử lý dữ liệu và thiết lập cách chia tập nhằm hạn chế rò rỉ giữa huấn luyện và kiểm tra; (ii) thiết kế, xây dựng và đối chiếu các cấu hình mô hình; (iii) huấn luyện và đánh giá kết quả, chú ý đến hiệu năng của từng lớp; và (iv) khảo sát khả năng khái quát hóa trên bộ dữ liệu khác nguồn theo protocol phù hợp.
+
+Nội dung thực hiện gồm chuẩn bị và kiểm tra dữ liệu; thiết kế quy trình chia tập; xây dựng hoặc điều chỉnh mô hình; huấn luyện; đánh giá và phân tích kết quả. Các mục tiêu này xác định hướng nghiên cứu, không hàm ý rằng mô hình đã đạt độ chính xác cao, cân bằng chỉ số giữa các lớp hoặc tổng quát hóa tốt trên dữ liệu khác.
+
+\section{Giới hạn đề tài}
+\label{sec:gioi_han_de_tai}
+
+\textbf{Phạm vi dữ liệu.} Nghiên cứu sử dụng Kaggle Otoscopic làm bộ dữ liệu chính và Figshare Ear Imagery làm bộ dữ liệu mở rộng để khảo sát khả năng đánh giá trên nguồn ảnh khác. Các đặc điểm cụ thể của từng bộ dữ liệu và quy trình lựa chọn ảnh được trình bày ở chương phương pháp.
+
+\textbf{Phạm vi kỹ thuật.} Đề tài tập trung vào phân loại ảnh và so sánh các cấu hình mô hình có thực nghiệm tương ứng. Số lớp và ánh xạ nhãn của bộ dữ liệu mở rộng có thể khác bộ chính; do đó, việc đánh giá trên nguồn này chỉ được diễn giải trong phạm vi protocol và các lớp có thể đối chiếu.
+
+\textbf{Ngoài phạm vi.} Đề tài không thực hiện phát hiện hoặc phân vùng tổn thương; không phân tích yếu tố lâm sàng, di truyền hay phác đồ điều trị; và không triển khai chẩn đoán thời gian thực trên thiết bị y tế. Bản đồ chú ý, nếu được trình bày, không được xem là bằng chứng định vị tổn thương khi chưa có nhãn vị trí chuẩn.
+
+\section{Cấu trúc báo cáo}
+\label{sec:cau_truc_bao_cao}
+
+Báo cáo này được trình bày theo các nội dung chính sau:
+
+\noindent\textbf{Chương 1: Giới thiệu} – Trình bày bối cảnh đề tài, mục tiêu và nội dung thực hiện, phạm vi nghiên cứu cùng cấu trúc báo cáo.
+
+\noindent\textbf{Chương 2: Cơ sở lý thuyết} – Trình bày các kiến thức nền tảng về ảnh nội soi tai, bài toán phân loại ảnh, mạng nơ-ron tích chập và kiến trúc ConvNeXt-Tiny; đồng thời giới thiệu các khái niệm liên quan đến đặc trưng đa tỉ lệ.
+
+\noindent\textbf{Chương 3: Phương pháp} – Mô tả bài toán, dữ liệu và quy trình xử lý; trình bày thiết kế mô hình, phương pháp huấn luyện và các tiêu chí đánh giá được sử dụng trong nghiên cứu.
+
+\noindent\textbf{Chương 4: Hiện thực kết quả} – Trình bày quá trình hiện thực các cấu hình mô hình, thiết lập thực nghiệm và kết quả đánh giá; phân tích, so sánh kết quả thu được.
+
+\noindent\textbf{Chương 5: Kết luận} – Tổng kết kết quả nghiên cứu, nêu ưu điểm và hạn chế, đồng thời đề xuất hướng phát triển tiếp theo.
+
+\end{spacing}
+

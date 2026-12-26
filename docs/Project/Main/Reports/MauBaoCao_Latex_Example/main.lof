@@ -1,0 +1,19 @@
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {1.1}{\ignorespaces Quy trình nghiên cứu khoa học cơ bản (7 bước)}}{3}{figure.caption.16}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Thư viện Zotero với mười bài nghiên cứu và tài liệu MovieLens}}{12}{figure.caption.20}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Lọc thư viện theo thẻ xếp hạng SJR Q1}}{12}{figure.caption.21}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Chi tiết metadata của bài \textit {Exploring Data Splitting Strategies} trong Zotero}}{13}{figure.caption.22}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Trích dẫn IEEE xuất từ Zotero}}{13}{figure.caption.23}%
+\contentsline {figure}{\numberline {2.5}{\ignorespaces Trích đoạn BibTeX xuất từ Zotero dùng sinh danh mục IEEE}}{13}{figure.caption.24}%
+\contentsline {figure}{\numberline {2.6}{\ignorespaces Minh chứng tra cứu xếp hạng CORE và SCImago SJR của các bài trong bảng đánh giá nguồn}}{16}{figure.caption.26}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ thiết kế nghiên cứu tổng thể}}{25}{figure.caption.30}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces So sánh rò rỉ toàn cục, rò rỉ tương đối và số người dùng được tính điểm theo ba cách chia}}{32}{figure.caption.35}%
+\contentsline {figure}{\numberline {PL1}{\ignorespaces Minh chứng nguồn tài liệu: Ji và cộng sự, công trình về rò rỉ trong đánh giá ngoại tuyến}}{41}{figure.caption.49}%
+\contentsline {figure}{\numberline {PL2}{\ignorespaces Minh chứng nguồn tài liệu: Daniil và cộng sự, công trình về thiên lệch phổ biến và chiến lược đánh giá}}{42}{figure.caption.50}%
+\contentsline {figure}{\numberline {PL3}{\ignorespaces Minh chứng nguồn tài liệu: Gusak và cộng sự, công trình về thời điểm chia tập}}{42}{figure.caption.51}%
+\contentsline {figure}{\numberline {PL4}{\ignorespaces Minh chứng nguồn tài liệu: Parajuli và cộng sự, công trình về độ hiệu lực của đánh giá ngoại tuyến}}{43}{figure.caption.52}%
+\contentsline {figure}{\numberline {PL5}{\ignorespaces Minh chứng nguồn tài liệu: Chen và cộng sự, công trình khảo sát về thiên lệch và khử thiên lệch}}{43}{figure.caption.53}%
+\contentsline {figure}{\numberline {PL6}{\ignorespaces Chart tỷ lệ giữ lại NDCG@10 từ Random sang LOO, tính từ số liệu Chương 3}}{46}{figure.caption.57}%
+\contentsline {figure}{\numberline {PL7}{\ignorespaces Chart NDCG@10 của các mô hình theo ba cách chia}}{47}{figure.caption.61}%

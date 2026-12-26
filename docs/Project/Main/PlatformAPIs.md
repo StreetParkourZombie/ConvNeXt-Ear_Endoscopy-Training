@@ -96,5 +96,5 @@ model.forward_features(x)  # stem → stages → norm_pre, trả [B, 768, 7, 7]
 
 - `ConvNeXtResNetUncertaintyFusion(num_classes=5, dropout=0.2, pretrained=False, dim=256, js_mode='js_as_modulator', lambda_js=0.25)` là signature class; constructor vẫn giữ `js_as_modulator` (gate 518) để tương thích legacy. Train/run mới qua CLI dùng `--js-mode js_as_feature` mặc định (gate 519). `none` (gate 518) dùng cho ablation; `js_as_modulator` cộng `+lambda_js*JS` vào logit semantic và `-lambda_js*JS` vào logit texture trước softmax. `js_divergence` per-sample, clamp xác suất để tránh `log(0)`. `config.json` ghi rõ `js_mode`.
 - `forward(x)` hoặc `forward(x, return_aux=True)`.
-- `set_temperatures(gate_branch, classifier)` dùng sau calibration. `collect` chia logits nhánh cho `gate_branch_temperature` và logits classifier cho `classifier_temperature`; fit+áp `t_gate` rồi fit `t_cls`.
+- `set_temperatures(gate_branch, classifier)` dùng sau calibration. `collect` chia logits nhánh cho `gate_branch_temperature` và logits classifier cho `classifier_temperature`; branch T đọc từ checkpoint, không fit gate temperature, chỉ fit classifier T rồi set cả hai.
 - Không HTTP API; dùng CLI `src.train`, `src.evaluate`, `src.calibrate_g`.

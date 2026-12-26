@@ -190,3 +190,6 @@
 - **Xử lý:** batch 1 CUDA, freeze params, gom logits CPU từng ảnh, `torch.cuda.empty_cache()` mỗi batch.
 - **Vấn đề 3:** notebook `03_g` lỗi `NameError: sample_b0` do nhánh G in info riêng nhưng không gán block mẫu.
 - **Xử lý:** generator set `sample_b0 = sample_model.semantic.stages[0].blocks[0]` rồi sinh lại notebook.
+
+- **Vấn đề 4:** calibration gate sai cardinality: logits nhánh 2 cột nhưng nhãn 5 lớp. Đường `pre_gate = F.softmax(gate_logits.mean(dim=1), dim=1)` cho `IndexError: Dimension out of range ... got 1`; nếu bỏ dòng đó, `fit_temperature(gate_logits.mean(dim=1), labels)` cho `RuntimeError: Expected floating point type for target with class probabilities, got Long`. `IndexError: Target 2 is out of bounds.` chỉ xảy ra khi gọi trực tiếp `fit_temperature(gate_logits[N,2], labels)`.
+- **Xử lý (2026-12-14):** bỏ fit gate temperature và gate ECE; đọc branch T từ checkpoint (`1.0`); chỉ fit classifier T; ghi provenance `js_mode_source`/`gate_branch_temperature_source`. Backup artifact cũ `calibration.json.bak_2026-12-14`, chạy lại calibration, cập nhật generator notebook.

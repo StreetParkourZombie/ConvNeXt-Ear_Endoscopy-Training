@@ -124,5 +124,29 @@ Kết luận ngắn: D thắng ở MAD=1; F thắng ở MAD=2; A tụt mạnh �
 > Run trên là legacy `js_as_modulator` (gate 518). New run `js_as_feature` dùng gate 519 và ghi `js_mode` trong `config.json`; chưa có số liệu mới được xác nhận.
 
 - Test confusion chính: Myringosclerosis 24/72 bị đoán thành Chronic Otitis Media; Normal 13/90 → Chronic, 6/90 → Myringosclerosis.
-- Calibration val trên `g_42_local_jupyter_g`, trước sửa `src/calibrate_g.py`: gate T=3.9597, classifier T=1.8085; classifier ECE 0.049901 → 0.049853 (gần như không giảm); gate ECE before/after 0.198669. Flow hiện tại: `collect` chia logits nhánh cho `gate_branch_temperature`, logits classifier cho `classifier_temperature`, fit+áp `t_gate` rồi fit `t_cls`; chưa có số liệu sau sửa được xác nhận.
+- Calibration sau sửa `src/calibrate_g.py` trên `g_42_local_jupyter_g`: gate/brach T cố định 1.0 từ checkpoint, classifier T=1.7343268840470452; classifier ECE `0.012996198601192856 → 0.0186747333738539` (tăng). Không có gate ECE hợp lệ. Artifact: `calibration.json`; bản cũ lưu `calibration.json.bak_2026-12-14`.
 - Có artifact Figshare G MAD=1..6 trong `logs/test/figshare_all_mad_all_models_test.csv`; chưa báo ablation G, CI, hay `full 30 epoch`.
+
+## 9. JavaScript vs Non-JavaScript Model G Comparison
+
+So sánh accuracy Model G across MAD=1..6: không-JS từ logs/backup/mad_*/05_compare_runs.log, JS (js_as_modulator) từ logs/backup/Others/model_g_before_regularization/mad_*/04_evaluate_g.log.
+
+| MAD | Non-JS Accuracy | JS Accuracy | Difference (JS - Non-JS) |
+|:---:|:---:|:---:|:---:|
+| 1 | 0.966667 | 0.9577777777777777 | -0.008889 |
+| 2 | 0.993333 | 0.9955555555555555 | +0.002222 |
+| 3 | 0.952703 | 0.9572072072072072 | +0.004504 |
+| 4 | 0.977778 | 0.9955555555555555 | +0.017778 |
+| 5 | 0.942786 | 0.8557213930348259 | -0.087064 |
+| 6 | 0.972222 | 0.9652777777777778 | -0.006944 |
+
+Nhận xét:
+- JS regularization không cải thiện consistent accuracy.
+- MAD2/MAD4: JS vượt non-JS (+0.0022, +0.0178).
+- MAD5: JS tụt mạnh (-0.0871).
+- MAD1/MAD3/MAD6: JS hơi thấp hơn (-0.0089 đến -0.0069).
+- JS không phải silver bullet: performance tùy ngưỡng MAD.
+
+Source logs:
+- Non-JS: `logs/backup/mad_{1..6}/05_compare_runs.log` grep "g_42_local_jupyter_g"
+- JS: `logs/backup/Others/model_g_before_regularization/mad_{1..6}/04_evaluate_g.log` grep "accuracy"

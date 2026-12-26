@@ -1,0 +1,39 @@
+ALS & Alternating Least Squares\\
+CD & Critical Difference -- khác biệt tới hạn trong kiểm định hậu kiểm\\
+CORE & Computing Research and Education -- bảng xếp hạng hội thảo khoa học máy tính\\
+CPU & Central Processing Unit -- bộ xử lý trung tâm\\
+CRAAP & Currency, Relevance, Authority, Accuracy, Purpose -- khung đánh giá độ tin cậy tài liệu\\
+DIKW & Data, Information, Knowledge, Wisdom -- dữ liệu, thông tin, tri thức, trí tuệ\\
+DOI & Digital Object Identifier -- mã định danh đối tượng số\\
+DSRM & Design Science Research Methodology\\
+FINER & Feasible, Interesting, Novel, Ethical, Relevant\\
+GPU & Graphics Processing Unit -- bộ xử lý đồ họa\\
+H1 & Hypothesis 1 -- giả thuyết thứ nhất\\
+H2 & Hypothesis 2 -- giả thuyết thứ hai\\
+H3 & Hypothesis 3 -- giả thuyết thứ ba\\
+H4 & Hypothesis 4 -- giả thuyết thứ tư\\
+HDFS & Hadoop Distributed File System -- hệ thống tệp phân tán\\
+IEEE & Institute of Electrical and Electronics Engineers\\
+ItemKNN & Item-based k-Nearest Neighbors -- mô hình dựa trên độ tương đồng giữa các phim\\
+LOO & Leave-One-Out -- cách để lại tương tác mới nhất của mỗi người dùng để đánh giá\\
+MRQ & Main Research Question -- câu hỏi nghiên cứu chính\\
+MongoDB & Hệ quản trị cơ sở dữ liệu tài liệu dùng để lưu kết quả thực nghiệm\\
+NDCG@10 & Normalized Discounted Cumulative Gain ở 10 kết quả đầu tiên\\
+Nemenyi & kiểm định hậu so từng cặp mô hình\\
+PySpark & Python API của Apache Spark\\
+ROI & Return on Investment -- tỷ suất hoàn vốn\\
+RQ1 & Research Question 1 -- câu hỏi nghiên cứu phụ thứ nhất\\
+RQ2 & Research Question 2 -- câu hỏi nghiên cứu phụ thứ hai\\
+RQ3 & Research Question 3 -- câu hỏi nghiên cứu phụ thứ ba\\
+RQ4 & Research Question 4 -- câu hỏi nghiên cứu phụ thứ tư\\
+SASRec + CE & Self-Attentive Sequential Recommendation kết hợp cross-entropy\\
+SJR & SCImago Journal Rank -- xếp hạng tạp chí theo Scopus\\
+SLI & Split Leakage Index -- chỉ số rò rỉ do cách chia tập\\
+SO1 & Specific Objective 1 -- mục tiêu cụ thể thứ nhất\\
+SO2 & Specific Objective 2 -- mục tiêu cụ thể thứ hai\\
+SO3 & Specific Objective 3 -- mục tiêu cụ thể thứ ba\\
+SO4 & Specific Objective 4 -- mục tiêu cụ thể thứ tư\\
+SOTA & State of the Art -- phương pháp đối chuẩn tốt nhất hiện có\\
+Spark & Apache Spark -- khung xử lý dữ liệu phân tán\\
+VRAM & Video Random Access Memory -- bộ nhớ của bộ xử lý đồ họa\\
+W5H2 & What, Who, Where, When, Why, How, How Much -- bảy câu hỏi phân tích vấn đề\\

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hình 5: Attention Map Visualization</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3142;
+            margin-bottom: 10px;
+            font-size: 22px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+            font-style: italic;
+        }
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+        .text-label { font-family: 'Segoe UI', sans-serif; font-size: 12px; fill: #2d3142; }
+        .text-small { font-family: 'Segoe UI', sans-serif; font-size: 10px; fill: #666; }
+        .text-title { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 600; }
+        .arrow { stroke: #666; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+        .warning-box { fill: #fff3cd; stroke: #ffc107; stroke-width: 2; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Hình 5: Trực quan hóa Attention Map</h1>
+        <p class="subtitle">Heatmap 14×14 cho thấy vùng mô hình "chú ý"</p>
+        
+        <svg width="850" height="650" viewBox="0 0 850 650" role="img">
+            <defs>
+                <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                    <polygon points="0 0, 10 3, 0 6" fill="#666" />
+                </marker>
+                <linearGradient id="heatmapGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color:#0077b6;stop-opacity:1" />
+                    <stop offset="50%" style="stop-color:#ffc300;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#e63946;stop-opacity:1" />
+                </linearGradient>
+            </defs>
+            
+            <!-- Step 1: Attention Weights -->
+            <rect x="50" y="50" width="200" height="60" fill="#e9ecef" stroke="#495057" stroke-width="2" rx="4"/>
+            <text x="150" y="30" text-anchor="middle" class="text-title">Từ Cross-Attention</text>
+            <text x="150" y="75" text-anchor="middle" class="text-label">Attention weights</text>
+            <text x="150" y="92" text-anchor="middle" class="text-small">[B, 196] tensor</text>
+            <text x="150" y="107" text-anchor="middle" class="text-small">(trung bình 4 heads)</text>
+            
+            <!-- Arrow -->
+            <line x1="250" y1="80" x2="310" y2="80" class="arrow"/>
+            
+            <!-- Step 2: Reshape -->
+            <rect x="310" y="50" width="150" height="60" fill="#a8dadc" stroke="#1d3557" stroke-width="2" rx="4"/>
+            <text x="385" y="75" text-anchor="middle" class="text-label">Reshape</text>
+            <text x="385" y="92" text-anchor="middle" class="text-small">[B, 196] → [B, 14, 14]</text>
+            <text x="385" y="107" text-anchor="middle" class="text-small">Khôi phục spatial</text>
+            
+            <!-- Arrow down -->
+            <line x1="385" y1="110" x2="385" y2="150" class="arrow"/>
+            
+            <!-- Heatmap 14x14 -->
+            <text x="385" y="170" text-anchor="middle" class="text-title">Heatmap 14×14</text>
+            <g transform="translate(245, 180)">
+                <!-- Grid cells with varying intensities -->
+                <rect x="0" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="20" y="0" width="20" height="20" fill="#0077b6" opacity="0.4"/>
+                <rect x="40" y="0" width="20" height="20" fill="#ffc300" opacity="0.5"/>
+                <rect x="60" y="0" width="20" height="20" fill="#ffc300" opacity="0.6"/>
+                <!-- Add more cells to show pattern -->
+                <rect x="80" y="0" width="20" height="20" fill="#e63946" opacity="0.8"/>
+                <rect x="100" y="0" width="20" height="20" fill="#e63946" opacity="0.9"/>
+                <rect x="120" y="0" width="20" height="20" fill="#ffc300" opacity="0.5"/>
+                <rect x="140" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="160" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="180" y="0" width="20" height="20" fill="#0077b6" opacity="0.4"/>
+                <rect x="200" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="220" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="240" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="260" y="0" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                
+                <!-- More rows with hot spot pattern -->
+                <rect x="0" y="20" width="20" height="20" fill="#0077b6" opacity="0.4"/>
+                <rect x="20" y="20" width="20" height="20" fill="#ffc300" opacity="0.5"/>
+                <rect x="40" y="20" width="20" height="20" fill="#ffc300" opacity="0.7"/>
+                <rect x="60" y="20" width="20" height="20" fill="#e63946" opacity="0.9"/>
+                <rect x="80" y="20" width="20" height="20" fill="#e63946" opacity="1.0"/>
+                <rect x="100" y="20" width="20" height="20" fill="#e63946" opacity="1.0"/>
+                <rect x="120" y="20" width="20" height="20" fill="#ffc300" opacity="0.6"/>
+                <rect x="140" y="20" width="20" height="20" fill="#0077b6" opacity="0.4"/>
+                <rect x="160" y="20" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="180" y="20" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="200" y="20" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="220" y="20" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="240" y="20" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="260" y="20" width="20" height="20" fill="#0077b6" opacity="0.3"/>
+                
+                <!-- Simplified remaining rows -->
+                <rect x="0" y="40" width="280" height="20" fill="#0077b6" opacity="0.3"/>
+                <rect x="60" y="40" width="80" height="20" fill="#ffc300" opacity="0.5"/>
+                <rect x="80" y="40" width="40" height="20" fill="#e63946" opacity="0.8"/>
+                
+                <rect x="0" y="60" width="280" height="180" fill="#0077b6" opacity="0.25"/>
+                <rect x="60" y="80" width="60" height="80" fill="#ffc300" opacity="0.4"/>
+                <rect x="80" y="100" width="30" height="40" fill="#e63946" opacity="0.6"/>
+                
+                <!-- Grid lines -->
+                <line x1="0" y1="0" x2="280" y2="0" stroke="#999" stroke-width="0.5"/>
+                <line x1="0" y1="20" x2="280" y2="20" stroke="#999" stroke-width="0.5"/>
+                <line x1="0" y1="40" x2="280" y2="40" stroke="#999" stroke-width="0.5"/>
+                <line x1="0" y1="60" x2="280" y2="60" stroke="#999" stroke-width="0.5"/>
+                <line x1="0" y1="240" x2="280" y2="240" stroke="#999" stroke-width="0.5"/>
+                <line x1="0" y1="0" x2="0" y2="240" stroke="#999" stroke-width="0.5"/>
+                <line x1="280" y1="0" x2="280" y2="240" stroke="#999" stroke-width="0.5"/>
+                
+                <text x="140" y="260" text-anchor="middle" class="text-small">14×14 spatial map</text>
+            </g>
+            
+            <!-- Color scale -->
+            <rect x="600" y="230" width="150" height="20" fill="url(#heatmapGradient)" stroke="#999"/>
+            <text x="600" y="220" class="text-small">Thấp</text>
+            <text x="675" y="220" text-anchor="middle" class="text-small">Trung bình</text>
+            <text x="750" y="220" text-anchor="end" class="text-small">Cao</text>
+            <text x="675" y="265" text-anchor="middle" class="text-small">Mức độ chú ý</text>
+            
+            <!-- Example interpretation -->
+            <rect x="600" y="290" width="200" height="130" fill="#f8f9fa" stroke="#dee2e6" rx="4"/>
+            <text x="700" y="310" text-anchor="middle" class="text-label" font-weight="600">Ví dụ minh họa:</text>
+            <text x="700" y="330" text-anchor="middle" class="text-small">Vùng đỏ (cao):</text>
+            <text x="700" y="345" text-anchor="middle" class="text-small">Mô hình chú ý nhiều</text>
+            <text x="700" y="365" text-anchor="middle" class="text-small">Vùng xanh (thấp):</text>
+            <text x="700" y="380" text-anchor="middle" class="text-small">Mô hình ít chú ý</text>
+            <text x="700" y="400" text-anchor="middle" class="text-small" font-style="italic">Với Myringosclerosis:</text>
+            <text x="700" y="415" text-anchor="middle" class="text-small" font-style="italic">1-2 ô đỏ tại vùng vôi hóa</text>
+            
+            <!-- Warning/Disclaimer Box -->
+            <rect x="50" y="470" width="750" height="140" class="warning-box" rx="4"/>
+            <text x="425" y="495" text-anchor="middle" class="text-label" font-weight="600" font-size="14">⚠️ LƯU Ý QUAN TRỌNG</text>
+            <text x="425" y="518" text-anchor="middle" class="text-label" font-weight="600">Đây chỉ là công cụ trực quan hóa, KHÔNG phải bằng chứng định vị chính xác</text>
+            <text x="425" y="538" text-anchor="middle" class="text-small">• Dataset không có ground truth bbox/mask của tổn thương</text>
+            <text x="425" y="555" text-anchor="middle" class="text-small">• Attention map chỉ cho biết "mô hình chú ý vào đâu", không phải "tổn thương nằm ở đâu"</text>
+            <text x="425" y="572" text-anchor="middle" class="text-small">• Không được claim "model định vị chính xác tổn thương"</text>
+            <text x="425" y="589" text-anchor="middle" class="text-small">• Chỉ dùng để hiểu cách mô hình "nhìn" vào ảnh, không thay thế chẩn đoán lâm sàng</text>
+        </svg>
+    </div>
+</body>
+</html>
+

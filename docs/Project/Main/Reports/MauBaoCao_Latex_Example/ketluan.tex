@@ -1,0 +1,72 @@
+% !TEX root = main.tex
+% Kết luận (5% tổng điểm, 1-2 trang, không đánh số chương)
+
+\phantomsection
+\addcontentsline{toc}{chapter}{KẾT LUẬN}
+\chapter*{KẾT LUẬN}
+
+\begin{spacing}{1.2}
+
+% KẾT LUẬN không đánh số chương: các mục đánh số 1., 2., 3., 4.
+\setcounter{section}{0}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\theHsection}{KL.\arabic{section}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{KL\arabic{table}}
+\renewcommand{\theHtable}{KL.\arabic{table}}
+
+\section{Tóm tắt kết quả đạt được}
+\label{sec:kl_tom_tat}
+
+Chương 1 đặt đề tài vào bối cảnh đánh giá ngoại tuyến của hệ thống gợi ý phim và hệ thống hóa bốn nhóm rò rỉ: rò rỉ do tiền xử lý, rò rỉ theo thời gian, rò rỉ do cùng một người dùng xuất hiện ở cả hai tập, và rò rỉ do cùng một nhóm người dùng được chia lệch. Khung W5H2 cùng mười bài nghiên cứu và một tài liệu mô tả bộ dữ liệu giúp đề tài chuyển từ câu hỏi chung về chất lượng mô hình sang câu hỏi cụ thể về độ tin cậy của phép đo.
+
+Trên khung đó, Chương 2 phân tích vấn đề theo bảy chiều và phát biểu vấn đề bằng sáu vế. Khoảng trống nằm ở chỗ các công trình trước tách riêng rò rỉ, thiên lệch hoặc chiến lược chia tập, trong khi người đọc cần một cách kiểm tra đồng thời ba hiệu ứng này trên cùng một quy trình. Độ lớn của hiệu ứng được chốt bằng ba mốc NDCG@10 của ALS: 0,2581, 0,1332 và 0,0469 theo ba cách chia. Ba con số này nói về tín hiệu đo đổi theo điều kiện đánh giá, không phải bằng chứng mô hình kém đi theo thời gian.
+
+Từ khoảng trống này, Chương 3 đề xuất SLI, thao tác đọc kết quả ba bước và năm mô hình đối chiếu gồm bốn mô hình chạy trên CPU và SASRec + CE làm tham chiếu SOTA trên GPU. Kết quả sơ bộ cho thấy định nghĩa toàn cục gán 99,9988\% rò rỉ cho cách để lại tương tác mới nhất, trong khi định nghĩa tương đối do đề tài đề xuất cho 0\%; với chia ngẫu nhiên, SLI tương đối là 98,9158\%. Cùng ALS, số người dùng được đánh giá là 158.626, 6.214 và 95.977 theo ba cách chia, nên thao tác kiểm toán chặn cả ba cặp so sánh giữa các cách chia. Friedman và hậu kiểm Nemenyi trên bốn mô hình cùng mẫu cho CD = 0,0663 hạng trung bình; Random khác biệt có ý nghĩa thống kê với ba mô hình còn lại. Nhóm số này kiểm chứng khả thi của cách đo, chưa kiểm chứng độ ổn định qua nhiều seed.
+
+\section{Tự đánh giá tính khả thi}
+\label{sec:kl_kha_thi}
+
+Tự đánh giá dựa trên điều kiện đã chạy được và rủi ro còn lại, không dựa trên mức hoàn hảo. Ba trong bốn yếu tố đạt mức sẵn sàng cao; thời gian ở mức trung bình vì vẫn phải chốt cấu hình và chuẩn hóa trình bày kiểm định trước bảo vệ (Bảng~\ref{tab:kha_thi}).
+
+\begin{table}[htpb]
+\centering
+\caption{Tự đánh giá tính khả thi của đề cương}
+\label{tab:kha_thi}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.5cm}|X|>{\centering\arraybackslash}p{3.5cm}|}
+\hline
+\textbf{Yếu tố} & \textbf{Tự đánh giá} & \textbf{Mức độ sẵn sàng} \\
+\hline
+Dữ liệu & Bộ MovieLens ml-25m công khai có 25.000.095 lượt chấm; ba cách chia đã sinh và mỗi kết quả đều đi kèm số người dùng được đánh giá. & Cao \\
+\hline
+Kỹ năng kỹ thuật & Đã chạy PySpark, MapReduce Java, ALS, ItemKNN, SASRec + CE trên GPU cục bộ, cùng Wilcoxon, Friedman và Nemenyi; còn cần chuẩn hóa cách trình bày kiểm định. & Cao \\
+\hline
+Ngân sách & Máy cục bộ và phần mềm công khai đủ cho phạm vi đề cương; phép đo chi phí riêng đã ghi thời gian, RAM, VRAM và I/O đĩa nhưng không quy đổi thành tiền. & Cao \\
+\hline
+Thời gian & Lộ trình đến 06/2027 khớp khung đã nộp; G1 và G2 còn rủi ro vì mới có một seed và cần khóa cấu hình trước bảo vệ. & Trung bình \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Ba yếu tố đầu đã có bằng chứng chạy thật, nên điểm nghẽn không nằm ở dữ liệu hay công cụ. Rủi ro nằm ở độ ổn định của một seed và ở việc đưa các phép kiểm định vào báo cáo theo đúng điều kiện mẫu. Đây là việc hoàn thiện trong hai giai đoạn đầu của lộ trình, không phải công việc chưa bắt đầu.
+
+\section{Những hạn chế của đề cương hiện tại}
+\label{sec:kl_han_che}
+
+Thứ nhất, đề tài mới dùng một seed duy nhất, seed 42, nên chưa có bằng chứng ổn định giữa các lần chạy. Cách xử lý là báo từng cách chia riêng, không gộp thành giá trị trung bình và độ lệch chuẩn, đồng thời đưa thêm seed vào hướng mở rộng; vì thế kết luận chỉ dừng ở mức kiểm chứng khả thi. Thứ hai, cấu hình Spark local[4] chạy trên một máy cục bộ, không phải cụm phân tán thật; SASRec + CE lại chạy trên GPU và có tập đánh giá khác với bốn mô hình CPU. Đề tài tách kết quả chất lượng khỏi phép đo chi phí riêng và không xếp SASRec + CE vào bảng thứ hạng chung, nên không suy ra năng lực mở rộng từ quy mô dữ liệu. Thứ ba, phép đo vẫn nằm trong đánh giá ngoại tuyến trên một bộ dữ liệu phim; serendipity@10 mới đo theo định nghĩa hẹp, còn trace bộ nhớ liên tục, Latency P99 và FLOP chưa có. Những chỉ số đó được ghi đúng trạng thái thay vì suy từ kết quả khác. Các hạn chế này chấp nhận được trong phạm vi tiểu luận vì được nêu cùng giới hạn kết luận tương ứng và không làm sai câu hỏi lõi về rò rỉ do cách chia.
+
+\section{Bài học kinh nghiệm và hướng nghiên cứu tương lai}
+\label{sec:kl_bai_hoc}
+
+Về phương pháp luận, bài học lớn nhất là phải khóa định nghĩa chỉ số, giả thuyết và cấu hình trước khi đọc điểm. Phản ví dụ của cách để lại tương tác mới nhất cho thấy chỉ đổi định nghĩa rò rỉ cũng có thể đảo kết luận. Báo số người dùng cạnh mỗi điểm, dùng kiểm định cặp và kiểm định CD trước khi nói mô hình này hơn mô hình kia giúp tránh kết luận sai từ mẫu lệch.
+
+Về công cụ, quản lý tài liệu bằng Zotero và trình bày bằng LaTeX giữ trích dẫn, nhãn và danh mục từ viết tắt nhất quán. Việc lưu cấu hình, mã băm kiểm tra và kết quả theo từng lần chạy giúp truy một con số về đúng điều kiện đo mà không cần đoán lại từ slide.
+
+Hướng tương lai nối trực tiếp với mục~\ref{subsec:dong_gop_mo_rong}. Thứ nhất là thêm seed để kiểm tra độ ổn định. Thứ hai là chạy SASRec + CE trên cùng tập đánh giá với bốn mô hình kia và giữ ngân sách tinh chỉnh bằng nhau để có thể xếp thứ hạng chung. Thứ ba là mang thao tác kiểm tra sang miền dữ liệu khác có mốc thời gian. Đề tài chưa nộp công bố ở đâu, nên các hướng này được giữ ở mức đề cương.
+
+\end{spacing}

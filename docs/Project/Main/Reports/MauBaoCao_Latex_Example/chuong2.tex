@@ -1,0 +1,310 @@
+% !TEX root = main.tex
+% Chương 2: Xác lập nền tảng và ứng dụng công cụ (30% tổng điểm, 10-15 trang)
+
+\chapter{Xác lập nền tảng và ứng dụng công cụ}
+\label{ch:chuong2}
+
+\begin{spacing}{1.2}
+
+\section*{Giới thiệu chương}
+
+Cùng một mô hình gợi ý nhưng điểm đánh giá đổi khi cách chia tập đổi. Đây không phải lỗi của riêng mô hình, mà là hệ quả của việc dùng một phép chia cho nhiều câu hỏi khác nhau. Chương này đi theo ba bước: phân tích bài toán trong bối cảnh dữ liệu thực, quản lý bằng chứng học thuật bằng công cụ chuyên dụng, rồi đối chiếu tài liệu để xác lập khoảng trống. Mục~\ref{sec:bai_toan_dn} khóa bối cảnh và câu hỏi đo lường, Mục~\ref{sec:cong_cu_tai_lieu} thiết lập nguồn tài liệu có thể kiểm tra được, Mục~\ref{sec:synthesis} dùng ma trận tổng hợp để phân biệt điều đã biết và điều chưa được đo. Ba bước đó dẫn tới một nền tảng gồm bài toán rõ, tài liệu đã thẩm định và khoảng trống đủ hẹp để Chương 3 triển khai.
+
+\section{Phân tích bài toán tại doanh nghiệp}
+\label{sec:bai_toan_dn}
+
+\subsection{Tổng quan doanh nghiệp khảo sát}
+\label{subsec:tong_quan_dn}
+
+Đề tài khảo sát một quy trình gợi ý phim chạy cục bộ trên bộ dữ liệu công khai MovieLens phiên bản ml-25m. Không có dữ liệu nội bộ của tổ chức, nên mọi nhận định về bối cảnh phải bám vào bộ dữ liệu đã công bố và quy trình đã chạy. Thông tin tổng hợp được trình bày tại Bảng~\ref{tab:thong_tin_dn}.
+
+Bộ dữ liệu gồm 25.000.095 lượt chấm của 162.541 người dùng cho 59.047 phim, trải từ 1995-01-09 đến 2019-11-21. Mỗi dòng trong bảng tương tác ghi người dùng, phim, mức chấm và mốc thời gian. Mốc thời gian lấy trực tiếp từ dữ liệu, không suy từ thứ tự dòng. Quy trình gồm lưu trữ, đọc và dựng ma trận trên HDFS với PySpark, rồi lưu kết quả kiểm toán vào MongoDB. Hạ tầng cục bộ và \texttt{local[4]} được ghi rõ để người đọc không hiểu nhầm đây là cụm phân tán.
+
+Người dùng trong bộ dữ liệu đã được ẩn danh và mỗi người có ít nhất hai mươi lượt chấm, nên trọng tâm là cách chia tập chứ không phải lạnh khởi động. Bảng dưới đây tóm tắt sáu tiêu chí của bối cảnh khảo sát: nguồn dữ liệu, khối lượng, khoảng thời gian, trường gốc, hạ tầng và mức độ số hóa. Các tiêu chí này chỉ mô tả đầu vào; chúng chưa nói phép đo có đáng tin hay không.
+
+\begin{table}[htpb]
+\centering
+\caption{Thông tin bối cảnh khảo sát}
+\label{tab:thong_tin_dn}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{12}{14}\selectfont
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{5cm}|X|}
+\hline
+\textbf{Tiêu chí} & \textbf{Thông tin bối cảnh khảo sát} \\
+\hline
+Nguồn dữ liệu & Bộ dữ liệu công khai MovieLens ml-25m, trích dẫn theo giấy phép GroupLens \cite{harper2015movielens} \\
+\hline
+Khối lượng & 25.000.095 lượt chấm điểm của 162.541 người dùng, trên 59.047 phim được chấm \\
+\hline
+Khoảng thời gian & Từ 1995-01-09 đến 2019-11-21 \\
+\hline
+Tệp gốc & \texttt{ratings.csv}, dung lượng 678.260.987 bytes \\
+\hline
+Trường dữ liệu & \texttt{userID}, \texttt{movieId}, \texttt{rating}, \texttt{timestamp} \\
+\hline
+Hạ tầng phần cứng, phần mềm & HDFS năm container với Hadoop 3.2.1, PySpark 4.2.0, MongoDB, R/Python, Streamlit; Spark chạy \texttt{local[4]}; GPU RTX 4050 Laptop 6 GB dùng cho SASRec+CE \\
+\hline
+Mức độ số hóa & Quy trình xử lý dữ liệu lớn chạy cục bộ, có lưu vết thực nghiệm; SASRec+CE là đối chuẩn, không phải mô hình đề xuất \\
+\hline
+\end{tabularx}
+}
+\end{table}
+
+\FloatBarrier
+
+Bảng trên tóm tắt sáu tiêu chí, trong đó bốn trường dữ liệu mới mô tả một dòng được ghi: ai chấm, phim nào, mấy sao và lúc nào. Quy mô lớn không tự bảo đảm phép đo đáng tin, và \texttt{local[4]} không phải cụm phân tán. Mốc thời gian đọc từ \texttt{timestamp} chứ không suy từ thứ tự dòng, nên ma trận người dùng---phim phải dựng lại sau khi khóa mốc; \texttt{rating} cho biết mức chấm nhưng không cho biết phim đã từng được phơi bày. Vì thế phần tiếp theo khóa phạm vi bằng bảy câu hỏi trước khi đọc bất kỳ điểm đánh giá nào.
+
+\subsection{Xác định vấn đề theo khung W5H2}
+\label{subsec:w5h2}
+
+Bảy chiều của khung \tvt{W5H2}{What, Who, Where, When, Why, How, How Much -- bảy câu hỏi phân tích vấn đề} được đặt trước khi đọc điểm. WHAT xác định hiện tượng cần đo, WHO và WHERE chỉ ai chịu ảnh hưởng và lỗi phát sinh ở bước nào, WHEN khóa mốc thời gian, WHY truy nguyên nhân gốc rễ, HOW nêu cách xử lý, còn HOW MUCH buộc nêu mức sai lệch bằng số. Thứ tự này ngăn một điểm cao được gọi ngay là năng lực mô hình, vì nguyên nhân có thể nằm ở phép chia. Kết quả phân tích được tổng hợp tại Bảng~\ref{tab:w5h2}.
+
+\clearpage
+\begingroup
+\renewcommand{\arraystretch}{1.15}
+\fontsize{11}{12.5}\selectfont
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{4.1cm}|>{\raggedright\arraybackslash}p{\dimexpr\textwidth-6.4cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+\caption{Phân tích vấn đề theo khung W5H2}\label{tab:w5h2}\\
+\hline
+\textbf{Chiều} & \textbf{Câu hỏi} & \textbf{Phân tích chi tiết (có số liệu)} \\
+\hline
+\endfirsthead
+\multicolumn{3}{@{}l}{\textit{Bảng \thetable{} (tiếp theo)}}\\
+\hline
+\textbf{Chiều} & \textbf{Câu hỏi} & \textbf{Phân tích chi tiết (có số liệu)} \\
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+WHAT? & Bài toán hay thách thức cụ thể là gì? & Rò rỉ dữ liệu và thiên lệch phổ biến làm sai kết luận khi đánh giá ngoại tuyến. Ở cách chia ngẫu nhiên, 98,9158\% tương tác kiểm tra rò rỉ theo lịch sử của chính người dùng; ở cách chia theo thời gian toàn cục, phần lớn mẫu đánh giá bị loại theo ngưỡng tỷ lệ mẫu 1,2. Điểm cao vì thế có thể đến từ tương tác tương lai nằm sẵn trong tập huấn luyện. \\
+\hline
+WHO? & Ai bị ảnh hưởng? & Người dùng nhận gợi ý, nhất là nhóm phim đuôi dài bị giảm mức phơi bày trên 59.047 phim được chấm. Người đọc báo cáo đánh giá cũng chịu ảnh hưởng, vì kết luận dựng trên điểm chưa kiểm rò rỉ. Đề tài không có bộ phận doanh nghiệp nội bộ nên không quy trách nhiệm cho một đơn vị vận hành. \\
+\hline
+WHERE? & Vấn đề xảy ra tại đâu? & Trong quy trình xử lý dữ liệu lớn cục bộ: HDFS năm container Hadoop 3.2.1, PySpark 4.2.0, MongoDB, R và Streamlit. Khâu phát sinh là bước tách 25.000.095 tương tác thành tập huấn luyện và tập kiểm tra, rồi tính chỉ số trên tập kiểm tra. Spark chạy \texttt{local[4]}, SASRec + CE chạy trên RTX 4050 Laptop 6 GB; phép đo chất lượng và phép đo chi phí được ghi riêng. \\
+\hline
+WHEN? & Tần suất và thời điểm xảy ra? & Dữ liệu phủ 1995-01-09 đến 2019-11-21. Rò rỉ phát sinh tại thời điểm tách tập và lặp lại khi đổi chiến lược chia giữa Random, temporal và LOO. Nếu không khóa mốc trước khi chia, mỗi lần chạy lại phải kiểm lại từ đầu. \\
+\hline
+WHY? & Nguyên nhân gốc rễ là gì? & Nguyên nhân gốc rễ không phải mô hình yếu mà là chia ngẫu nhiên bỏ qua trật tự thời gian của tương tác. Trên 25.000.095 lượt chấm trải gần 24,8 năm, thứ tự đó là biến duy nhất bị loại khỏi phép chia. Vì vậy mẫu kiểm tra có thể cũ hơn lượt chấm mới nhất của chính người đó và đã nằm trong tập huấn luyện; sửa chỉ số mà không sửa cách chia thì không xử lý được nguyên nhân. \\
+\hline
+HOW? & Xử lý thế nào? & Chạy ba cách chia trên cùng bản gốc: Random 80/20, temporal toàn cục và LOO để lại tương tác mới nhất của mỗi người. Đo chỉ số rò rỉ tương đối trước khi đọc điểm, với hai mốc 0,05 và 0,30 chia ba mức an toàn, nhẹ và nghiêm trọng. Phép đo chất lượng ghi NDCG@10, độ phủ danh mục, độ phủ đuôi dài, Gini phơi bày và tỷ lệ thiên lệch phổ biến; phép đo chi phí gồm wall, RAM, VRAM và I/O được ghi riêng. \\
+\hline
+HOW MUCH? & Chi phí, tổn thất cụ thể là bao nhiêu? & Định nghĩa toàn cục gán 99,9988\% rò rỉ cho LOO, còn định nghĩa tương đối cho 0\%, chênh gần một trăm điểm phần trăm. Trên cùng tập người dùng đánh giá, tỷ lệ mẫu lần lượt là 25,5 / 1,65 / 15,4 so với ngưỡng 1,2. Phép đo chi phí riêng trên RTX 4050 ghi thời gian của SASRec + CE là 1.269,70 giây; con số đó không đặt cạnh thời gian CPU 15,3 / 111,1 / 286,7 / 499,7 giây như cùng một bảng so sánh. Chi phí tiền không có số liệu. \\
+\end{longtable}
+\endgroup
+
+
+Bốn nhóm rò rỉ gồm tiền xử lý, thời gian, cùng một người dùng ở cả hai tập và cùng một nhóm người dùng bị chia lệch. Mỗi nhóm trở thành một câu hỏi kiểm trước khi đọc điểm. Nếu có rò rỉ ở bất kỳ nhóm nào, điểm NDCG@10 phải được đọc kèm điều kiện tạo ra nó, không đọc như năng lực mô hình. Câu hỏi WHY vì thế chỉ đúng nguyên nhân gốc là phép chia bỏ qua trật tự thời gian; còn HOW MUCH gắn trực tiếp với chỉ số rò rỉ, tỷ lệ mẫu và thời gian chạy. Chương~3 dùng khung kiểm này để thiết lập quy trình kiểm toán.
+
+\subsection{Phát biểu vấn đề nghiên cứu (Problem Statement)}
+\label{subsec:problem_statement}
+
+Câu hỏi nghiên cứu bắt nguồn trực tiếp từ khung W5H2: làm thế nào để đọc đúng năng lực của mô hình khi cùng một bộ dữ liệu có thể cho nhiều điểm khác nhau chỉ vì cách tách tập thay đổi? Câu hỏi này chỉ có nghĩa khi phép chia được khóa trước khi nhìn kết quả và mỗi điểm NDCG@10 được đọc cùng điều kiện tạo ra nó. Với ba cách chia Random, temporal và LOO, rủi ro lớn nhất là tương tác tương lai lọt vào tập huấn luyện hoặc định nghĩa toàn cục gán rò rỉ cho mẫu mà theo lịch sử của chính người dùng không rò rỉ. Vì thế đề tài dùng chuỗi dữ liệu – thông tin – tri thức – trí tuệ để phân biệt dữ liệu thô, số liệu đã kiểm tra và kết luận có thể bàn giao.
+
+Phép kiểm chứng được tổ chức như một giao thức audit với SLI rò rỉ ở hai mức. Mức tương đối so với lịch sử của từng người cho Random 98,9158\% và LOO 0\%; mức toàn cục cho LOO 99,9988\%. Tỷ lệ mẫu tương ứng là 25,5 / 1,65 / 15,4 so với ngưỡng 1,2, nên một phép chia có thể sạch rò rỉ nhưng vẫn không giữ được tập đánh giá đủ lớn. Khi giữ ALS, dữ liệu và một seed 42, NDCG@10 đi từ 0,2581 xuống 0,1332 rồi 0,0469; chênh lệch đó là bằng chứng cho thấy phép chia là biến gây nhiễu, không phải chi tiết kỹ thuật có thể bỏ qua.
+
+Đầu ra của mục này là phát biểu vấn đề, không phải kết luận cuối cùng. Chương 2 dừng ở việc khóa bối cảnh, chỉ số kiểm chứng và phạm vi cần đối chiếu tài liệu. Khoảng trống cụ thể được xác lập ở mục 2.3.3, rồi Chương 3 mới triển khai thiết kế kiểm toán.
+
+\section{Ứng dụng công cụ quản lý tài liệu (Mendeley/Zotero)}
+\label{sec:cong_cu_tai_lieu}
+
+\subsection{Giới thiệu công cụ và lý do lựa chọn}
+\label{subsec:gioi_thieu_cong_cu}
+
+Mendeley được dùng để tìm và đọc tài liệu, còn Zotero là nơi lưu trữ, gắn tag, chuẩn metadata và xuất trích dẫn IEEE. Việc tách hai vai trò giúp bản ghi cuối cùng vừa có nguồn gốc rõ ràng vừa có thể trích lại trong báo cáo mà không phải nhập lại dữ liệu xuất bản.
+
+Lý do chọn Zotero làm kho trung tâm là có một danh mục duy nhất cho mười bài nghiên cứu và một tài liệu mô tả bộ dữ liệu, có thẻ chủ đề để thu hẹp tập tài liệu, có trường metadata kiểm chứng được và có định dạng xuất trích dẫn nhất quán. Mọi thao tác được ghi lại qua bốn minh chứng ở mục sau: thư viện, thẻ phân loại, metadata và kết quả xuất IEEE.
+
+\subsection{Minh chứng sử dụng công cụ (ảnh màn hình)}
+\label{subsec:minh_chung_cong_cu}
+
+Bốn ảnh sau minh chứng chuỗi quản lý tài liệu từ tìm nguồn đến xuất trích dẫn. Mỗi ảnh được đọc cùng câu giải thích ngắn để thấy rõ vai trò của từng bước.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=.85\linewidth]{figures/zotero_library_tags.png}
+\caption{Thư viện Zotero với mười bài nghiên cứu và tài liệu MovieLens}
+\label{fig:mendeley}
+\end{figure}
+
+Ảnh~\ref{fig:mendeley} cho thấy thư viện gồm mười bài nghiên cứu và tài liệu mô tả MovieLens. Cột thông tin và bảng thẻ bên trái thể hiện trạng thái sau khi bổ sung dữ liệu xuất bản và gắn nhãn phân loại.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=.85\linewidth]{figures/zotero_02_tag_filter.png}
+\caption{Lọc thư viện theo thẻ xếp hạng SJR Q1}
+\label{fig:zotero_tag}
+\end{figure}
+
+Ảnh~\ref{fig:zotero_tag} cho thấy thẻ SJR Q1 được dùng để lọc thư viện. Kết quả còn đúng năm bài sau khi lọc, phản ánh cách phân loại và thu hẹp tập tài liệu trước khi trích dẫn.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=.85\linewidth]{figures/zotero_03_metadata.png}
+\caption{Chi tiết metadata của bài \textit{Exploring Data Splitting Strategies} trong Zotero}
+\label{fig:zotero_metadata}
+\end{figure}
+
+Ảnh~\ref{fig:zotero_metadata} mở chi tiết bản ghi của bài ``Exploring Data Splitting Strategies for the Evaluation of Recommendation Models'. Các trường hiển thị gồm loại ấn phẩm, \tvt{DOI}{Digital Object Identifier -- mã định danh đối tượng số}, tên kỷ yếu RecSys 2020, nhà xuất bản, ngày, số tập và số trang.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=.85\linewidth]{figures/zotero_04_ieee_export.png}
+\caption{Trích dẫn IEEE xuất từ Zotero}
+\label{fig:zotero_ieee}
+\end{figure}
+
+Ảnh~\ref{fig:zotero_ieee} cho thấy kết quả xuất trích dẫn ở định dạng IEEE. Cấu trúc gồm số thứ tự trong ngoặc vuông, tên tác giả với chữ cái đầu, tên ấn phẩm viết tắt, tập, số, ngày và DOI.
+
+Zotero cũng xuất bản ghi BibTeX cho cùng một tài liệu. Trích đoạn được trình bày ở Hình dưới.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=.82\linewidth]{figures/bibtex_export_snippet.png}
+\caption{Trích đoạn BibTeX xuất từ Zotero dùng sinh danh mục IEEE}
+\label{fig:bibtex_export}
+\end{figure}
+
+Ảnh~\ref{fig:bibtex_export} là trích đoạn đã rút gọn trường để dễ đọc. Các trường cốt lõi gồm khóa trích dẫn, tên bài, tác giả, tạp chí, tập, số, năm và DOI. Bản ghi này là nguồn sinh danh mục IEEE, nên số trích dẫn trong văn bản và danh mục khớp nhau.
+
+\FloatBarrier
+
+\section{Ma trận tổng hợp tài liệu (Synthesis Matrix)}
+\label{sec:synthesis}
+
+\subsection{Tiêu chí chọn lọc và đánh giá độ tin cậy, xếp hạng bài báo}
+\label{subsec:tieu_chi_chon_bai}
+
+Từ khóa được kết hợp theo ba trục: vấn đề, phương pháp và phạm vi. Trong cùng một trục dùng toán tử OR, giữa các trục dùng toán tử AND. ACM Digital Library và SpringerLink là hai cơ sở dữ liệu đã dùng để tra cứu. Mười bài được giữ lại vì trực tiếp bàn về đánh giá ngoại tuyến, cách chia tập, rò rỉ dữ liệu hoặc thiên lệch phổ biến; mỗi bài có bản nhà xuất bản và DOI kiểm tra được.
+
+Tiêu chí vào gồm: có bình duyệt, bản nhà xuất bản, liên quan trực tiếp đến rò rỉ dữ liệu, cách chia tập hoặc thiên lệch phổ biến. Tiêu chí loại gồm bản preprint, tóm tắt hội thảo ngắn không phải bài nghiên cứu, ấn phẩm không rõ nguồn gốc và bài ngoài trục đề tài. Độ tin cậy được thẩm định bằng \tvt{CRAAP}{Currency, Relevance, Authority, Accuracy, Purpose -- khung đánh giá độ tin cậy tài liệu} và Think--Check--Submit: kiểm tra tính cập nhật, nguồn gốc, khả năng đọc và mục đích của ấn phẩm trước khi trích. Tạp chí đối chiếu \tvt{SJR}{SCImago Journal Rank -- xếp hạng tạp chí theo Scopus}; hội thảo đối chiếu CORE. Với tạp chí ACM TOIS và UMAI, xếp hạng SJR Q1 được giữ theo ghi nhận trong tài liệu nội bộ; riêng TORS đã được xác nhận SJR Q1. Riêng RecSys '20 ghi CORE2020 B; CORE2023 xếp A. Bài năm 2026 chỉ dùng để mở rộng phạm vi, không làm bằng chứng định lượng chính.
+
+Mười bài nghiên cứu được đọc ba lượt theo Keshav. Lượt một đọc tóm tắt và kết luận để quyết định giữ hay loại; lượt hai đọc phương pháp để ghi rõ cách chia và tập dữ liệu; lượt ba đọc bảng và phụ lục để đối chiếu số liệu trích dẫn. Trước khi trích, từng bài được kiểm tra bản nhà xuất bản và quy chuẩn Think--Check--Submit; bài có đính chính hoặc thu hồi không dùng làm bằng chứng chính.
+
+\clearpage
+Bảng~\ref{tab:danh_gia_xep_hang} có mười một dòng: mười bài nghiên cứu và một tài liệu mô tả bộ dữ liệu \cite{harper2015movielens} ở dòng [5]. Dòng [5] trích nguồn MovieLens theo giấy phép GroupLens; nó không tính vào mười bài. Caption bảng kể tên cả hai nhóm.
+
+\begin{table}[htpb]
+\centering
+\caption{Đánh giá độ tin cậy và xếp hạng của 10 bài báo và tài liệu mô tả bộ dữ liệu}
+\label{tab:danh_gia_xep_hang}
+\renewcommand{\arraystretch}{1.3}
+{\fontsize{10}{12}\selectfont
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.4cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\textbf{Bài báo} & \textbf{Tên ấn phẩm \& NXB} & \textbf{CSDL chỉ mục} & \textbf{Xếp hạng (SJR / CORE)} & \textbf{Thẩm định độ tin cậy (Think--Check--Submit)} \\
+\hline
+\cite{ji2023leakage} & ACM Transactions on Information Systems 41(3), Art.~75 & Scopus, WoS & SJR Q1; không có CORE & Tạp chí ACM bình duyệt kín hai chiều; DOI hợp lệ; PDF là bản nhà xuất bản, không phải preprint. \\
+\hline
+\cite{daniil2024bias} & ACM Transactions on Recommender Systems 2(1), Art.~5 & Scopus, WoS & SJR Q1; không có CORE & Tạp chí ACM mới lập, cùng nhà xuất bản với bài \cite{ji2023leakage}; DOI hợp lệ; PDF là bản nhà xuất bản. \\
+\hline
+\cite{gusak2025split} & RecSys '25, Vienna, Austria, tr.~874--883 & DBLP, Scopus & CORE A & Hội thảo đầu ngành hệ thống gợi ý; bình duyệt kín; DOI hợp lệ. \\
+\hline
+\cite{parajuli2026validity} & RecSys '26, tr.~410--418 & DBLP, Scopus & CORE A & Cùng hội thảo với bài \cite{gusak2025split}; bản 2026 chỉ dùng để mở rộng phạm vi, không làm bằng chứng định lượng chính. \\
+\hline
+\cite{harper2015movielens} & ACM Transactions on Interactive Intelligent Systems 5(4), Art.~19 & Scopus, WoS & SJR Q1; không có CORE & Tài liệu dữ liệu bắt buộc trích dẫn theo giấy phép GroupLens; tạp chí ACM bình duyệt; DOI hợp lệ. \\
+\hline
+\cite{chen2023bias} & ACM Transactions on Information Systems 41(3), Art.~67 & Scopus, WoS & SJR Q1; không có CORE & Bài tổng quan có bình duyệt; DOI hợp lệ. \\
+\hline
+\cite{klimashevskaia2024survey} & User Modeling and User-Adapted Interaction 34(5), tr.~1777--1834 & Scopus, WoS & SJR Q1; không có CORE & Tạp chí Springer, giấy phép CC-BY, bản nhà xuất bản. \\
+\hline
+\cite{meehan2025coldstart} & RecSys '25, Vienna, Austria, 6 tr. & DBLP, Scopus & CORE A & Cùng hội thảo với bài \cite{gusak2025split}; bài ngắn 6 trang, có bình duyệt. \\
+\hline
+\cite{shi2023relieving} & ACM Transactions on Information Systems 42(2), Art.~52 & Scopus, WoS & SJR Q1; không có CORE & Tạp chí ACM; DOI hợp lệ; PDF là bản nhà xuất bản. \\
+\hline
+\cite{tamm2021quality} & RecSys '21, tr.~708--713 & DBLP, Scopus & CORE A & Hội thảo đầu ngành; bình duyệt kín; DOI hợp lệ. \\
+\hline
+\cite{meng2020splitting} & RecSys '20, tr.~681--686 & DBLP, Scopus & CORE2020 B; CORE2023 xếp A & Hội thảo đầu ngành; bài tiền thân trực tiếp của \cite{gusak2025split}; DOI hợp lệ. \\
+\hline
+\end{tabularx}
+}
+\end{table}
+\FloatBarrier
+
+Bảng~\ref{tab:danh_gia_xep_hang} cho thấy nhóm tạp chí gồm bài của Ji, Daniil, Chen, Klimashevskaia, Shi và tài liệu MovieLens đều giữ SJR Q1; nhóm hội thảo gồm Gusak, Parajuli, Meehan và Tamm giữ CORE A. Riêng RecSys '20 của Meng ghi CORE2020 B; CORE2023 xếp A, nên không đọc nhầm thành CORE A ở mọi năm. Các xếp hạng này được đối chiếu trực tiếp trên cổng tra cứu. Hình dưới gom ảnh chụp từ CORE và SCImago theo từng bài.
+
+\begin{figure}[htpb]
+\centering
+\includegraphics[width=.92\linewidth]{figures/ranking_evidence_combined.png}
+\caption{Minh chứng tra cứu xếp hạng CORE và SCImago SJR của các bài trong bảng đánh giá nguồn}
+\label{fig:minh_chung_xep_hang}
+\end{figure}
+
+Ảnh~\ref{fig:minh_chung_xep_hang} cho thấy bằng chứng thẩm định nguồn theo từng bài; đây không phải kết quả thực nghiệm của đề tài.
+\FloatBarrier
+
+\subsection{Ma trận tổng hợp 5 bài báo}
+\label{subsec:ma_tran}
+
+Ma trận tổng hợp là nơi chuyển từ danh mục tài liệu sang lập luận nghiên cứu. Mỗi dòng được đọc như một câu trả lời ngắn cho cùng một bộ câu hỏi: bài đó giải quyết vấn đề gì, dùng phương pháp nào, trên dữ liệu nào, thu được kết quả gì và còn để lại hạn chế nào. Cách đọc này tránh việc liệt kê tài liệu theo tên và bắt người đọc tự đoán vai trò của từng bài. Năm chiều trong ma trận vì thế không chỉ là tiêu đề cột; chúng là khung để gom nhóm công trình và đối chiếu kết quả có điều kiện đi kèm.
+
+Bảng~\ref{tab:synthesis_matrix} có mười một dòng: mười nghiên cứu liên quan và một tài liệu mô tả bộ dữ liệu MovieLens ở dòng [5]. Dòng [5] giữ nguyên để số trích dẫn không bị hẩy, nhưng không tính vào nhóm mười bài. Cột đầu ghi số trích dẫn kèm xếp hạng học thuật. Tên chỉ số và điều kiện được ghi ngay trong ô kết quả.
+
+\clearpage
+
+\begingroup
+\renewcommand{\arraystretch}{1.08}
+\fontsize{8.5}{10}\selectfont
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{1.5cm}|>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-1.5cm-12\tabcolsep-7\arrayrulewidth)/5\relax}|>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-1.5cm-12\tabcolsep-7\arrayrulewidth)/5\relax}|>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-1.5cm-12\tabcolsep-7\arrayrulewidth)/5\relax}|>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-1.5cm-12\tabcolsep-7\arrayrulewidth)/5\relax}|>{\raggedright\arraybackslash}p{\dimexpr(\textwidth-1.5cm-12\tabcolsep-7\arrayrulewidth)/5\relax}|}
+\caption{Ma trận tổng hợp 10 bài báo và tài liệu mô tả bộ dữ liệu}\label{tab:synthesis_matrix}\\
+\hline
+\textbf{Bài báo \& Xếp hạng} & \textbf{Vấn đề nghiên cứu} & \textbf{Phương pháp} & \textbf{Dữ liệu} & \textbf{Kết quả nổi bật} & \textbf{Hạn chế (GAP)} \\
+\hline
+\endfirsthead
+\multicolumn{6}{@{}l}{\textit{Bảng \thetable{} (tiếp theo)}}\\
+\hline
+\textbf{Bài báo \& Xếp hạng} & \textbf{Vấn đề nghiên cứu} & \textbf{Phương pháp} & \textbf{Dữ liệu} & \textbf{Kết quả nổi bật} & \textbf{Hạn chế (GAP)} \\
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\endlastfoot
+\cite{ji2023leakage}\newline \textbf{(SJR Q1)} & Rò rỉ dữ liệu trong đánh giá ngoại tuyến & Phân loại bốn kiểu rò rỉ, chạy BPR, NeuMF, SASRec, LightGCN & MovieLens 25M, Yelp, Amazon & Đổi mốc thời gian trong chia để-lại-một làm NDCG@20 đổi từ $-5{,}4\%$ đến $+16{,}8\%$ & Thiếu bảng kiểm theo lịch sử từng người  \\
+\hline
+\cite{daniil2024bias}\newline \textbf{(SJR Q1)} & Thiên lệch phổ biến phụ thuộc cách đánh giá & Chạy 11 thuật toán lọc cộng tác, chia nhóm người dùng & MovieLens 1M, LastFM, Book-Crossing & Trên LastFM, cách lấy tập kiểm tra đổi độ phủ danh mục trung bình từ 0,1762 lên 0,6469 & Chưa báo chi phí chạy và mức đổi thứ hạng  \\
+\hline
+\cite{gusak2025split}\newline \textbf{(CORE A)} & Chọn chiến lược chia tập cho mô hình chuỗi & So sáu chiến lược chia trên tám tập dữ liệu, chín mục tiêu & Tám tập dữ liệu chuỗi & Trên Beauty, NDCG@10 của SASRec+ tăng từ 0,022 lên 0,040 sau khi tính tham số lại trên tập huấn luyện và tập kiểm tra gộp & Chỉ xét mô hình chuỗi; chưa đo thiên lệch và chi phí  \\
+\hline
+\cite{parajuli2026validity}\newline \textbf{(CORE A)} & Độ hội tụ giữa các thiết kế đánh giá & So đánh giá trên dữ liệu thưa với chuẩn tham chiếu dày & MovieLens 32M, KuaiRec & Trên Tafeng, NDCG@10 của NMF tăng từ 0,0879 ở chia để-lại-một-item lên 0,1811 ở chia theo thời gian toàn cục & Chưa gắn nền tảng dữ liệu lớn; thiếu thiên lệch ở quy mô lớn  \\
+\hline
+\cite{harper2015movielens}\newline \textbf{(SJR Q1)} & Nguồn gốc và cách xây dựng bộ MovieLens & Mô tả lịch sử thu thập, cấu trúc trường và các phiên bản & MovieLens 100K đến 20M & Bộ dữ liệu ẩn danh, có giấy phép dùng cho nghiên cứu & Chỉ mô tả dữ liệu, không đánh giá cách chia tập  \\
+\hline
+\cite{chen2023bias}\newline \textbf{(SJR Q1)} & Hệ thống hóa các loại thiên lệch và cách khử & Tổng quan tài liệu, phân loại theo nguồn gốc thiên lệch & Không có bộ dữ liệu riêng & Phân thành bốn nhóm: chọn mẫu, vị trí, phơi bày và phổ biến & Không có thực nghiệm trên các cách chia tập  \\
+\hline
+\cite{klimashevskaia2024survey}\newline \textbf{(SJR Q1)} & Đo và giảm thiên lệch phổ biến & Tổng quan 54 bài, hệ thống hóa thước đo & Không có bộ dữ liệu riêng & Chuẩn hóa định nghĩa độ phủ danh mục, hệ số Gini, chênh lệch phơi bày & Chỉ tổng quan, không chạy thực nghiệm  \\
+\hline
+\cite{meehan2025coldstart}\newline \textbf{(CORE A)} & Thiên lệch phổ biến lan sang mô hình phim mới & Cho mô hình phim mới học theo mô hình lọc cộng tác đã huấn luyện & Amazon Clothing, Amazon Electronics, Microlens & Mô hình phim mới kế thừa và làm nặng thêm thiên lệch phổ biến & Chưa xét ảnh hưởng của cách chia tập  \\
+\hline
+\cite{shi2023relieving}\newline \textbf{(SJR Q1)} & Giảm thiên lệch phổ biến trong gợi ý tương tác & Học tăng cường có thưởng theo độ đa dạng và độ mới & MovieLens 20M, Netflix, KuaiRec; mô phỏng VirtualTaobao & Tăng tỷ lệ phơi bày phim đuôi dài có chất lượng & Cần môi trường mô phỏng, không dùng được cho đánh giá ngoại tuyến tĩnh  \\
+\hline
+\cite{tamm2021quality}\newline \textbf{(CORE A)} & Cùng tên chỉ số nhưng cách tính khác nhau & So định nghĩa trong bài báo khoa học với cài đặt trong thư viện & MovieLens 20M & Chỉ độ chính xác được hiểu thống nhất; 47\% trường hợp không rõ định nghĩa & Chưa xét chỉ số thay đổi thế nào theo cách chia tập  \\
+\hline
+\cite{meng2020splitting}\newline \textbf{(CORE A)} & Cách chia tập ảnh hưởng thứ hạng mô hình & So ba chiến lược chia trên bảy mô hình hiện đại & Tafeng, Dunnhumby & Cách chia là biến gây nhiễu, làm đảo thứ hạng mô hình & Chưa đo chi phí chạy; dữ liệu chưa ở quy mô lớn  \\
+\hline
+\end{longtable}
+\endgroup
+\FloatBarrier
+
+Ma trận dùng năm chiều: bài báo và xếp hạng, vấn đề, phương pháp, dữ liệu và kết quả nổi bật kèm hạn chế. Các ô ghi tên phương pháp chuẩn và điều kiện thử nghiệm ngắn gọn, không đặt thuật ngữ tự đặt thay cho tên phương pháp.
+
+Bảng~\ref{tab:synthesis_matrix} có mười một dòng gồm mười nghiên cứu và một tài liệu dữ liệu ở dòng [5]. Dòng [5] được giữ nguyên để số trích dẫn không bị hẩy. Đọc gộp theo phương pháp thì Ji đại diện nhóm phân loại rò rỉ, Gusak và Meng đại diện nhóm đổi chiến lược chia, Daniil, Klimashevskaia và Meehan đại diện nhóm đo thiên lệch phổ biến, còn Chen và Shi đi theo hướng giảm thiên lệch. Parajuli bàn độ hội tụ của thiết kế đánh giá, Tamm chỉ ra định nghĩa chỉ số không thống nhất, còn Harper mô tả nguồn dữ liệu. Cấu hình của đề tài gồm một seed 42 và local[4]; khi cần đối chiếu thì dùng thẳng các tên MostPopular, Random, ALS, ItemKNN và SASRec + CE, không Việt hóa. Ma trận là tổng hợp tài liệu, nên không chèn thêm bảng kết quả NDCG, thời gian chạy hay kiểm định vào đây.
+
+\subsection{Phân tích khoảng trống nghiên cứu (Research Gap)}
+\label{subsec:research_gap}
+
+\textbf{Đã biết (Known).} Ji và cộng sự \cite{ji2023leakage} phân loại rò rỉ trong đánh giá ngoại tuyến và cho thấy thứ hạng mô hình đổi khi mốc chia đổi. Daniil và cộng sự \cite{daniil2024bias} chứng minh thiên lệch phổ biến có thể bị che dưới một cách lấy tập kiểm tra không phù hợp. Gusak và cộng sự \cite{gusak2025split} so sánh chiến lược chia cho mô hình chuỗi, Parajuli và cộng sự \cite{parajuli2026validity} đặt vấn đề hội tụ giữa các thiết kế đánh giá, còn Meng và cộng sự \cite{meng2020splitting} ghi nhận cách chia là biến gây nhiễu làm đảo thứ hạng. Nhóm còn lại bổ sung định nghĩa và thước đo thiên lệch nhưng không đổi cách chia.
+
+\textbf{Khoảng trống cốt lõi (Critical Gap).} Chưa có nghiên cứu nào đo đồng thời rò rỉ theo R/T/LOO, thiên lệch phổ biến và chi phí trên cùng một quy trình dữ liệu lớn. Định nghĩa rò rỉ toàn cục và tương đối cho hai kết quả trái nhau: với LOO, mức toàn cục là 99,9988\% còn mức tương đối là 0\%. Tỷ lệ mẫu 25,5 / 1,65 / 15,4 so với ngưỡng 1,2 cho thấy sạch rò rỉ không đồng nghĩa với giữ được tập đánh giá. Việc thiếu đối chiếu có kiểm soát giữa các baseline khiến một điểm cao dễ bị đọc như năng lực mô hình, dù nguyên nhân nằm ở phép chia.
+
+\textbf{Đề xuất (Proposed).} Đề tài kiểm toán ba cách chia trên cùng bộ MovieLens ml-25m và dùng MostPopular, Random, ALS, ItemKNN cùng SASRec + CE như nhóm đối chiếu. Bộ chỉ số gồm SLI rò rỉ hai mức, số người thực sự được đánh giá, NDCG@10, độ phủ danh mục, độ phủ đuôi dài, Gini phơi bày và tỷ lệ thiên lệch phổ biến. Kiểm định Friedman và kiểm định hậu kiểm Nemenyi cho CD = 0,0663; Random khác ba nhóm còn lại, ba nhóm còn lại không khác biệt có ý nghĩa thống kê. Phép đo dùng một seed 42 và local[4]. serendipity@10 ở định nghĩa hẹp đã đo; định nghĩa đầy đủ theo bài giảng với mô hình nguyên thuỷ làm mốc thì chưa đo. Đóng góp nằm ở giao thức đọc kết quả trước khi ra kết luận, không phải thuật toán gợi ý mới.
+
+\section{Tổng kết chương 2}
+\label{sec:tong_ket_c2}
+
+Chương 2 đi từ bài toán thực của một quy trình gợi ý phim đến khung đo lường có thể kiểm chứng, rồi đến danh mục tài liệu được thẩm định và ma trận tổng hợp. Phần bài toán dùng W5H2 để chỉ rõ ai chịu ảnh hưởng, lỗi phát sinh ở bước tách tập và mức sai lệch phải được nêu bằng số. Phần công cụ giữ mười bài nghiên cứu cùng một tài liệu dữ liệu trong một kho Zotero, với bốn ảnh minh chứng cho thư viện, thẻ phân loại, metadata và xuất IEEE. Phần tổng hợp đối chiếu xếp hạng học thuật, đọc ma trận theo năm chiều và tách Known, Critical Gap, Proposed. Phép đo chất lượng dùng một seed 42 trên local[4], có Friedman và kiểm định hậu kiểm Nemenyi cho nhóm bốn mô hình chia cùng tập người dùng. serendipity@10 ở định nghĩa hẹp đã đo, định nghĩa đầy đủ cần mô hình nguyên thuỷ làm mốc thì chưa đo; hồ sơ chi phí có wall, RAM, VRAM và I/O nhưng không có bản ghi bộ nhớ liên tục. Những ranh giới này được giữ lại để Chương 3 thiết kế phần tiếp theo thay vì để người đọc tự suy.
+
+\end{spacing}

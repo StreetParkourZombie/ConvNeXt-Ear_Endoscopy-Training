@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hình 1 – Kiến trúc tổng quan SGA-Fusion</title>
+<style>
+:root {
+  --ink: #263445;
+  --muted: #667382;
+  --line: #66717d;
+  --blue: #a9dfe0;
+  --blue-stroke: #397b83;
+  --orange: #f5ad68;
+  --orange-stroke: #dc754e;
+  --gray: #e6e7e9;
+  --gray-stroke: #a6abb1;
+  --paper: #ffffff;
+  --bg: #f3f5f7;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.container {
+  max-width: 1440px; margin: 0 auto; padding: 26px 28px 22px;
+  background: var(--paper); border: 1px solid #e5e8eb;
+  border-radius: 12px; box-shadow: 0 5px 22px rgba(25,40,55,.07);
+}
+h1 { margin: 0; text-align: center; font-size: 23px; font-weight: 650; }
+.subtitle {
+  margin: 8px 0 22px; text-align: center;
+  color: var(--muted); font-size: 13px; font-style: italic;
+}
+.diagram { width: 100%; height: auto; display: block; }
+.node { stroke-width: 1.7; }
+.baseline { fill: var(--gray); stroke: var(--gray-stroke); }
+.spatial { fill: var(--blue); stroke: var(--blue-stroke); }
+.attention { fill: var(--orange); stroke: var(--orange-stroke); }
+.highlight {
+  fill: none; stroke: var(--orange-stroke); stroke-width: 2.5;
+  stroke-dasharray: 7 5;
+}
+.label { fill: var(--ink); font-size: 14px; font-weight: 650; }
+.detail { fill: #526170; font-size: 12px; }
+.tiny { fill: #697582; font-size: 11px; }
+.improved-tag { fill: #c45e3e; font-size: 11px; font-weight: 700; letter-spacing: .3px; }
+.baseline-tag { fill: #818891; font-size: 10.5px; letter-spacing: .25px; }
+.flow {
+  fill: none; stroke: var(--line); stroke-width: 2.5;
+  stroke-linecap: round; stroke-linejoin: round;
+  marker-end: url(#arrow-gray);
+}
+.flow-blue {
+  fill: none; stroke: #2786a0; stroke-width: 2.8;
+  stroke-linecap: round; stroke-linejoin: round;
+  marker-end: url(#arrow-blue);
+}
+.flow-orange {
+  fill: none; stroke: var(--orange-stroke); stroke-width: 2.8;
+  stroke-linecap: round; stroke-linejoin: round;
+  marker-end: url(#arrow-orange);
+}
+.branch {
+  fill: none; stroke: #2786a0; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.path-label {
+  fill: #687582; font-size: 11px; font-style: italic;
+}
+.legend {
+  fill: #fff; stroke: #d5dbe0; stroke-width: 1.2;
+}
+.legend-text { fill: #53606d; font-size: 12px; }
+@media (max-width: 700px) {
+  body { padding: 8px; }
+  .container { padding: 14px 8px; }
+  h1 { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Hình 1: Kiến trúc tổng quan phương pháp D (SGA-Fusion)</h1>
+  <p class="subtitle">ConvNeXt-Tiny backbone kết hợp spatial features, cross-attention và gated residual fusion</p>
+
+  <svg class="diagram" viewBox="0 0 1320 790" role="img" aria-labelledby="diagram-title diagram-desc" xmlns="http://www.w3.org/2000/svg">
+    <title id="diagram-title">Kiến trúc tổng quan SGA-Fusion</title>
+    <desc id="diagram-desc">Luồng backbone từ Input qua Stem và các Stage. Stage 3 cung cấp Keys và Values; Stage 4 cung cấp Query. Cross-attention tạo attended feature. Gated fusion kết hợp attended feature với Query theo kết nối residual trước classifier và output.</desc>
+    <defs>
+      <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="8.5" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0 0 L9 4 L0 8 Z" fill="#66717d"/>
+      </marker>
+      <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8.5" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0 0 L9 4 L0 8 Z" fill="#2786a0"/>
+      </marker>
+      <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="8.5" refY="4" orient="auto" markerUnits="strokeWidth">
+        <path d="M0 0 L9 4 L0 8 Z" fill="#dc754e"/>
+      </marker>
+    </defs>
+
+    <!-- Backbone: main sequential path -->
+    <g>
+      <rect class="node baseline" x="40" y="78" width="125" height="76" rx="8"/>
+      <text class="label" x="102.5" y="109" text-anchor="middle">Input</text>
+      <text class="detail" x="102.5" y="131" text-anchor="middle">224×224×3</text>
+
+      <path class="flow" d="M165 116 H205"/>
+      <rect class="node baseline" x="205" y="78" width="135" height="76" rx="8"/>
+      <text class="label" x="272.5" y="109" text-anchor="middle">Stem Block</text>
+      <text class="detail" x="272.5" y="131" text-anchor="middle">56×56×96</text>
+      <text class="baseline-tag" x="272.5" y="180" text-anchor="middle">GIỐNG BASELINE</text>
+
+      <path class="flow" d="M340 116 H380"/>
+      <rect class="node baseline" x="380" y="78" width="135" height="76" rx="8"/>
+      <text class="label" x="447.5" y="109" text-anchor="middle">Stage 1</text>
+      <text class="detail" x="447.5" y="131" text-anchor="middle">28×28×192</text>
+      <text class="baseline-tag" x="447.5" y="180" text-anchor="middle">GIỐNG BASELINE</text>
+
+      <path class="flow" d="M515 116 H555"/>
+      <rect class="node baseline" x="555" y="78" width="135" height="76" rx="8"/>
+      <text class="label" x="622.5" y="109" text-anchor="middle">Stage 2</text>
+      <text class="detail" x="622.5" y="131" text-anchor="middle">14×14×384</text>
+      <text class="baseline-tag" x="622.5" y="180" text-anchor="middle">GIỐNG BASELINE</text>
+
+      <!-- Stage 2 -> Stage 3 -->
+      <path class="flow" d="M690 116 H735"/>
+      <rect class="node spatial" x="735" y="70" width="190" height="105" rx="9"/>
+      <rect class="highlight" x="729" y="64" width="202" height="117" rx="12"/>
+      <text class="label" x="830" y="96" text-anchor="middle">Stage 3 Spatial</text>
+      <text class="detail" x="830" y="117" text-anchor="middle">14×14×384</text>
+      <text class="detail" x="830" y="137" text-anchor="middle">Conv 1×1 → 128</text>
+      <text class="detail" x="830" y="156" text-anchor="middle">Flatten → 196 tokens</text>
+      <text class="detail" x="830" y="169" text-anchor="middle" font-weight="650">(Keys, Values)</text>
+      <text class="improved-tag" x="830" y="204" text-anchor="middle">CẢI TIẾN · SPATIAL</text>
+
+      <!-- Stage 3 -> Stage 4: backbone continues -->
+      <path class="flow" d="M830 175 V270"/>
+      <rect class="node spatial" x="735" y="270" width="190" height="105" rx="9"/>
+      <rect class="highlight" x="729" y="264" width="202" height="117" rx="12"/>
+      <text class="label" x="830" y="296" text-anchor="middle">Stage 4 Context</text>
+      <text class="detail" x="830" y="317" text-anchor="middle">7×7×768</text>
+      <text class="detail" x="830" y="337" text-anchor="middle">GAP → Linear 768→128</text>
+      <text class="detail" x="830" y="357" text-anchor="middle" font-weight="650">1 token (Query)</text>
+      <text class="improved-tag" x="830" y="404" text-anchor="middle">CẢI TIẾN · CONTEXT</text>
+    </g>
+
+    <!-- Stage 3 spatial feature -> Cross Attention as K,V -->
+    <path class="flow-blue" d="M925 122 H980 V174 H1015"/>
+    <text class="path-label" x="963" y="108" text-anchor="middle">K, V</text>
+
+    <!-- Stage 4 query -> Cross Attention -->
+    <path class="flow-blue" d="M925 305 H965 V224 H1015"/>
+    <text class="path-label" x="970" y="285" text-anchor="middle">Q</text>
+
+    <!-- Cross Attention -->
+    <rect class="node attention" x="1015" y="145" width="245" height="125" rx="10"/>
+    <rect class="highlight" x="1008" y="138" width="259" height="139" rx="13"/>
+    <text class="label" x="1137.5" y="177" text-anchor="middle">Cross-Attention</text>
+    <text class="detail" x="1137.5" y="199" text-anchor="middle">4 heads</text>
+    <text class="detail" x="1137.5" y="220" text-anchor="middle">Q attends to K, V</text>
+    <text class="detail" x="1137.5" y="242" text-anchor="middle" font-weight="650">Output: Attended (A)</text>
+    <text class="improved-tag" x="1137.5" y="300" text-anchor="middle">CẢI TIẾN · ATTENTION</text>
+
+    <!-- Attention output -> Gated Fusion -->
+    <path class="flow-orange" d="M1137 270 V390"/>
+    <text class="path-label" x="1150" y="330">A</text>
+
+    <!-- Stage 4 residual Query -> Gated Fusion (separate from attention path) -->
+    <path class="flow-blue" d="M830 375 V455 H1005"/>
+    <text class="path-label" x="920" y="444" text-anchor="middle">Residual Query (Q)</text>
+
+    <!-- Gated Fusion -->
+    <rect class="node attention" x="1005" y="390" width="255" height="135" rx="10"/>
+    <rect class="highlight" x="998" y="383" width="269" height="149" rx="13"/>
+    <text class="label" x="1132.5" y="420" text-anchor="middle">Gated Residual Fusion</text>
+    <text class="detail" x="1132.5" y="445" text-anchor="middle">α = sigmoid(g), g learnable</text>
+    <text class="detail" x="1132.5" y="467" text-anchor="middle">Fused = Q + α × A</text>
+    <text class="detail" x="1132.5" y="490" text-anchor="middle">g initialized to 0 · 128-D</text>
+    <text class="improved-tag" x="1132.5" y="555" text-anchor="middle">CẢI TIẾN · FUSION</text>
+
+    <!-- Fusion -> classifier -->
+    <path class="flow" d="M1132 525 V620 H720"/>
+    <text class="path-label" x="930" y="608" text-anchor="middle">Fused feature · 128-D</text>
+
+    <!-- Classifier -->
+    <rect class="node baseline" x="505" y="585" width="215" height="76" rx="8"/>
+    <text class="label" x="612.5" y="615" text-anchor="middle">Classifier</text>
+    <text class="detail" x="612.5" y="638" text-anchor="middle">LN → Dropout → Linear 128→5</text>
+    <text class="baseline-tag" x="612.5" y="686" text-anchor="middle">GIỐNG BASELINE</text>
+
+    <!-- Classifier -> Output -->
+    <path class="flow" d="M505 623 H430"/>
+    <rect class="node baseline" x="295" y="585" width="135" height="76" rx="8"/>
+    <text class="label" x="362.5" y="615" text-anchor="middle">Output</text>
+    <text class="detail" x="362.5" y="638" text-anchor="middle">5 classes</text>
+
+    <!-- Legend -->
+    <rect class="legend" x="40" y="715" width="1220" height="55" rx="8"/>
+    <text class="label" x="60" y="748" font-size="13">Chú thích:</text>
+
+    <rect class="node baseline" x="155" y="730" width="42" height="22" rx="3"/>
+    <text class="legend-text" x="208" y="746">Thành phần giống baseline A</text>
+
+    <rect class="node spatial" x="435" y="730" width="42" height="22" rx="3"/>
+    <rect class="highlight" x="431" y="726" width="50" height="30" rx="4"/>
+    <text class="legend-text" x="490" y="746">Module spatial cải tiến</text>
+
+    <rect class="node attention" x="700" y="730" width="42" height="22" rx="3"/>
+    <rect class="highlight" x="696" y="726" width="50" height="30" rx="4"/>
+    <text class="legend-text" x="755" y="746">Module attention / fusion cải tiến</text>
+
+    <path d="M1045 741 H1090" class="flow-blue"/>
+    <text class="legend-text" x="1100" y="746">Luồng đặc trưng</text>
+  </svg>
+</div>
+</body>
+</html>

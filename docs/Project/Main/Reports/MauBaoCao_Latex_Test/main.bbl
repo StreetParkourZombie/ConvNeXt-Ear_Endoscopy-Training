@@ -1,0 +1,25 @@
+\begin{thebibliography}{1}
+
+\bibitem{vidu_tapchi}
+T.~H. Nguyen, Q.~T. Minh, and V.~H. Tran, ``Demand forecasting using {LSTM}
+  networks with seasonal decomposition in retail supply chains,'' {\em IEEE
+  Access}, vol.~9, pp.~45678--45689, Apr. 2021.
+
+\bibitem{vidu_hoinghi}
+L.~Chen, Y.~Wang, K.~Zhang, and M.~Liu, ``Machine learning for retail demand
+  forecasting: A large-scale empirical study,'' in {\em Proceedings of the 26th
+  ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining},
+  KDD '20, (New York, NY, USA), pp.~101--110, Association for Computing
+  Machinery, Aug. 2020.
+
+\bibitem{vidu_website}
+{Google LLC}, ``{TensorFlow} documentation: Core {API} and tutorials.''
+  [Online]. Available: \url{https://www.tensorflow.org/}, Dec. 2023.
+\newblock [Accessed: Jan. 10, 2026].
+
+\bibitem{vidu_baocao}
+J.~Achiam, S.~Adler, S.~Agarwal, L.~Ahmad, I.~Akkaya, {\em et~al.}, ``{GPT-4}
+  technical report,'' Research Technical Report arXiv:2303.08774 [cs.CL],
+  OpenAI Inc., San Francisco, CA, USA, Mar. 2023.
+
+\end{thebibliography}
