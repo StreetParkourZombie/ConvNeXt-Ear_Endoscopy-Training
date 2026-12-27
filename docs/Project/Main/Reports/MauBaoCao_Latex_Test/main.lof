@@ -1,6 +1,7 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {2.1}{\ignorespaces Thư viện Mendeley/Zotero với 5 bài báo liên quan đến đề tài}}{5}{figure.caption.17}%
-\contentsline {figure}{\numberline {2.2}{\ignorespaces Minh chứng tra cứu xếp hạng SCImago/CORE và thẩm định nguồn tài liệu tin cậy}}{6}{figure.caption.19}%
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Cấu trúc ConvNeXt Block}}{5}{figure.caption.15}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Pipeline ConvNeXt-Tiny tổng quan}}{6}{figure.caption.16}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Cơ chế cross-attention giữa các tầng}}{7}{figure.caption.17}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ thiết kế nghiên cứu tổng thể (học viên điều chỉnh theo đề tài)}}{10}{figure.caption.24}%
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ thiết kế nghiên cứu tổng thể (học viên điều chỉnh theo đề tài)}}{15}{figure.caption.21}%

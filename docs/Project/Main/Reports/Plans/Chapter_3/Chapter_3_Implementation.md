@@ -1,204 +1,376 @@
-# Kế hoạch hoàn thành Chương 3: bản Test trước, bản chính sau
+# Kế hoạch viết Chương 3: Phương pháp nghiên cứu
 
-## Mục tiêu
+## 1. Mục tiêu và định hướng
 
-Hoàn thành **Chương 3** trong `MauBaoCao_Latex_Test`. Chỉ sao chép sang `MauBaoCao_Latex_Main` sau khi bản Test đạt tiêu chí nghiệm thu và có xác nhận của user. Không đụng `MauBaoCao_Latex_Base`. Không tự sáng tạo cấu trúc, không tự dời bảng/hình/công thức.
+**Mục đích chương:** trình bày chi tiết phương pháp nghiên cứu để người đọc hiểu rõ cách thực hiện thí nghiệm, đánh giá kết quả và tái lập được nghiên cứu. Kết nối chặt chẽ với Chương 2 (cơ sở lý thuyết) và Chương 4 (kết quả thực nghiệm).
 
-Kế hoạch này là bản cập nhật cho đợt mở rộng Chương 3. Chương 3 Test đã có thân; không ghi đè bằng bản trống.
+**Độc giả:** người đọc có nền tảng kỹ thuật bậc đại học, đã đọc Chương 2 về ConvNeXt, fusion mechanisms và otoscopy imaging.
 
-## Đường dẫn làm việc
+**Rằng buộc cấu trúc:** Theo Report_Structure.md, Chương 3 gồm:
+- 3.1 Yêu cầu bài toán
+- 3.2 Giải thuật thực hiện  
+- 3.3 Phương pháp đánh giá
 
-- Test: `d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\MauBaoCao_Latex_Test`
-- Main: `d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\MauBaoCao_Latex_Main`
-- Base: `d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\MauBaoCao_Latex_Base`
-- Kế hoạch này: `d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\Plans\Chapter_3\Chapter_3_Implementation.md`
-- Quy tắc trình bày: `d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\Rules\Research Methods\report_writing_conventions.md`
+Không có mục 3.1.2 "Câu hỏi nghiên cứu" trong cấu trúc chuẩn.
 
-## Nguyên tắc cố định
+**Nguyên tắc biên soạn (theo report-writing skill):**
+- Truth before polish: không bịa số, citations, measurements
+- Trace every material claim: phân biệt rõ observation vs inference
+- Structure serves reader: dùng cấu trúc ngắn nhất trả lời đủ câu hỏi
+- Separate observation from inference: ghi rõ assumptions, limitations
+- Voice natural, calm, precise: tránh jargon stacking, inflated phrasing
 
-1. `Test -> verify -> Main`. Không đi tắt.
-2. Cấu trúc, thứ tự mục, nhãn, bảng, hình, công thức lấy nguyên từ Base `chuong3.tex`. Không thêm mục, không đổi tiêu đề, không dời float. Ngoại lệ đã chấp nhận ở đợt này: giữ nguyên mọi float cũ, được thêm float kết quả trong `3.5.1` trình bày theo nhịp báo cáo tham khảo và slide phụ lục; không dời bảng/hình/công thức cũ.
-3. Cho phép tự tạo bảng hoặc chart từ số liệu đã kiểm trong artifact. Không bịa số; mỗi bảng/chart mới phải có câu dẫn ngay trước, caption đúng nội dung, `\FloatBarrier` ngay sau và nguồn số nằm trong đoạn giải thích.
-3. Tiêu đề chính thức lấy nguyên từ slide 1: `Phân tích rò rỉ, thiên lệch phổ biến trong hệ thống gợi ý bằng kiểm toán chiến lược chia tập trên Spark`. Không thay bằng tên đề tài tự đặt.
-4. Đoạn giới thiệu chương đi theo nhịp báo cáo tham khảo `MAIVANTRONGNGHIA_MIT26206.pdf`: một tình huống mở đầu, một câu cho mỗi mục 3.1 đến 3.5 bằng `\ref{}` của section, rồi bốn kết quả đạt được. Không nêu tên bảng, hình, số chi tiết.
-5. Mọi bảng/hình/công thức phải có câu dẫn bằng `\ref{}` hoặc `\eqref{}` trước khi xuất hiện. Không để float mồ côi.
-6. Giữ numbered citation IEEE. Giữ `\bibliographystyle{ieeetr}`. Mọi `\cite{}` phải có khóa trong `tailieuthamkhao.bib`. Không dùng ba khóa giả `vidu_tapchi`, `vidu_website`, `vidu_baocao`.
-7. Độ dài Chương 3: mục tiêu `14–15` trang, sát mức trên của khoảng `10–15` vì chương chiếm 45% điểm và báo cáo tham khảo dài 19 trang (20–38). Đếm từ `main.toc`: trang bắt đầu Chương 3 đến trang bắt đầu phần tiếp theo. Không thêm đoạn chỉ để đạt số trang; mở rộng bằng phân tích thiết kế và kết quả đã đo.
-8. Giữ các giá trị thật đã chốt. Không dùng số stale: `0,2584`, `0,1364`, `0,0474`, `158.688`, `6.219`, `96.003`, `0,0163`, `0,0188`, `0,0067`, `3+ seed`, `Không dùng GPU`, `Bộ nhớ chưa đo` nói chung.
-9. Giới hạn thật: `seed 42`, `local[4]`, `1 seed`. SASRec+CE dùng GPU RTX 4050 Laptop 6 GB; bốn baseline chạy Spark CPU. Nemenyi đã chạy; `serendipity@10` đã đo theo định nghĩa hẹp, định nghĩa đầy đủ cần model nguyên thuỷ thì chưa đo. Không gộp phép đo chi phí riêng vào kết quả chất lượng.
-10. Không viết cú pháp LaTeX vào câu văn: cấm `\textbackslash cite`, `\bibliographystyle{ieeetr}`, tên lệnh trong `\texttt{}` khi đang giải thích kết quả.
-11. Không kể cấu trúc tệp dự án trong thân báo cáo: cấm `trong repo`, `thư mục figures`, `file`, `script`, `artifact`, `dán vào Notepad`, `Quick Copy`.
-12. Câu thường trước, thuật ngữ sau. Mỗi viết tắt định nghĩa đúng một lần bằng `\tvt{}{}` tại lần dùng đầu trong toàn báo cáo.
-13. Không dùng `pipeline`, `train`, `test`, `split`, `fit`, `transform`, `public data` khi đang diễn giải. Dùng `quy trình xử lý`, `tập huấn luyện`, `tập kiểm tra`, `cách chia tập`, `tính tham số`, `áp dụng sang`, `bộ dữ liệu công khai`.
-14. Không dùng `canonical`. Không tự bịa nguồn. Slide cũ chỉ dùng để đối chiếu cách diễn đạt; khi slide mâu thuẫn artifact/log thì dùng artifact/log mới nhất.
-15. `fig:thiet_ke_nc` là sơ đồ thiết kế, giữ dạng TikZ vì Base yêu cầu sơ đồ luồng. Không gọi sơ đồ này là ảnh chụp.
-16. Ảnh kết quả được phép thêm trong `3.5.1` phải có nguồn ảnh minh họa có sẵn trong đề tài, có nhãn và caption mô tả nội dung nhìn thấy. Không dùng ảnh crop trang PDF, không gọi ảnh minh họa là ảnh chụp, không dán ảnh thô không có câu dẫn.
+**Điều chỉnh theo yêu cầu user:**
+- Chỉ dùng 5 models: A, B, C, D, E (theo slide, đã đổi tên theo alphabet)
+  - Model A = baseline
+  - Model B = concat fusion
+  - Model C = weighted fusion
+  - Model D = SGA cross-attention
+  - Model E = uncertainty fusion (tương ứng Model G cũ)
+- Bỏ Models E/F ConvNeXt-V2 (không theo slide chính thức)
+- Thêm figures/tables để trực quan hơn
 
-## Trạng thái xuất phát
+## 2. Quy tắc phạm vi và độ tin cậy
 
-- `Chapter_3_Implementation.md` hiện là bản cập nhật, không phải file trống.
-- `MauBaoCao_Latex_Base/chuong3.tex`: khung chuẩn gồm mục `3.1` đến `3.6`, sáu bảng, một hình sơ đồ, hai công thức mẫu.
-- `MauBaoCao_Latex_Test/chuong3.tex`: đã có thân, giữ 28 nhãn gốc và thêm `sec:gioi_thieu_c3`; có sáu bảng, một sơ đồ, hai công thức. Quét cuối không còn `huongdan`, placeholder hay khóa `vidu_*`.
-- Đợt này mở rộng nội dung `3.3.1` và `3.5.1`; thêm trong `3.5.1` các bảng/chart kết quả đã chạy. Không đổi mục, không dời bảng/hình/công thức cũ.
-- Báo cáo tham khảo có 16 bảng ở Chương 3, trong đó các bảng kết quả sơ bộ, thông số và chi phí nằm ngay trước kết quả dự kiến; slide phụ lục 1–3 có bảng kết quả đầy đủ, 20 cặp kiểm định, tham số và chi phí. Đợt này lấy cách trình bày trực quan bằng bảng/chart, không copy tên mô hình hay số của báo cáo đó.
-- Không sửa Chương 1, Chương 2, Kết luận, Tóm tắt trong đợt này.
+- Viết về **phương pháp nghiên cứu**: yêu cầu bài toán, thiết kế 5 models (A–E), dataset Kaggle + Figshare external validation, protocol huấn luyện from scratch, metrics đánh giá.
+- Phân biệt rõ: Chương 3 = phương pháp; Chương 4 = kết quả số liệu.
+- Giữ trung thực: ghi đúng split 2.100/468/432, single seed, giới hạn calibration JS.
+- Căn cứ nguồn: mọi thiết kế/protocol đều trích từ Architecture.md, Dataset_Selection.md, configs.
+- Không bịa số, không copy số từ slide cũ nếu mâu thuẫn artifact mới.
 
-## Cấu trúc bắt buộc theo Base
+## 3. Dàn ý đề xuất
 
-Thứ tự không đổi:
+### 3.1. Yêu cầu bài toán
 
-1. `section* Giới thiệu chương` → xóa khối `huongdan`, viết thân.
-2. `3.1 Tiêu đề và mục tiêu nghiên cứu`, label `sec:tieu_de_muc_tieu`.
-   - `3.1.1 Xây dựng tiêu đề nghiên cứu`, label `subsec:tieu_de`. Không có float.
-   - `3.1.2 Mục tiêu nghiên cứu`, label `subsec:muc_tieu`. Câu dẫn → `tab:muc_tieu` → `\FloatBarrier` → giải thích ngắn GO/SO.
-3. `3.2 Câu hỏi nghiên cứu và kiểm tra FINER`, label `sec:rq_finer`.
-   - `3.2.1 Câu hỏi nghiên cứu`, label `subsec:rq`. Câu dẫn → `tab:rq` → `\FloatBarrier` → giải thích MRQ/RQ.
-   - `3.2.2 Kiểm tra tiêu chí FINER`, label `subsec:finer`. Câu dẫn → `tab:finer` → `\FloatBarrier` → giải thích năm tiêu chí.
-4. `3.3 Phương pháp nghiên cứu dự kiến`, label `sec:phuong_phap_nc`.
-   - `3.3.1 Loại hình nghiên cứu và thiết kế tổng thể`, label `subsec:thiet_ke`. Câu dẫn → `fig:thiet_ke_nc` → `\FloatBarrier` → giải thích biến và baseline.
-   - `3.3.2 Quy trình thu thập dữ liệu`, label `subsec:thu_thap_du_lieu`. Không có float.
-   - `3.3.3 Phương pháp phân tích và công nghệ sử dụng`, label `subsec:phan_tich_cong_nghe`. Công thức `eq:accuracy_vd` → công thức `eq:mape_vd` → `\FloatBarrier` → thân mục. Không xóa nhãn công thức.
-5. `3.4 Kế hoạch thực hiện`, label `sec:ke_hoach`.
-   - `3.4.1 Timeline`, label `subsec:timeline`. Câu dẫn → `tab:timeline` → `\FloatBarrier` → giải thích mốc.
-   - `3.4.2 Quản lý rủi ro`, label `subsec:rui_ro`. Câu dẫn → `tab:rui_ro` → `\FloatBarrier` → giải thích phương án ứng phó.
-6. `3.5 Kết quả dự kiến và ý nghĩa nghiên cứu`, label `sec:ket_qua_du_kien`.
-   - `3.5.1 Kết quả kỹ thuật dự kiến`, label `subsec:kq_ky_thuat`. Câu dẫn → `tab:kq_du_kien` → `\FloatBarrier` → giải thích cơ sở khoa học.
-   - `3.5.2 Tác động kinh doanh`, label `subsec:business_impact`. Không có float.
-   - `3.5.3 Đóng góp khoa học và hướng mở rộng`, label `subsec:dong_gop_mo_rong`. Không có float.
-7. `3.6 Tổng kết chương 3`, label `sec:tong_ket_c3`. Không có float.
+#### 3.1.1. Bài toán phân loại ảnh nội soi tai
+- **Nhiệm vụ:** gán nhãn lớp từ ảnh otoscopy (5 lớp: Acute Otitis Media, Cerumen Impaction, Chronic Otitis Media, Myringosclerosis, Normal)
+- **Thách thức chính:** 
+  - Dataset nhỏ (2.100 train, 468 val, 432 test sau làm sạch)
+  - Huấn luyện from scratch (không dùng pretrained weights)
+  - Đặc điểm tổn thương nhỏ, dễ bị mất thông tin sau pooling
+  - Cân bằng lớp tương đối tốt nhưng vẫn có biến thiên giữa các lớp
+- **Động lực nghiên cứu:** ConvNeXt-Tiny baseline (Model A) chỉ sử dụng đặc trưng từ stage cuối (stage4). Nghiên cứu khảo sát liệu hợp nhất đặc trưng từ nhiều stages (đa tầng, đa tỉ lệ) có cải thiện hiệu năng phân loại không.
+- Chi tiết dataset, kích thước ảnh, resolution được trình bày ở Mục 3.3.
 
-Giữ nguyên mọi label sau: `ch:chuong3`, `sec:tieu_de_muc_tieu`, `subsec:tieu_de`, `subsec:muc_tieu`, `tab:muc_tieu`, `sec:rq_finer`, `subsec:rq`, `tab:rq`, `subsec:finer`, `tab:finer`, `sec:phuong_phap_nc`, `subsec:thiet_ke`, `fig:thiet_ke_nc`, `subsec:thu_thap_du_lieu`, `subsec:phan_tich_cong_nghe`, `eq:accuracy_vd`, `eq:mape_vd`, `sec:ke_hoach`, `subsec:timeline`, `tab:timeline`, `subsec:rui_ro`, `tab:rui_ro`, `sec:ket_qua_du_kien`, `subsec:kq_ky_thuat`, `tab:kq_du_kien`, `subsec:business_impact`, `subsec:dong_gop_mo_rong`, `sec:tong_ket_c3`.
+**Hình 3.1: Ví dụ ảnh từ 5 lớp** (sẽ bổ sung: 1 ảnh mỗi lớp để minh họa thách thức phân loại, có caption mô tả)
 
-## Yêu cầu nội dung từng mục
+### 3.2. Giải thuật thực hiện
 
-| Mục | Hướng dẫn Base yêu cầu | Phải ghi trong Test |
-|---|---|---|
-| Giới thiệu chương | 45% tổng điểm; nêu mục `3.1` đến `3.5`, mạch triển khai, bốn kết quả sau chương | Mở bằng tình huống đọc điểm sai do cách chia tập. Dùng đúng một câu cho mỗi mục `3.1`, `3.2`, `3.3`, `3.4`, `3.5`, gọi bằng `\ref{}` của section, không nêu tên bảng. Bốn kết quả: tiêu đề và GO/SO đo được; MRQ/RQ khớp SO; FINER có bằng chứng; đề cương triển khai được kèm kế hoạch và đầu ra. |
-| `3.1.1` | Tiêu đề trả lời phương pháp/công nghệ gì, làm gì, cho ai/ở đâu; trình bày tiêu đề chính thức; phân tích thành phần; nối Research Gap; nêu ít nhất một tiêu đề thay thế và lý do không chọn | Tiêu đề chính thức, giữ nguyên slide 1: `Phân tích rò rỉ, thiên lệch phổ biến trong hệ thống gợi ý bằng kiểm toán chiến lược chia tập trên Spark`. Giải thích đủ ba thành phần (đối tượng đo, cách làm, nền tảng), nối `subsec:research_gap`. Tiêu đề thay thế dạng `So sánh hiệu quả mô hình gợi ý trên MovieLens 25M`; loại vì không phản ánh đảo thứ hạng, rò rỉ và thiên lệch. Không gắn SLI hay giao thức ba bước vào tiêu đề chính thức. |
-| `3.1.2` | GO 1–2 câu, bắt đầu bằng động từ hành động; SO 3–5 mục tiêu, cụ thể, đo được, đóng góp trực tiếp cho GO | Dùng thứ tự slide: SO1 dữ liệu 20%, SO2 mô hình/SLI 40%, SO3 đối chuẩn 20%, SO4 ablation 20%. Gắn RQ: SO2 → RQ1/RQ2, SO3 → RQ1, SO4 → RQ2/RQ4. Bảng `tab:muc_tieu` có GO + bốn SO = 5 dòng, không thêm dòng. |
-| `3.2.1` | Một MRQ, ba đến năm RQ; bảng liên kết câu hỏi – phương pháp – kết quả | MRQ + RQ1 đến RQ4 là cam kết; RQ5 cross-domain để ở hướng mở rộng, không đưa vào bảng. `tab:rq` có 5 dòng: MRQ + RQ1–RQ4. Mỗi dòng có phương pháp và đầu ra đo được. |
-| `3.2.2` | Năm tiêu chí FINER, mỗi ô có bằng chứng cụ thể; Novel nối Research Gap; Relevant nối Problem Statement | `tab:finer` đúng 5 dòng F/I/N/E/R. F: dữ liệu và PoC đã có. I: trả lời "cách đo có đúng không". N: SLI, LOO `99,9988%` toàn cục so với `0%` tương đối. E: dữ liệu ẩn danh, license research-use, trích Harper & Konstan. R: giao thức dùng được cho tập dữ liệu có `timestamp`. |
-| `3.3.1` | Loại hình nghiên cứu kèm lý do; sơ đồ luồng; biến độc lập/phụ thuộc/kiểm soát; đánh giá, kiểm chứng, baseline | Giữ `fig:thiet_ke_nc` là sơ đồ TikZ, giữ label và câu dẫn. Viết thành các đoạn riêng theo nhịp báo cáo tham khảo: (1) loại hình thực nghiệm định lượng theo DSRM kèm lý do; (2) giải thích sơ đồ năm chặng, không chỉ dẫn ảnh; (3) biến độc lập, phụ thuộc, kiểm soát; (4) cơ chế đánh giá, kiểm chứng và ba tầng baseline. Biến độc lập: chiến lược chia tập. Biến phụ thuộc: `NDCG@10`, đảo thứ hạng, thiên lệch, chi phí xử lý. Biến kiểm soát: `seed 42`, ngưỡng `rating >= 4.0`, K=10, `local[4]`. Mỗi biến phải nói rõ đo bằng chỉ số nào và giữ cố định ở điều kiện nào. |
-| `3.3.2` | Nguồn, định dạng, thời gian; phương pháp thu thập; quy mô; làm sạch/chuẩn hóa/đặc trưng; xử lý sự cố | Ghi MovieLens ml-25m, sáu tệp, `ratings.csv` làm ma trận tương tác, `25.000.095` dòng, `162.541` người dùng, `59.047` phim, 1995-01-09 đến 2019-11-21. Quy trình: HDFS/Parquet → lọc `rating >= 4.0` → khóa mốc thời gian → sinh ba cách chia → kiểm SLI trước khi đọc điểm. Không dùng từ `pipeline`. |
-| `3.3.3` | Thuật toán/mô hình, tham số, lý do; công nghệ; quy trình huấn luyện/thực hiện; kiến trúc hệ thống | Giữ công thức `eq:accuracy_vd`, `eq:mape_vd` nhưng đổi nội dung cho đúng đề tài: một công thức SLI tương đối, một công thức NDCG@10 hoặc tỷ lệ đảo thứ hạng. Mỗi công thức phải được `\eqref{}` ít nhất một lần. Xóa câu LSTM/TensorFlow/Keras mẫu và ba khóa `vidu_*`. Công nghệ: PySpark 4.2.0, HDFS, MapReduce Java, MongoDB, R, Streamlit; SASRec+CE trên GPU khi nhắc SOTA. |
-| `3.4.1` | Ít nhất năm giai đoạn, thời gian cụ thể, hoạt động, đầu ra đo được, milestone | `tab:timeline` đúng 5 dòng G1–G5. Dùng mốc slide: G1 12/2026; G2 01/2027; G3 02/2027; G4 03/2027; G5 06/2027. G1/G2 chỉ ghi là kế hoạch; không ghi thêm 3 seed như đã chạy vì thực tế mới 1 seed. G2 ghi Wilcoxon/CI/Nemenyi như việc cần hoàn thiện trong báo cáo, nhưng phải khớp trạng thái hiện tại đã chạy Nemenyi — diễn đạt là "chuẩn hóa và trình bày kết quả". |
-| `3.4.2` | Ít nhất năm rủi ro; xác suất, ảnh hưởng, phương án cụ thể | `tab:rui_ro` đúng 5 dòng. Dùng rủi ro có thật: một seed, `local[4]` không phải cụm, tập eval temporal co lại, SASRec khác tập đánh giá, thiếu ảnh minh chứng. Mỗi dòng có xác suất, mức ảnh hưởng, cách xử lý cụ thể. Không viết "sẽ xử lý sau". |
-| `3.5.1` | Chỉ số kỹ thuật mục tiêu, baseline, cơ sở khoa học, sản phẩm đầu ra | Giữ `tab:kq_du_kien` đúng 3 dòng. Sau đoạn giải thích bảng này thêm các float kết quả, thứ tự: `tab:ketquachay`, `fig:kqslisplit`, `tab:kqxephangnemenyi`, `tab:kqchiph`. `tab:ketquachay`: 3 dòng × 4 cột theo thứ tự ngẫu nhiên, theo thời gian, để lại tương tác mới nhất; cột SLI tương đối, NDCG@10 ALS, số người dùng được tính điểm; số đã kiểm `98,9158%`/`0`/`0`, `0,2581`/`0,1332`/`0,0469`, `158.626`/`6.214`/`95.977`. `fig:kqslisplit`: tự tạo chart cột so sánh SLI toàn cục và SLI tương đối theo ba cách chia từ `audit_report.json`; caption nêu đúng hai định nghĩa. `tab:kqxephangnemenyi`: ba dòng ba cách chia, gồm hạng TB của bốn mô hình và kết luận cặp có nghĩa từ `nemenyi_posthoc.json`; giữ CD `0,0663` và ghi Random khác ba mô hình còn lại. `tab:kqketquadaydu`: năm dòng mô hình × ba cách chia cho NDCG/MRR/Hit/Coverage/Novelty/Diversity, lấy trực tiếp từ `comparison.json`, có SASRec+CE và ghi chú tập đánh giá khác. `tab:kqcapkiemdinh`: mười cặp Wilcoxon đại diện từ `paired_stats.json`, gồm SASRec, kèm n, p, CI 95%, hệ số r; giữ CD Nemenyi 0,0663. `tab:kqchiph`: năm dòng gồm SASRec; hai nhóm phải tách rõ: CPU `15,3`/`111,1`/`286,7`/`499,7` giây và benchmark riêng RTX 4050 có RAM/VRAM/I/O, không so chéo. `fig:kqndcg`: tự tạo chart nhóm NDCG@10 của năm mô hình theo ba cách chia từ `comparison.json`. Mỗi float có câu dẫn riêng ngay trước và `\\FloatBarrier` ngay sau. Cơ sở khoa học trích bằng khóa thật, không hứa số mới chưa đo. Giữ hai đoạn ''kết quả đã chạy'' và ''sản phẩm đầu ra'', xóa đoạn trùng lặp nếu có. |
-| `3.5.2` | Lượng hóa bằng tiền hoặc phần trăm quy đổi được; ROI; tác động định tính | Không tự bịa VNĐ. Viết rõ giới hạn: phép đo chi phí riêng có wall/RAM/VRAM/I/O trên RTX 4050; chủ yếu là tiết kiệm thời gian kiểm toán và tránh chạy lại sai. `\tvt{ROI}{Return on Investment -- tỷ suất hoàn vốn}` định nghĩa đúng một lần; nói không có số liệu quy đổi tiền nên không đưa số ROI giả. |
-| `3.5.3` | Đóng góp khoa học nối Research Gap; đóng góp thực tiễn; 2–3 hướng tương lai; tiềm năng công bố | Ba tạo tác: SLI (Concepts+Models), giao thức ba bước (Methods), quy trình tái lập (Instantiations). Nối `subsec:research_gap`. Hướng mở rộng: thêm seed, cross-domain, SOTA bổ sung. Công bố: RecSys/TOIS dạng đề cương, không khẳng định đã nộp. |
-| `3.6` | Điểm lại tiêu đề/mục tiêu/câu hỏi; phương pháp/kế hoạch; kết quả/đóng góp; chuyển sang Kết luận | Đúng ba câu tóm tắt + một câu chuyển. Không nêu số chi tiết, không nêu tên bảng. |
+**Tổng quan thiết kế:** Nghiên cứu thiết kế và so sánh 5 mô hình (A–E) dựa trên ConvNeXt-Tiny backbone, từ baseline đơn giản đến các chiến lược fusion đa tầng ngày càng phức tạp. Mục tiêu: xác định cơ chế fusion nào cải thiện hiệu năng phân loại ảnh nội soi tai khi huấn luyện from scratch trên dataset nhỏ.
 
-## Ánh xạ nguồn
+**Hình 3.2: Sơ đồ so sánh kiến trúc 5 models**
+- Model A (Baseline): `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_a_baseline.png`
+- Model B (Concat): `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_b_concat.png`
+- Model C (Weighted): `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_c_weighted.png`
+- Model D (SGA): `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_d_sga.png`
+- Model E (Uncertainty): `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_g_uncertainty_fusion.png`
 
-| Nguồn | Dùng cho Chương 3 |
-|---|---|
-| `MauBaoCao_Latex_Base/chuong3.tex` | Cấu trúc, tiêu đề mục, label, thứ tự float, yêu cầu từng `huongdan`. Không đổi thứ tự. |
-| `MauBaoCao_Latex_Test/chuong3.tex` | File cần viết. Giữ label, xóa `huongdan`, thay `Nội dung của phần này.`. |
-| `report_writing_conventions.md` | Ngôn ngữ, số liệu, float, chống raw syntax, chống lời lẽ nội bộ, độ dài chương. |
-| `01_De_tai_va_Ke_hoach.md` | Bối cảnh, MovieLens 25M, W5H2, FINER/RQ, phần cứng, giới hạn seed. |
-| `07_Gap_3_phan_Known_CriticalGap_Proposed.md` | Research Gap để nối ở `3.1.1`, `3.2.2`, `3.5.3`. |
-| `08_Tao_tac_SLI_va_giao_thuc_audit.md` | Công thức SLI, ba ngưỡng, giao thức ba bước, bốn dạng tạo tác. |
-| `03_Tai_lieu_tham_khao.md` | Khóa `\cite{}` thật và xếp hạng. Không dùng khóa mẫu. |
-| `05_Ke_hoach_thuc_nghiem.md`, `05C_Baseline_3_tang_DSRM.md` | Baseline, protocol, trạng thái đo/chưa đo. |
-| Báo cáo tham khảo `MAIVANTRONGNGHIA_MIT26206.pdf` | Nhịp giới thiệu chương, câu dẫn trước bảng, ô bảng tự đứng được, mỗi FINER có bằng chứng, rủi ro có hành động cụ thể, mục tiêu thận trọng, ROI có điều kiện đọc. Chương 3 tham khảo dài 19 trang (20–38), có ma trận truy vết SO–RQ–giả thuyết–phương pháp–sản phẩm và ba mức đầu ra; đợt này không thêm bảng/label nhưng mở rộng thân mục 3.3.1 và đoạn kết quả đã chạy của 3.5.1 theo nhịp đó. Không copy đề tài, số liệu hay tên mô hình của báo cáo đó. |
-| Slide `PPNCKH_DeCuong_15slides_Self-Adjustion.extracted.txt` | Tên đề tài đúng slide 1 và cách diễn đạt GO/SO, RQ, FINER, năm giai đoạn, ROI, rủi ro. Không copy nguyên slide và không dùng số slide cũ khi mâu thuẫn artifact/log. |
-| `reports/nemenyi_posthoc.json`, `reports/serendipity@10.json` | Trạng thái mới: Nemenyi đã chạy; `serendipity@10` hẹp đã đo. |
+(Nguồn: `scripts/generate_diagram_design_architecture_figures.py` - editorial diagrams với diagram-design conventions. 5 sơ đồ ngang để so sánh flow từ input → stages → fusion → classifier, highlight khác biệt fusion mechanisms)
 
-## Quy trình thực hiện
+#### 3.2.1. Kiến trúc baseline (Model A)
+- ConvNeXt-Tiny gốc: stem → 4 stages → GAP(768) → Dropout(0.2) → Linear(768→5)
+- Shapes @224px: stage2 (192, 28×28), stage3 (384, 14×14), stage4 (768, 7×7)
+- Vai trò: mốc so sánh để đánh giá hiệu quả fusion
+- Tham số: ~27.8M params (số chính xác trong Chương 4)
 
-### Pha 0 — Khóa phạm vi
+#### 3.2.2. Concatenation fusion (Model B)
+- **Cơ chế:** Hợp nhất ba stages
+  - Stage2 (192, 28×28) → GAP → LayerNorm → Linear(192→128)
+  - Stage3 (384, 14×14) → GAP → LayerNorm → Linear(384→128)
+  - Stage4 (768, 7×7) → GAP → LayerNorm → Linear(768→128)
+  - Concat [128+128+128 = 384D] → Dropout(0.2) → Linear(384→5)
+- **Lý do thiết kế:** giữ thông tin từ cả ba tầng, kiểm tra xem thông tin nông (stage2) có hữu ích không
+- **Hạn chế tiềm năng:** GAP sớm có thể mất chi tiết không gian từ stages nông
+- Tham số: ~28.0M params
 
-1. Xác nhận đang ở branch `docs/chapter2-test-first`.
-2. Không mở/sửa bản Main và Base.
-3. Ghi hash hiện tại của `MauBaoCao_Latex_Test/chuong3.tex` và `tailieuthamkhao.bib`.
-4. Chỉ sửa `chuong3.tex`; `tailieuthamkhao.bib` chỉ sửa nếu có `\cite{}` mới thật sự cần.
+#### 3.2.3. Weighted fusion (Model C)
+- **Cơ chế:** Tương tự B nhưng thay concat bằng weighted sum
+  - GAP từng stage (2,3,4) → LayerNorm → Linear(→128D)
+  - Stack [B, 3, 128] → learnable weights [w₂, w₃, w₄] qua softmax
+  - Weighted sum: Σ wᵢ·hᵢ → Dropout(0.2) → Linear(128→5)
+- **Lý do:** cho phép model tự học tầm quan trọng của từng stage thay vì cộng đều hoặc concat cứng
+- **So với Model B:** giảm dimension từ 384 xuống 128 trước classifier, có thể giảm overfitting
+- Tham số: ~28.0M params
 
-### Pha 1 — Kiểm tra bibliography và nhãn
+#### 3.2.4. Spatial-guided cross-attention fusion (Model D - SGA-Fusion)
+- **Giải quyết hạn chế Model B/C:** giữ feature map 2D của stage3, dùng stage4 GAP làm query để truy vấn thông tin chi tiết không gian
+- **Cơ chế:**
+  - Stage3 (384, 14×14) → Conv2d 1×1 + BatchNorm → Keys K, Values V ∈ ℝ^[B, 196, 128]
+  - Stage4 (768, 7×7) → GAP + LayerNorm + Linear → Query Q ∈ ℝ^[B, 1, 128]
+  - Cross-Attention: Attended_Shallow = Softmax(Q·Kᵀ / √d)·V ∈ ℝ^[B, 128]
+  - Gated residual: Fused = Q + σ(Gate)·Attended_Shallow
+  - Classifier: LayerNorm(128) → Dropout(0.2) → Linear(128→5)
+- **Lý do:** truy vấn thông tin chi tiết không gian từ stage nông bằng ngữ cảnh semantic từ stage sâu; gate kiểm soát mức độ hợp nhất
+- **Trade-off:** tăng ~0.7% tham số so với A, latency ~8.35ms
+- Tham số: ~28.0M params
 
-1. Mọi `\cite{}` phải có entry trong `tailieuthamkhao.bib`.
-2. Xóa ba khóa giả `vidu_tapchi`, `vidu_website`, `vidu_baocao`.
-3. Giữ `\bibliographystyle{ieeetr}`.
-4. Giữ nguyên 28 nhãn liệt kê ở trên. Không đổi nhãn khi chỉ sửa câu chữ hoặc thứ tự float.
+**Hình 3.3: Chi tiết Model D (SGA-Fusion)**
+- Đường dẫn: `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_d_sga.png`
+- HTML interactive: `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_d_sga.html`
+- Nội dung: Stage 4 GAP là query; Stage 3 14×14 map là K/V; residual gate mix attended và deep features
+- Chi tiết: Q (Deep Query: GAP→LN→Linear 768→128), K/V (Spatial K/V: Conv2d 384→128 + BN), Attention + gate (QK^T/√d; h+σ(α)·a)
+- Nguồn code: `src/models/attention_fusion.py:19-107`
 
-### Pha 2 — Viết thân Chương 3 trên Test
+#### 3.2.5. Uncertainty fusion với dual-backbone (Model E)
+- **Kiến trúc:** ConvNeXt-Tiny (nhánh semantic) + ResNet-18 (nhánh texture), cả hai huấn luyện from scratch
+- **Projector:** mỗi nhánh GAP → LayerNorm → Linear → LayerNorm → Linear(256D) để đưa về không gian embedding chung
+- **Uncertainty gate:** 
+  - Input: [2×256 embeddings + 6 uncertainty features + 1 JS divergence] = 519 chiều
+  - Uncertainty features (6D): entropy, max_prob, top2_margin từ mỗi nhánh
+  - JS divergence (1D): Jensen-Shannon divergence đo disagreement giữa hai phân phối xác suất từ hai nhánh
+  - MLP gate: 519→128→2 → softmax → trọng số fusion [w_sem, w_tex]
+- **Fusion:** w_sem·f_sem + w_tex·f_tex → LayerNorm → Linear classifier (5 lớp)
+- **Lý do thiết kế:** 
+  - Hai backbone khác nhau (ConvNeXt-Tiny conv-based vs ResNet-18 residual) bắt đặc trưng bổ sung
+  - Uncertainty gate thích nghi từ UAGF 2026 (đơn giản hóa: 2 backbone from scratch thay vì 3 pretrained, không SE/z-score/XGBoost)
+  - JS divergence là phần mở rộng của project (không có trong UAGF gốc) để cung cấp tín hiệu disagreement
+  - Gate cho phép fusion theo từng mẫu (sample-specific) thay vì trọng số cố định
+- **Hai chế độ JS:**
+  - `js_as_feature` (mặc định): JS divergence per-sample nối vào gate input (519D)
+  - `js_as_modulator` (legacy): JS modulate logit trước softmax với λ=0.25
+- **Giới hạn:** checkpoint hiện tại chỉ huấn luyện 9 epochs (do CUDA crash), calibration analysis cho thấy JS divergence tăng ECE variance nhưng classifier uncertainty tốt hơn trước calibration
+- Tham số: ghi chính xác trong Chương 4
 
-Viết theo đúng thứ tự Base:
+**Hình 3.4: Kiến trúc Model E (Uncertainty Fusion)**
+- Đường dẫn: `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_g_uncertainty_fusion.png`
+- HTML interactive: `d:\Master Exers\Deep Learning\docs\Project\Main\Presentation\Slides\figures\dd_arch_g_uncertainty_fusion.html`
+- Nội dung:
+  - Dual backbones: ConvNeXt-Tiny (7²×768, scratch) + ResNet-18 (7²×512, scratch)
+  - BranchProjector: GAP→LN→Linear→LN→Linear → 256D
+  - Uncertainty (mỗi nhánh): Head + T_branch + U (entropy, max_prob, margin) = 3 features × 2 = 6D
+  - JS divergence: D(p_sem ‖ p_tex) = 1D
+  - Gate MLP: concat[f_sem(256) + f_tex(256) + u_sem(3) + u_tex(3) + js(1)] = 519 → 128 → 2 softmax weights
+  - Fusion + classifier: Σw_i·f_i → LN → T_cls → 5 classes
+- Nguồn code: `src/models/model_g.py:83-166; src/calibrate_g.py:93-137`
 
-1. Giới thiệu chương.
-2. `3.1.1` tiêu đề; `3.1.2` GO/SO + `tab:muc_tieu`.
-3. `3.2.1` MRQ/RQ + `tab:rq`; `3.2.2` FINER + `tab:finer`.
-4. `3.3.1` thiết kế + `fig:thiet_ke_nc`; `3.3.2` thu thập dữ liệu; `3.3.3` phương pháp/công nghệ + hai công thức.
-5. `3.4.1` timeline + `tab:timeline`; `3.4.2` rủi ro + `tab:rui_ro`.
-6. `3.5.1` kết quả kỹ thuật + `tab:kq_du_kien`; `3.5.2` tác động; `3.5.3` đóng góp.
-7. `3.6` tổng kết.
+**Bảng 3.1: So sánh đặc điểm 5 models**
+| Model | Backbone | Fusion mechanism | Stages sử dụng | Key innovation | Params (sơ bộ) |
+|-------|----------|------------------|----------------|----------------|----------------|
+| A | ConvNeXt-Tiny | Không fusion | Stage4 only | Baseline | ~27.8M |
+| B | ConvNeXt-Tiny | Concatenation | Stage2,3,4 | Multi-stage concat | ~28.0M |
+| C | ConvNeXt-Tiny | Weighted sum | Stage2,3,4 | Learnable weights | ~28.0M |
+| D | ConvNeXt-Tiny | Cross-attention | Stage3→4 | Spatial-guided attention | ~28.0M |
+| E | ConvNeXt-Tiny + ResNet-18 | Uncertainty gate | Dual-backbone | Sample-specific fusion + JS | TBD |
 
-Mỗi table/figure: câu dẫn đứng ngay trước float, `\FloatBarrier` ngay sau float. Mỗi công thức: câu dẫn trước và `\eqref{}` trong thân. Không tự thêm caption, bảng, hình, mục con.
+(Ghi chú: Tham số chính xác và latency được báo cáo trong Chương 4)
 
-### Pha 3 — Dọn template
+### 3.3. Phương pháp đánh giá
 
-Trước compile cuối:
+**Tổng quan:** Phương pháp đánh giá gồm ba phần chính: (1) dữ liệu và cách làm sạch, (2) protocol huấn luyện, (3) metrics và cách đo. Mục tiêu: đảm bảo so sánh công bằng giữa các models và kiểm tra khả năng tổng quát hóa.
 
-1. Xóa mọi khối `\begin{huongdan} ... \end{huongdan}` trong `chuong3.tex`.
-2. Xóa mọi cụm `Nội dung của phần này.`, `[Học viên điền]`, `[Điền]`, `[Chỉ số cụ thể]`, `[Liên kết Research Gap...]`, `[Thấp/TB/Cao]`, `[Trích dẫn từ Chương 2]`.
-3. Xóa câu mẫu `Học viên thay hai công thức...`.
-4. Đổi caption `Sơ đồ thiết kế nghiên cứu tổng thể (học viên điều chỉnh theo đề tài)` thành `Sơ đồ thiết kế nghiên cứu tổng thể`.
-5. Kiểm không còn `vidu_*`, không còn cú pháp thô `\textbackslash`, `\bibliographystyle`, `thư mục figures`, `trong repo`, `Quick Copy`, `Notepad`.
+**Hình 3.5: Quy trình thực nghiệm tổng thể**
+- [Cần tạo flowchart tổng thể hoặc dùng diagram từ notebook 01_preprocessing_and_split.ipynb]
+- Nội dung: Raw Kaggle 3.000 → MD5 dedupe → Near-dup MAD clustering (6 dihedral transforms) → Group-aware split 70/15/15 → Augmentation 10k (optional, model E only) → Train protocols (30 epochs, batch=8, early stop) → Val monitoring → Test evaluation → Figshare external validation (MAD=1..6)
+- Highlight: Anti-leakage protocol tại split step, from-scratch training, single seed=42
 
-### Pha 4 — Kiểm tra Test
+#### 3.3.1. Nguồn dữ liệu và dataset selection
+- **Kaggle Otoscopic Image Dataset:** dataset chính, 5 lớp (thêm Acute Otitis Media so với Figshare 4 lớp)
+- **Pipeline làm sạch:**
+  - Raw: 3.000 files, nhưng chỉ 484 ảnh gốc (mỗi ảnh có 6 bản dihedral: identity/rot90/rot180/rot270/hflip/vflip)
+  - MD5 dedupe: 3000→2922 ảnh unique
+  - Near-duplicate clustering: MAD < threshold trên thumbnail 64×64 grayscale, so qua CẢ 6 phép biến đổi dihedral
+  - Kết quả: 412 clusters sau MAD=6.0
+  - Split group-aware 70/15/15: 288 train / 62 val / 62 test clusters, stratified theo lớp
+- **Runs hiện tại:** A/B/C/D dùng split 2.100/468/432 từ `data/processed_kaggle/images`; Model E dùng train `data/augmented_10k` và val/test MAD=1
+- **Lý do chọn Kaggle:** 5 lớp, resolution đồng nhất 500×500, không EXIF artifact, cân bằng lớp tốt hơn (69–95 ảnh/lớp sau làm sạch)
+- **Figshare Ear Imagery:** external validation, 160 ảnh test, 4 lớp; có paper PLOS ONE 2020 (Viscaino et al.) với ENT specialist validation
+- **Giới hạn:** dataset nhỏ, không có metadata bệnh nhân → không cluster theo bệnh nhân, chỉ cluster theo near-dup dihedral
 
-Kiểm tra văn bản:
+**Bảng 3.2: Tổng hợp dataset**
+| Dataset | Lớp | Ảnh raw | Ảnh gốc | Ảnh sau làm sạch | Split | Vai trò |
+|---------|-----|---------|---------|------------------|-------|---------|
+| Kaggle Otoscopic | 5 | 3.000 | 484 | 412 clusters | 2.100/468/432 | Internal train/val/test |
+| Figshare Ear | 4 | 880 | 811 | 510 (chưa audit dihedral) | 160 test | External validation |
 
-```powershell
-cd "d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\MauBaoCao_Latex_Test"
-Select-String -Path chuong3.tex -Pattern 'Nội dung của phần này|Học viên điền|Chèn ảnh|\\begin\{huongdan\}|vidu_|\[Điền\]|\[Chỉ số cụ thể\]|textbackslash|bibliographystyle|trong repo|Quick Copy|Notepad'
-Select-String -Path chuong3.tex -Pattern '0,2584|0,1364|0,0474|158\.688|6\.219|96\.003|0,0163|0,0188|0,0067|3 seed|Không dùng GPU|Bộ nhớ chưa đo|Nemenyi chưa chạy'
-```
+#### 3.3.2. Tiền xử lý và augmentation
+- **Tiền xử lý:** resize 224×224, normalize theo ImageNet stats (mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+- **Augmentation (train only):** 
+  - RandomResizedCrop(224, scale=(0.8, 1.0))
+  - RandomHorizontalFlip(p=0.5) — KHÔNG vertical flip vì otoscopy có hướng tự nhiên
+  - ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2)
+  - RandomRotation(degrees=15)
+- **Val/Test:** chỉ Resize(256) + CenterCrop(224) + Normalize, không augment
+- **Lý do augmentation mạnh:** dataset nhỏ, train from scratch, cần tăng cường dữ liệu để tránh overfit
 
-Kết quả phải rỗng, trừ `3 seed` nằm trong câu kế hoạch "thêm 3 seed" thì được phép nhưng phải ghi là kế hoạch, không phải kết quả.
+#### 3.3.3. Protocol huấn luyện
+- **Initialization:** from scratch (pretrained=False), random weight initialization
+- **Optimizer:** AdamW, lr=1e-4, weight_decay=5e-4
+- **Scheduler:** CosineAnnealingLR (T_max=30) + linear warmup 5 epochs
+- **Loss:** CrossEntropyLoss
+- **Batch size:** 8 (tất cả models A–E)
+- **Epochs:** 30 max, early stopping patience 10 theo validation macro-F1
+- **Seed:** 42 (single seed cho tất cả runs hiện tại)
+- **Workers:** 0 (Windows spawn memory leak prevention)
+- **Device:** CUDA (RTX 4050 6GB), fallback CPU
+- **Checkpoint selection:** best validation macro-F1, save best.pt
+- **Lý do protocol:** 
+  - From scratch phù hợp khi pretrained weights không có cho otoscopy domain
+  - Batch=8 cân bằng VRAM 6GB và gradient stability
+  - Early stop patience=10 tránh overfit trên dataset nhỏ (2.100 train)
+  - T_max=30 khớp epochs để cosine annealing chạm 0 cuối cùng
 
-Kiểm tra cấu trúc:
+**Bảng 3.3: Hyperparameters chuẩn (xác minh từ config.json thực tế)**
+| Tham số | Giá trị | Nguồn xác minh | Lý do |
+|---------|---------|----------------|-------|
+| Learning rate | 1e-4 | runs/*/config.json | Phù hợp cho ConvNeXt from scratch |
+| Weight decay | 5e-4 | runs/*/config.json | Regularization vừa phải cho dataset nhỏ |
+| Batch size | 8 | runs/*/config.json | Cân bằng VRAM 6GB RTX 4050 và stability |
+| Warmup epochs | 5 | runs/*/config.json | Ổn định huấn luyện giai đoạn đầu |
+| Max epochs | 30 | runs/*/config.json | Đủ cho convergence với early stop |
+| Patience | 10 | runs/*/config.json | Tránh overfit, cho phép plateau ngắn |
+| Image size | 224×224 | runs/*/config.json | Chuẩn cho ConvNeXt-Tiny input |
+| Seed | 42 | runs/*/config.json | Tái lập kết quả (single seed) |
+| Workers | 0 | runs/*/config.json | Windows spawn memory leak prevention |
 
-- Đúng sáu bảng: `tab:muc_tieu`, `tab:rq`, `tab:finer`, `tab:timeline`, `tab:rui_ro`, `tab:kq_du_kien`. Kiểm từng nhãn một, không được thiếu.
-- Đúng một hình: `fig:thiet_ke_nc`.
-- Đúng hai công thức: `eq:accuracy_vd`, `eq:mape_vd`.
-- Mỗi nhãn có đúng một `\label{}`; mọi `\ref{}`/`\eqref{}` trỏ tới nhãn tồn tại.
-- `tab:muc_tieu` 5 dòng; `tab:rq` 5 dòng; `tab:finer` 5 dòng; `tab:timeline` 5 dòng; `tab:rui_ro` 5 dòng; `tab:kq_du_kien` 3 dòng.
-- `pdftotext -layout`: câu dẫn bảng nằm trước caption bảng cùng trang hoặc ngay trước trang bảng; không có bảng/hình mồ côi.
-- Chương 3 dài `10–15` trang theo `main.toc`.
+#### 3.3.4. Metrics và protocol đánh giá
 
-Compile:
+**Internal evaluation (Kaggle test 432 ảnh):**
+- **Metrics chính:** accuracy, macro-F1, macro-precision, macro-recall
+- **Metrics bổ sung:** per-class precision/recall/F1, confusion matrix 5×5
+- **Latency:** đo trên CPU inference, batch=1, trung bình 100 lần
+- **Params:** đếm tổng trainable parameters
 
-```powershell
-& "C:\Users\PC\AppData\Local\Programs\MiKTeX\miktex\bin\x64\latexmk.exe" -xelatex -interaction=nonstopmode main.tex
-```
+**External validation (Figshare 160 ảnh, 4 lớp):**
+- Chạy models A–D với 6 ngưỡng MAD (1..6) để kiểm tra robustness với mức độ làm sạch khác nhau
+- Model E có artifact Figshare MAD=1..6
+- Metrics: accuracy, macro-F1 trên 4 lớp chung (không có AOM ở Figshare)
+- File kết quả: `logs/backup/figshare_all_mad_all_models.csv`
 
-Kiểm log: không `!`, không `Float too large`, không `Overfull \vbox`, không `??` trong `chuong3.aux`.
+**Calibration (Model E only):**
+- Expected Calibration Error (ECE) đo độ phù hợp giữa confidence và accuracy
+- Temperature scaling: calibrate classifier temperature trên validation set
+- So sánh JS vs non-JS: JS models có ECE variance cao hơn nhưng classifier uncertainty tốt hơn trước calibration; non-JS models ổn định hơn cho production
 
-### Pha 5 — Sao chép sang Main
+**Protocol kiểm soát leak:**
+- Near-duplicate clustering qua 6 phép biến đổi dihedral với MAD threshold
+- Group-aware split: đảm bảo các ảnh trong cùng cluster không xuất hiện đồng thời trong train và test
+- Verification: 0 cặp leak xuyên split với MAD < threshold
 
-Chỉ khi Pha 4 đạt và user xác nhận:
+**Công thức metrics chính:**
 
-```powershell
-Copy-Item "d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\MauBaoCao_Latex_Test\chuong3.tex" "d:\Master Exers\Big Data\Recomendation_System\docs\Project\Main\report\Research_Methods\MauBaoCao_Latex_Main\chuong3.tex" -Force
-```
+**Macro-F1** (metric chính cho báo cáo):
+$$
+\text{Macro-F1} = \frac{1}{C} \sum_{c=1}^{C} \text{F1}_c = \frac{1}{C} \sum_{c=1}^{C} \frac{2 \cdot \text{Precision}_c \cdot \text{Recall}_c}{\text{Precision}_c + \text{Recall}_c}
+$$
 
-Không copy `main.tex`. Không copy Chương 1, Chương 2, Kết luận, Tóm tắt. Không đụng Base.
+Với $C=5$ lớp, Precision$_c$ và Recall$_c$ tính từ confusion matrix của lớp $c$.
 
-### Pha 6 — Kiểm tra Main
+**Accuracy:**
+$$
+\text{Accuracy} = \frac{\text{Số dự đoán đúng}}{\text{Tổng số mẫu}} = \frac{\sum_{c=1}^{C} \text{TP}_c}{N}
+$$
 
-1. Compile Main bằng XeLaTeX.
-2. `git diff --check`.
-3. `git status --short`: chỉ `chuong3.tex` và artifact build được đổi trong đợt này.
-4. Base nguyên vẹn. Không commit file tạm.
+Với TP$_c$ là true positives của lớp $c$, $N$ là tổng số mẫu.
 
-## Tiêu chí dừng
+**Expected Calibration Error (ECE)** (chỉ áp dụng cho Model E):
+$$
+\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+$$
 
-1. Plan này thay bản cũ trong `Chapter_3_Implementation.md`.
-2. Chương 3 Test không còn `huongdan`, placeholder, khóa `vidu_*`, cú pháp thô và lời lẽ nội bộ.
-3. Giữ nguyên cấu trúc Base và 28 nhãn cũ. Thêm các float kết quả trong `3.5.1`, tối thiểu gồm `tab:ketquachay`, `fig:kqslisplit`, `tab:kqxephangnemenyi`, `tab:kqketquadaydu`, `tab:kqcapkiemdinh`, `tab:kqchiph`, `fig:kqndcg`; không dời bảng/hình cũ. Mỗi float mới có nhãn riêng, câu dẫn và barrier.
-4. Mỗi bảng/hình/công thức có câu dẫn; `pdftotext -layout` xác nhận không mồ côi.
-5. Nội dung mỗi mục khớp bảng "Yêu cầu nội dung từng mục". Không tự thêm mục.
-6. Chương 3 dài `14–15` trang theo mục tiêu mở rộng ở Nguyên tắc cố định; Test compile `EXIT=0`; log sạch; `aux??=0`.
-7. Chỉ sang Main sau Test pass và có xác nhận.
+Với $M$ bins (thường 10–15), $B_m$ là bin thứ $m$, acc$(B_m)$ là accuracy trong bin, conf$(B_m)$ là confidence trung bình. ECE đo độ phù hợp giữa độ tin cậy dự đoán và accuracy thực tế.
 
-Chưa làm trong đợt này: tạo chart SLI và NDCG, chèn bảng/chart kết quả vào `chuong3.tex`; sửa Chương 1/2; commit khi chưa được yêu cầu.
+**Bảng 3.4: Tổng hợp metrics sử dụng**
+| Metric | Công thức | Mục đích | Áp dụng cho |
+|--------|-----------|----------|-------------|
+| Macro-F1 | Trung bình F1 của 5 lớp | Metric chính, cân bằng lớp | Tất cả models |
+| Accuracy | Tỷ lệ dự đoán đúng | Đánh giá tổng thể | Tất cả models |
+| Precision/Recall | Per-class | Phân tích chi tiết từng lớp | Tất cả models |
+| Confusion Matrix | Ma trận $5 \times 5$ | Phân tích lỗi giữa các lớp | Tất cả models |
+| ECE | Độ lệch confidence-accuracy | Đánh giá calibration | Model E only |
+| Latency | Thời gian inference (ms) | Đánh giá hiệu năng thực tế | Tất cả models |
+| Params | Số tham số (M) | Đánh giá độ phức tạp model | Tất cả models |
+
+## 4. Danh sách figures/tables dự kiến
+
+**Figures:**
+1. **Hình 3.1:** Ví dụ ảnh từ 5 lớp (1 ảnh/lớp, caption mô tả đặc điểm)
+2. **Hình 3.2:** Sơ đồ so sánh kiến trúc 5 models (ngang, highlight fusion mechanisms)
+3. **Hình 3.3:** Chi tiết Model D SGA-Fusion (cross-attention mechanism)
+4. **Hình 3.4:** Chi tiết Model E Uncertainty Fusion (dual-backbone, gate, JS)
+5. **Hình 3.5:** Quy trình thực nghiệm tổng thể (flowchart data→train→eval)
+
+**Tables:**
+1. **Bảng 3.1:** So sánh đặc điểm 5 models (backbone, fusion, stages, params)
+2. **Bảng 3.2:** Tổng hợp dataset (Kaggle vs Figshare)
+3. **Bảng 3.3:** Hyperparameters chuẩn (lr, batch, epochs, etc.)
+4. **Bảng 3.4:** Tổng hợp metrics sử dụng (công thức, mục đích, áp dụng)
+
+## 5. Căn cứ nguồn và thứ tự ưu tiên
+
+1. `Architecture.md`: kiến trúc 5 models A–E (đã đổi tên G→E), shapes, params, forward mechanism
+2. `Dataset_Selection.md`: Kaggle vs Figshare, pipeline làm sạch, split, lý do chọn
+3. `Questions.md` và `OutlinePaper.docx`: tóm tắt project, protocol
+4. `Report_Structure.md`: cấu trúc chương 3 (3.1 bài toán, 3.2 giải thuật, 3.3 đánh giá)
+5. Run configs: `runs/*/config.json` cho hyperparameters
+6. External validation: `logs/backup/figshare_all_mad_all_models.csv`
+7. Calibration: `runs/g_42_local_jupyter_g/calibration.json` (Model E)
+8. Slide presentation: style trình bày, nhưng KHÔNG copy số cũ nếu mâu thuẫn artifact
+
+## 6. Quy trình thực hiện
+
+### Pha 1 — Đọc và xác minh nguồn
+1. Đọc đầy đủ `Architecture.md`, `Dataset_Selection.md`, `Report_Structure.md`
+2. Kiểm tra configs của 5 runs: batch, epochs, lr, seed, pretrained
+3. Xác minh split hiện tại: 2.100/468/432 từ logs
+4. Xác minh Model E (G cũ): `js_mode`, checkpoint status, calibration results
+
+### Pha 2 — Viết thân Chương 3
+Viết theo thứ tự Report_Structure.md:
+1. **3.1.1** Bài toán: 5 lớp, nhiệm vụ phân loại, thách thức dataset nhỏ
+2. **3.2.1–3.2.5** Thiết kế 5 models: A baseline, B concat, C weighted, D SGA-Fusion, E uncertainty fusion. Mỗi model: kiến trúc, cơ chế, lý do, params
+3. **3.3.1** Dataset: Kaggle 2.100/468/432, Figshare 160, pipeline làm sạch
+4. **3.3.2** Tiền xử lý và augmentation
+5. **3.3.3** Protocol huấn luyện: from scratch, AdamW, Cosine, early stop
+6. **3.3.4** Metrics và protocol đánh giá: internal, external, calibration, công thức
+
+### Pha 3 — Tạo figures/tables
+1. Hình 3.1: chọn 5 ảnh đại diện từ dataset (nếu có sẵn) hoặc mô tả để tạo
+2. Hình 3.2: sơ đồ so sánh 5 models (có thể dùng diagram-design skill)
+3. Hình 3.3, 3.4: chi tiết Model D, E (có thể tham khảo figures từ slide hoặc tạo mới)
+4. Hình 3.5: flowchart thực nghiệm
+5. Bảng 3.1-3.4: tạo từ markdown, chuyển sang LaTeX
+
+### Pha 4 — Kiểm tra nội dung (theo report-writing checklist)
+1. **Requirements:** đúng cấu trúc 3.1/3.2/3.3 theo Report_Structure.md
+2. **Argument:** mỗi model có lý do thiết kế rõ ràng, protocol có căn cứ
+3. **Evidence:** mọi số liệu trích từ Architecture.md, Dataset_Selection.md, configs
+4. **Structure:** logic order, không duplicate, transitions rõ ràng
+5. **Voice:** natural, calm, precise; tránh jargon stacking
+6. **Section function:** 3.1 define problem, 3.2 explain algorithms, 3.3 describe evaluation
+7. **Presentation:** concise, prose/table/figure choice fits content
+8. **Integrity:** không bịa số, không hidden assumptions
+
+## 7. Tiêu chí dừng
+
+1. Plan này ghi vào `Chapter_3_Implementation.md`
+2. Chương 3 (khi viết) mô tả đầy đủ:
+   - Bài toán phân loại 5 lớp
+   - Thiết kế 5 models (A–E) với cơ chế chi tiết
+   - Dataset và pipeline làm sạch
+   - Protocol huấn luyện và đánh giá
+   - Công thức metrics chính
+   - 5 figures + 4 tables để trực quan
+3. Phân biệt rõ: Chương 3 = phương pháp; Chương 4 = kết quả số liệu
+4. Giữ trung thực: ghi đúng split, single seed, giới hạn calibration
+5. Căn cứ nguồn: mọi thiết kế/protocol đều có nguồn rõ ràng
+6. Không bịa số, không copy số từ slide cũ nếu mâu thuẫn artifact mới
+
+## 8. Ghi chú bổ sung
+
+**Áp dụng report-writing principles:**
+- Concision means removing waste, not reasoning reader needs
+- Use prose for explanation, tables for structured comparison, figures for spatial/temporal patterns
+- Each visual must answer a reader question
+- Keep enough concrete detail to make methods inspectable
+- Distinguish observation from inference
+
+**Liên kết Chương 2:**
+- Chương 2 đã giới thiệu ConvNeXt, attention, fusion mechanisms
+- Chương 3 trích dẫn Chương 2 khi giải thích cơ chế
+
+**Chuẩn bị Chương 4:**
+- Bảng kết quả 5 models: accuracy, macro-F1, params, latency
+- Figshare external validation: MAD=1..6
+- Calibration Model E: ECE before/after, JS vs non-JS
+- Confusion matrices
+- Biểu đồ so sánh macro-F1
