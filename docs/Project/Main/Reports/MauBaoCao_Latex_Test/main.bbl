@@ -1,16 +1,55 @@
-\begin{thebibliography}{1}
+\begin{thebibliography}{10}
+
+\bibitem{liu2022convnet}
+Z.~Liu, H.~Mao, C.-Y. Wu, C.~Feichtenhofer, T.~Darrell, and S.~Xie, ``A
+  {ConvNet} for the 2020s,'' in {\em Proceedings of the IEEE/CVF Conference on
+  Computer Vision and Pattern Recognition (CVPR)}, pp.~11976--11986, IEEE, June
+  2022.
+
+\bibitem{amff2026}
+W.~Zhang {\em et~al.}, ``Adaptive multi-layer feature fusion network based on
+  {ConvNeXtV2-B} for medical image classification,'' {\em Bioengineering},
+  vol.~13, no.~9, p.~983, 2026.
+
+\bibitem{samc2026}
+C.~Li {\em et~al.}, ``A spatial adaptive multi-scale {ConvNeXt} framework for
+  retinal {OCT} classification,'' {\em Frontiers in Artificial Intelligence},
+  vol.~9, p.~1898978, 2026.
+
+\bibitem{ctrlf2024}
+H.~Sherif {\em et~al.}, ``Pairing convolution with transformer: Multi-level
+  feature cross-attention and representation learning fusion,'' {\em arXiv
+  preprint arXiv:2407.06673}, 2024.
+
+\bibitem{hconvnext2026}
+A.~M. Gaber {\em et~al.}, ``A novel hybrid transformer-based framework for
+  multi-class brain tumor classification using {MRI},'' {\em Scientific
+  Reports}, vol.~16, p.~63915, 2026.
+
+\bibitem{fpt2020}
+D.~Zhang {\em et~al.}, ``Feature pyramid transformer,'' in {\em Proceedings of
+  the European Conference on Computer Vision (ECCV)}, pp.~323--339, Springer,
+  2020.
+
+\bibitem{uagf2026}
+D.-T. Le {\em et~al.}, ``Enhancing skin lesion classification via
+  uncertainty-guided adaptive gated fusion of multiple backbones,'' {\em Expert
+  Systems with Applications}, vol.~261, p.~133657, 2026.
+
+\bibitem{panicker2026}
+A.~Panicker {\em et~al.}, ``Adaptive dual backbone feature fusion with compact
+  latent representation learning,'' {\em Discover Applied Sciences}, vol.~8,
+  p.~1989, 2026.
+
+\bibitem{dbcanet2026}
+K.~Zhang {\em et~al.}, ``{DBCANet}: A dual-branch cross-attention network for
+  classification of tympanic membrane conditions,'' {\em Scientific Reports},
+  vol.~16, p.~70158, 2026.
 
 \bibitem{vidu_tapchi}
 T.~H. Nguyen, Q.~T. Minh, and V.~H. Tran, ``Demand forecasting using {LSTM}
   networks with seasonal decomposition in retail supply chains,'' {\em IEEE
   Access}, vol.~9, pp.~45678--45689, Apr. 2021.
-
-\bibitem{vidu_hoinghi}
-L.~Chen, Y.~Wang, K.~Zhang, and M.~Liu, ``Machine learning for retail demand
-  forecasting: A large-scale empirical study,'' in {\em Proceedings of the 26th
-  ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining},
-  KDD '20, (New York, NY, USA), pp.~101--110, Association for Computing
-  Machinery, Aug. 2020.
 
 \bibitem{vidu_website}
 {Google LLC}, ``{TensorFlow} documentation: Core {API} and tutorials.''
