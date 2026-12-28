@@ -39,33 +39,36 @@
 \contentsline {subsection}{\numberline {2.3.2}Khoảng trống nghiên cứu}{11}{subsection.2.3.2}%
 \contentsline {subsection}{\numberline {2.3.3}Đóng góp dự kiến của đề tài}{11}{subsection.2.3.3}%
 \contentsline {section}{\numberline {2.4}Tiểu kết chương}{12}{section.2.4}%
-\contentsline {chapter}{\numberline {3}Xây dựng đề cương nghiên cứu chi tiết}{13}{chapter.3}%
-\contentsline {section}{\numberline {3.1}Tiêu đề và mục tiêu nghiên cứu}{13}{section.3.1}%
-\contentsline {subsection}{\numberline {3.1.1}Xây dựng tiêu đề nghiên cứu}{13}{subsection.3.1.1}%
-\contentsline {subsection}{\numberline {3.1.2}Mục tiêu nghiên cứu}{13}{subsection.3.1.2}%
-\contentsline {section}{\numberline {3.2}Câu hỏi nghiên cứu và kiểm tra FINER}{13}{section.3.2}%
-\contentsline {subsection}{\numberline {3.2.1}Câu hỏi nghiên cứu (Research Questions)}{13}{subsection.3.2.1}%
-\contentsline {subsection}{\numberline {3.2.2}Kiểm tra tiêu chí FINER}{14}{subsection.3.2.2}%
-\contentsline {section}{\numberline {3.3}Phương pháp nghiên cứu dự kiến}{14}{section.3.3}%
-\contentsline {subsection}{\numberline {3.3.1}Loại hình nghiên cứu và thiết kế tổng thể}{14}{subsection.3.3.1}%
-\contentsline {subsection}{\numberline {3.3.2}Quy trình thu thập dữ liệu}{15}{subsection.3.3.2}%
-\contentsline {subsection}{\numberline {3.3.3}Phương pháp phân tích và công nghệ sử dụng}{15}{subsection.3.3.3}%
-\contentsline {section}{\numberline {3.4}Kế hoạch thực hiện}{16}{section.3.4}%
-\contentsline {subsection}{\numberline {3.4.1}Bảng kế hoạch theo giai đoạn (Timeline)}{16}{subsection.3.4.1}%
-\contentsline {subsection}{\numberline {3.4.2}Quản lý rủi ro (Risk Management)}{16}{subsection.3.4.2}%
-\contentsline {section}{\numberline {3.5}Kết quả dự kiến và ý nghĩa nghiên cứu}{16}{section.3.5}%
-\contentsline {subsection}{\numberline {3.5.1}Kết quả kỹ thuật dự kiến}{16}{subsection.3.5.1}%
-\contentsline {subsection}{\numberline {3.5.2}Tác động kinh doanh (Business Impact)}{17}{subsection.3.5.2}%
-\contentsline {subsection}{\numberline {3.5.3}Đóng góp khoa học và hướng mở rộng}{17}{subsection.3.5.3}%
-\contentsline {section}{\numberline {3.6}Tổng kết chương 3}{17}{section.3.6}%
-\contentsline {chapter}{KẾT LUẬN}{18}{section*.25}%
-\contentsline {section}{\numberline {1}Tóm tắt kết quả đạt được}{18}{section.KL.1}%
-\contentsline {section}{\numberline {2}Tự đánh giá tính khả thi}{18}{section.KL.2}%
-\contentsline {section}{\numberline {3}Những hạn chế của đề cương hiện tại}{18}{section.KL.3}%
-\contentsline {section}{\numberline {4}Bài học kinh nghiệm và hướng nghiên cứu tương lai}{18}{section.KL.4}%
-\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{20}{section*.28}%
-\contentsline {chapter}{PHỤ LỤC}{21}{section*.31}%
-\contentsline {section}{Phụ lục A: Minh chứng nguồn tài liệu}{21}{section*.32}%
-\contentsline {section}{Phụ lục B: Mã nguồn chương trình}{22}{section*.33}%
-\contentsline {section}{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát}{23}{section*.34}%
-\contentsline {section}{Phụ lục D: Dữ liệu và kết quả bổ sung}{24}{section*.35}%
+\contentsline {chapter}{\numberline {3}Phương pháp nghiên cứu}{13}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Yêu cầu bài toán}{13}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Bài toán phân loại ảnh nội soi tai}{13}{subsection.3.1.1}%
+\contentsline {section}{\numberline {3.2}Giải thuật thực hiện}{13}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Tổng quan thiết kế}{13}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Kiến trúc baseline (Model A)}{14}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.2.3}Concatenation fusion (Model B)}{14}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.2.4}Weighted fusion (Model C)}{16}{subsection.3.2.4}%
+\contentsline {subsection}{\numberline {3.2.5}Spatial-guided cross-attention fusion (Model D)}{17}{subsection.3.2.5}%
+\contentsline {subsection}{\numberline {3.2.6}Uncertainty fusion với hai nhánh backbone song song (Model E)}{18}{subsection.3.2.6}%
+\contentsline {subsection}{\numberline {3.2.7}So sánh đặc điểm 5 models}{21}{subsection.3.2.7}%
+\contentsline {section}{\numberline {3.3}Phương pháp đánh giá}{21}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Nguồn dữ liệu}{21}{subsection.3.3.1}%
+\contentsline {subsubsection}{\numberline {3.3.1.1}Dữ liệu huấn luyện và kiểm tra nội bộ: Kaggle}{21}{subsubsection.3.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.3.1.2}Kiểm tra khả năng tổng quát hóa: Figshare}{22}{subsubsection.3.3.1.2}%
+\contentsline {subsection}{\numberline {3.3.2}Tiền xử lý và tăng cường dữ liệu}{22}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Quy trình huấn luyện}{23}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.4}Các chỉ số đánh giá}{23}{subsection.3.3.4}%
+\contentsline {subsubsection}{\numberline {3.3.4.1}Đánh giá trên tập Kaggle test (432 ảnh)}{23}{subsubsection.3.3.4.1}%
+\contentsline {subsubsection}{\numberline {3.3.4.2}Đánh giá trên tập Figshare (160 ảnh, 4 lớp)}{24}{subsubsection.3.3.4.2}%
+\contentsline {subsubsection}{\numberline {3.3.4.3}Đánh giá độ hiệu chuẩn (Chỉ Model E)}{24}{subsubsection.3.3.4.3}%
+\contentsline {subsubsection}{\numberline {3.3.4.4}Quy trình kiểm soát rò rỉ dữ liệu}{25}{subsubsection.3.3.4.4}%
+\contentsline {chapter}{KẾT LUẬN}{26}{section*.26}%
+\contentsline {section}{\numberline {1}Tóm tắt kết quả đạt được}{26}{section.KL.1}%
+\contentsline {section}{\numberline {2}Tự đánh giá tính khả thi}{26}{section.KL.2}%
+\contentsline {section}{\numberline {3}Những hạn chế của đề cương hiện tại}{26}{section.KL.3}%
+\contentsline {section}{\numberline {4}Bài học kinh nghiệm và hướng nghiên cứu tương lai}{26}{section.KL.4}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{28}{section*.29}%
+\contentsline {chapter}{PHỤ LỤC}{29}{section*.32}%
+\contentsline {section}{Phụ lục A: Minh chứng nguồn tài liệu}{29}{section*.33}%
+\contentsline {section}{Phụ lục B: Mã nguồn chương trình}{30}{section*.34}%
+\contentsline {section}{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát}{31}{section*.35}%
+\contentsline {section}{Phụ lục D: Dữ liệu và kết quả bổ sung}{32}{section*.36}%

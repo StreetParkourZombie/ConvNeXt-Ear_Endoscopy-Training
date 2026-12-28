@@ -1,324 +1,413 @@
 % !TEX root = main.tex
-% Chương 3: Xây dựng đề cương nghiên cứu chi tiết (45% tổng điểm, 9-14 trang)
-% Lưu ý kỹ thuật: mọi bảng/hình/công thức PHẢI được tham chiếu trong văn bản
-% bằng \ref{...} -- không để bảng/hình/công thức "mồ côi".
+% Chương 3: Phương pháp nghiên cứu
 
-\chapter{Xây dựng đề cương nghiên cứu chi tiết}
+\chapter{Phương pháp nghiên cứu}
 \label{ch:chuong3}
 
-\begin{spacing}{1.2}
+\section{Yêu cầu bài toán}
+\label{sec:yeu_cau_bai_toan}
 
-\section*{Giới thiệu chương}
+\subsection{Bài toán phân loại ảnh nội soi tai}
+\label{subsec:bai_toan}
 
-\begin{huongdan}
-Trọng số: 45\% tổng điểm, chương trọng tâm nhất của tiểu luận. Độ dài khuyến nghị: 10--15 trang. Thiết kế một đề cương nghiên cứu thực sự khả thi, đủ chi tiết để người đọc hình dung rõ cách thực hiện, đánh giá và triển khai đề tài. Mọi khẳng định phải được hỗ trợ bởi bằng chứng khoa học (trích dẫn từ Chương 2) hoặc số liệu thực tế từ doanh nghiệp, vì đây là nơi Chương 1, 2 và 3 phải liên kết chặt chẽ với nhau. Đoạn mở đầu này nên nêu ngắn gọn chương gồm những mục nào (Mục~\ref{sec:tieu_de_muc_tieu} đến Mục~\ref{sec:ket_qua_du_kien}) và mạch triển khai giữa chúng. Sau chương này cần đạt được: xây dựng tiêu đề chuẩn và các mục tiêu nghiên cứu đo lường được; kiểm tra tính khả thi qua khung FINER với bằng chứng cụ thể; thiết kế phương pháp nghiên cứu đủ chi tiết để triển khai thực tế; lập kế hoạch thực hiện, quản lý rủi ro và dự kiến kết quả đầu ra.
-\end{huongdan}
+Bài toán nghiên cứu là phân loại ảnh nội soi tai (otoscopy) thành 5 lớp bệnh lý màng nhĩ: \textit{Acute Otitis Media} (viêm tai giữa cấp), \textit{Cerumen Impaction} (ù tai do ráy tai), \textit{Chronic Otitis Media} (viêm tai giữa mạn tính), \textit{Myringosclerosis} (xơ vôi hóa màng nhĩ) và \textit{Normal} (bình thường). Đây là bài toán phân loại ảnh đa lớp (multi-class classification) với đầu vào là ảnh RGB kích thước $224 \times 224$ pixel và đầu ra là xác suất thuộc từng lớp.
 
-Nội dung của phần này.
+\textbf{Thách thức chính} của bài toán bao gồm:
 
-\section{Tiêu đề và mục tiêu nghiên cứu}
-\label{sec:tieu_de_muc_tieu}
+\begin{itemize}
+    \item \textbf{Dataset nhỏ:} Sau làm sạch và loại bỏ ảnh trùng lặp, tập dữ liệu chỉ có 2.100 ảnh train, 468 ảnh validation và 432 ảnh test. Quy mô nhỏ này dễ dẫn đến overfitting khi huấn luyện mô hình phức tạp.
+    
+    \item \textbf{Huấn luyện from scratch:} Nghiên cứu không sử dụng pretrained weights từ ImageNet hoặc các bộ dữ liệu khác, mà huấn luyện mô hình từ đầu với khởi tạo ngẫu nhiên. Quyết định này nhằm đánh giá khả năng học đặc trưng riêng của domain nội soi tai mà không phụ thuộc vào kiến thức chuyển giao (transfer learning).
+    
+    \item \textbf{Đặc điểm tổn thương nhỏ:} Nhiều dấu hiệu bệnh lý trên màng nhĩ có kích thước nhỏ (vết sẹo vôi hóa, lỗ thủng nhỏ), dễ bị mất thông tin sau các lớp pooling toàn cục (Global Average Pooling). Điều này đặt ra yêu cầu cần giữ lại thông tin không gian chi tiết từ các tầng nông của mạng.
+    
+    \item \textbf{Cân bằng lớp tương đối tốt:} Mặc dù các lớp có số lượng mẫu khác nhau nhưng vẫn trong khoảng chấp nhận được (không có lớp chiếm đa số áp đảo), giúp metrics như macro-F1 phản ánh đúng hiệu năng trên tất cả các lớp.
+\end{itemize}
 
-\subsection{Xây dựng tiêu đề nghiên cứu}
-\label{subsec:tieu_de}
+\textbf{Động lực nghiên cứu:} Mô hình ConvNeXt-Tiny baseline (Model A) chỉ sử dụng đặc trưng từ stage cuối (stage 4) với độ phân giải không gian thấp ($7 \times 7$). Nghiên cứu khảo sát câu hỏi: \textit{Liệu hợp nhất đặc trưng từ nhiều stages (đa tầng, đa tỉ lệ) có cải thiện hiệu năng phân loại ảnh nội soi tai so với chỉ dùng đặc trưng tầng cuối?}
 
-\begin{huongdan}
-Một tiêu đề tốt phải trả lời được ba câu hỏi: phương pháp/công nghệ gì, để làm gì, cho ai/ở đâu. Trình bày tiêu đề chính thức; phân tích từng thành phần của tiêu đề; giải thích tiêu đề phản ánh đúng Research Gap đã xác định ở Chương 2 như thế nào; nêu ít nhất một tiêu đề thay thế đã cân nhắc và lý do không chọn.
-\end{huongdan}
+Chi tiết về dataset, kích thước ảnh và resolution được trình bày ở Mục~\ref{subsec:nguon_du_lieu}.
 
-Nội dung của phần này.
+\section{Giải thuật thực hiện}
+\label{sec:giai_thuat}
 
-\subsection{Mục tiêu nghiên cứu}
-\label{subsec:muc_tieu}
+\subsection{Tổng quan thiết kế}
+\label{subsec:tong_quan}
 
-\begin{huongdan}
-Mục tiêu tổng quát (GO) trình bày trong một đến hai câu, bắt đầu bằng động từ hành động. Mục tiêu cụ thể (SO1, SO2...) gồm ba đến năm mục tiêu nhỏ, mỗi mục cụ thể, đo lường được và đóng góp trực tiếp cho mục tiêu tổng quát.
-\end{huongdan}
+Nghiên cứu thiết kế và so sánh 5 mô hình (A--E) dựa trên ConvNeXt-Tiny backbone, từ baseline đơn giản đến các chiến lược fusion đa tầng ngày càng phức tạp. Mục tiêu là xác định cơ chế fusion nào cải thiện hiệu năng phân loại ảnh nội soi tai khi huấn luyện from scratch trên dataset nhỏ. 
 
-Nội dung của phần này. Hệ thống mục tiêu nghiên cứu được trình bày tại Bảng~\ref{tab:muc_tieu}.
+Tất cả 5 mô hình đều sử dụng ConvNeXt-Tiny làm backbone trích xuất đặc trưng, với các stage tạo ra feature maps có độ phân giải không gian và số kênh khác nhau: stage 2 ($192$ kênh, $28 \times 28$), stage 3 ($384$ kênh, $14 \times 14$) và stage 4 ($768$ kênh, $7 \times 7$). Điểm khác biệt chính giữa các mô hình nằm ở cách thức hợp nhất (fusion) đặc trưng từ các stages này trước khi đưa vào classifier cuối cùng.
 
-\begin{table}[htpb]
+\subsection{Kiến trúc baseline (Model A)}
+\label{subsec:model_a}
+
+Model A là mô hình ConvNeXt-Tiny gốc không có fusion, đóng vai trò là mốc so sánh (baseline) để đánh giá hiệu quả của các cơ chế fusion. Kiến trúc gồm: stem (patchify) $\rightarrow$ 4 stages $\rightarrow$ GAP($768$) $\rightarrow$ Dropout($0.2$) $\rightarrow$ Linear($768 \rightarrow 5$).
+
+Với ảnh đầu vào kích thước $224 \times 224$ pixel, các stages tạo ra feature maps với shapes: stage 2 ($192, 28 \times 28$), stage 3 ($384, 14 \times 14$), stage 4 ($768, 7 \times 7$). Model A chỉ sử dụng đầu ra của stage 4, áp dụng Global Average Pooling (GAP) để thu gọn không gian thành vector $768$ chiều, sau đó qua Dropout và Linear classifier để dự đoán 5 lớp.
+
+Số lượng tham số của Model A là xấp xỉ $27.8$ triệu tham số (con số chính xác được báo cáo trong Chương 4). Vai trò của Model A là cung cấp điểm tham chiếu để đánh giá liệu việc hợp nhất thông tin từ nhiều tầng có mang lại cải thiện đáng kể về hiệu năng hay không.
+
+Hình~\ref{fig:model_a} minh họa kiến trúc tổng thể của Model A.
+
+\begin{figure}[htbp]
 \centering
-\caption{Mục tiêu nghiên cứu tổng quát và cụ thể}
-\label{tab:muc_tieu}
-\renewcommand{\arraystretch}{1.3}
-{\fontsize{12}{14}\selectfont
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|X|>{\raggedright\arraybackslash}p{4cm}|}
-\hline
-\textbf{Mục tiêu} & \textbf{Nội dung} & \textbf{Chỉ số đo lường} \\
-\hline
-GO (tổng quát) & [Học viên điền] & N/A -- bao quát \\
-\hline
-SO1 & [Học viên điền] & [Chỉ số cụ thể] \\
-\hline
-SO2 & [Học viên điền] & [Chỉ số cụ thể] \\
-\hline
-SO3 & [Học viên điền] & [Chỉ số cụ thể] \\
-\hline
-\end{tabularx}
-}
-\end{table}
-
-\section{Câu hỏi nghiên cứu và kiểm tra FINER}
-\label{sec:rq_finer}
-
-\subsection{Câu hỏi nghiên cứu (Research Questions)}
-\label{subsec:rq}
-
-\begin{huongdan}
-Nêu một câu hỏi nghiên cứu chính (MRQ) bao quát toàn bộ đề tài, và ba đến năm câu hỏi phụ (RQ1, RQ2...) cụ thể, mỗi câu trả lời được bằng dữ liệu thu thập được. Lập bảng liên kết mỗi câu hỏi với phương pháp và kết quả tương ứng.
-\end{huongdan}
-
-Nội dung của phần này. Hệ thống câu hỏi nghiên cứu được tổng hợp tại Bảng~\ref{tab:rq}.
-
-\begin{table}[htpb]
-\centering
-\caption{Câu hỏi nghiên cứu và phương pháp trả lời}
-\label{tab:rq}
-\renewcommand{\arraystretch}{1.3}
-{\fontsize{12}{14}\selectfont
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.8cm}|X|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{3.2cm}|}
-\hline
-\textbf{Câu hỏi} & \textbf{Nội dung} & \textbf{Phương pháp trả lời} & \textbf{Kết quả kỳ vọng} \\
-\hline
-MRQ & [Học viên điền] & Toàn bộ quy trình & [Điền] \\
-\hline
-RQ1 & [Học viên điền] & [Điền] & [Điền] \\
-\hline
-RQ2 & [Học viên điền] & [Điền] & [Điền] \\
-\hline
-RQ3 & [Học viên điền] & [Điền] & [Điền] \\
-\hline
-\end{tabularx}
-}
-\end{table}
-
-\subsection{Kiểm tra tiêu chí FINER}
-\label{subsec:finer}
-
-\begin{huongdan}
-Trả lời từng tiêu chí (Feasible, Interesting, Novel, Ethical, Relevant) bằng bằng chứng cụ thể, không chỉ ghi "Có" hay "Đạt". Tiêu chí Novel phải liên kết với Research Gap ở mục~\ref{subsec:research_gap}; tiêu chí Relevant phải liên kết với Problem Statement ở mục~\ref{subsec:problem_statement}.
-\end{huongdan}
-
-Nội dung của phần này. Kết quả kiểm tra tính khả thi của đề tài theo khung \tvt{FINER}{Feasible, Interesting, Novel, Ethical, Relevant} được trình bày tại Bảng~\ref{tab:finer}.
-
-\begin{table}[htpb]
-\centering
-\caption{Kiểm tra đề tài theo khung FINER}
-\label{tab:finer}
-\renewcommand{\arraystretch}{1.3}
-{\fontsize{12}{14}\selectfont
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{5.2cm}|X|}
-\hline
-\textbf{Tiêu chí} & \textbf{Câu hỏi đánh giá} & \textbf{Bằng chứng cụ thể} \\
-\hline
-F -- Feasible (Khả thi) & Có đủ dữ liệu, kỹ năng, ngân sách, thời gian? & [Học viên điền] \\
-\hline
-I -- Interesting (Thú vị) & Kết quả có ý nghĩa với khoa học và xã hội? & [Học viên điền] \\
-\hline
-N -- Novel (Mới mẻ) & Có gì khác so với nghiên cứu đã có? & [Liên kết Research Gap, mục~\ref{subsec:research_gap}] \\
-\hline
-E -- Ethical (Đạo đức) & Dữ liệu hợp pháp? Quyền riêng tư? & [Học viên điền] \\
-\hline
-R -- Relevant (Liên quan) & Giải quyết vấn đề thực tiễn cấp thiết? & [Liên kết Problem Statement, mục~\ref{subsec:problem_statement}] \\
-\hline
-\end{tabularx}
-}
-\end{table}
-
-\section{Phương pháp nghiên cứu dự kiến}
-\label{sec:phuong_phap_nc}
-
-\subsection{Loại hình nghiên cứu và thiết kế tổng thể}
-\label{subsec:thiet_ke}
-
-\begin{huongdan}
-Xác định loại hình nghiên cứu (thực nghiệm, khảo sát, case study, hay kết hợp) kèm lý do chọn; mô tả thiết kế nghiên cứu tổng thể bằng sơ đồ luồng; xác định biến độc lập, biến phụ thuộc, biến kiểm soát; nêu phương pháp đánh giá, kiểm chứng và cơ sở so sánh (baseline).
-\end{huongdan}
-
-Nội dung của phần này. Thiết kế nghiên cứu tổng thể được minh họa tại Hình~\ref{fig:thiet_ke_nc}.
-
-\begin{figure}[htpb]
-\centering
-\begin{tikzpicture}[
-  block/.style={rectangle, draw=green!60!black, fill=green!5, rounded corners,
-                minimum height=1.1cm, text width=2.3cm, align=center, font=\small},
-  arrow/.style={-{Stealth[scale=1.1]}, thick, draw=green!50!black}
-]
-\node[block] (b1) {Thu thập dữ liệu};
-\node[block, right=0.55cm of b1] (b2) {Tiền xử lý};
-\node[block, right=0.55cm of b2] (b3) {Xây dựng giải pháp};
-\node[block, right=0.55cm of b3] (b4) {Đánh giá};
-\node[block, right=0.55cm of b4] (b5) {Triển khai};
-\draw[arrow] (b1) -- (b2);
-\draw[arrow] (b2) -- (b3);
-\draw[arrow] (b3) -- (b4);
-\draw[arrow] (b4) -- (b5);
-\end{tikzpicture}
-\caption{Sơ đồ thiết kế nghiên cứu tổng thể (học viên điều chỉnh theo đề tài)}
-\label{fig:thiet_ke_nc}
+\includegraphics[width=0.95\textwidth]{figures/model_a_baseline.png}
+\caption{Kiến trúc Model A -- ConvNeXt-Tiny Baseline}
+\label{fig:model_a}
 \end{figure}
 
-\subsection{Quy trình thu thập dữ liệu}
-\label{subsec:thu_thap_du_lieu}
+\subsection{Concatenation fusion (Model B)}
+\label{subsec:model_b}
 
-\begin{huongdan}
-Nêu nguồn dữ liệu (hệ thống, loại, định dạng, thời gian); phương pháp thu thập (truy vấn SQL, gọi API, xuất tệp, khảo sát...); quy mô dữ liệu dự kiến; quy trình làm sạch, chuẩn hóa, tạo đặc trưng; và kế hoạch xử lý khi gặp vấn đề dữ liệu.
-\end{huongdan}
+Model B áp dụng cơ chế Concatenation fusion, hợp nhất đặc trưng từ ba stages (2, 3, 4) bằng cách nối (concatenate) các vector đã được chiếu về cùng số chiều. Quy trình xử lý:
 
-Nội dung của phần này.
+\begin{itemize}
+    \item \textbf{Xử lý Stage 2 ($192$ kênh, $28 \times 28$):} Áp dụng Global Average Pooling để gộp bản đồ đặc trưng thành vector $192$ chiều, sau đó chuẩn hóa qua LayerNorm và chiếu về $128$ chiều qua lớp tuyến tính. Stage 2 giữ thông tin chi tiết về kết cấu bề mặt màng nhĩ.
+    
+    \item \textbf{Xử lý Stage 3 ($384$ kênh, $14 \times 14$):} Tương tự, gộp thành vector $384$ chiều rồi chiếu về $128$ chiều. Stage 3 chứa thông tin về các đặc điểm có ý nghĩa như màu sắc và cấu trúc tổn thương.
+    
+    \item \textbf{Xử lý Stage 4 ($768$ kênh, $7 \times 7$):} Gộp thành vector $768$ chiều rồi chiếu về $128$ chiều. Stage 4 mang thông tin ngữ cảnh toàn cục về loại bệnh.
+    
+    \item \textbf{Nối vector (Concatenation):} Ba vector $128$ chiều từ ba stages được nối lại thành vector $384$ chiều duy nhất, chứa đồng thời thông tin từ cả ba mức độ trừu tượng khác nhau.
+    
+    \item \textbf{Phân loại:} Vector $384$ chiều qua Dropout ($0.2$) để chống overfitting, sau đó qua lớp tuyến tính chiếu về $5$ lớp bệnh.
+\end{itemize}
 
-\subsection{Phương pháp phân tích và công nghệ sử dụng}
-\label{subsec:phan_tich_cong_nghe}
+\textbf{Lý do thiết kế:} Giữ thông tin từ cả ba tầng để kiểm tra xem thông tin từ stages nông (đặc biệt là stage 2 với độ phân giải không gian cao $28 \times 28$) có hữu ích cho việc phân loại hay không. Các tầng nông thường chứa đặc trưng texture và cạnh vi mô, có thể giúp phát hiện các tổn thương nhỏ trên màng nhĩ.
 
-\begin{huongdan}
-Mô tả thuật toán/mô hình sẽ áp dụng (nguyên lý hoạt động, tham số chính, lý do phù hợp); liệt kê đầy đủ công nghệ sử dụng (ngôn ngữ lập trình, thư viện, framework, cơ sở dữ liệu, nền tảng đám mây, công cụ trực quan hóa); nêu quy trình huấn luyện/thực hiện và kiến trúc hệ thống.
-\end{huongdan}
+\textbf{Hạn chế tiềm năng:} Global Average Pooling được áp dụng sớm cho cả ba stages, có thể làm mất chi tiết không gian từ stages nông. Việc nối ba vector $128$ chiều thành $384$ chiều cũng tăng số chiều đầu vào của classifier, có thể dẫn đến overfitting trên dataset nhỏ.
 
-Để minh họa cách trình bày một độ đo định lượng có công thức và được tham chiếu xuyên suốt bài viết, độ chính xác (Accuracy) của mô hình dự báo được định nghĩa tại Công thức~\eqref{eq:accuracy_vd}.
+Số lượng tham số của Model B là xấp xỉ $28.0$ triệu, tăng nhẹ so với Model A do các lớp projection và classifier lớn hơn.
 
-\begin{equation}
-\text{Accuracy} = \frac{\text{Số dự báo đúng}}{\text{Tổng số dự báo}} \times 100\%
-\label{eq:accuracy_vd}
-\end{equation}
+Hình~\ref{fig:model_b} minh họa kiến trúc Model B với cơ chế concatenation fusion.
 
-Sai số phần trăm tuyệt đối trung bình (\tvt{MAPE}{Mean Absolute Percentage Error}), chỉ số được dùng làm mục tiêu chính trong Bảng~\ref{tab:kq_du_kien}, được tính theo Công thức~\eqref{eq:mape_vd}, trong đó $A_t$ là giá trị thực tế, $F_t$ là giá trị dự báo tại thời điểm $t$, và $n$ là tổng số quan sát.
-
-\begin{equation}
-\text{MAPE} = \frac{100\%}{n} \sum_{t=1}^{n} \left| \frac{A_t - F_t}{A_t} \right|
-\label{eq:mape_vd}
-\end{equation}
-
-Học viên thay hai công thức trên bằng độ đo thực sự phù hợp với đề tài của mình (ví dụ: Precision, Recall, F1-score, RMSE...), miễn là mỗi công thức có nhãn (\texttt{\textbackslash label}) và được tham chiếu ít nhất một lần trong văn bản bằng \texttt{\textbackslash eqref} hoặc \texttt{Công thức~\textbackslash ref\{...\}}, đúng như Công thức~\eqref{eq:accuracy_vd} và Công thức~\eqref{eq:mape_vd} đã minh họa.
-
-Nội dung của phần này. Mô hình LSTM được lựa chọn vì đã cho thấy hiệu quả trong các bài toán dự báo chuỗi thời gian tương tự \cite{vidu_tapchi}, và được cài đặt bằng TensorFlow/Keras theo tài liệu chính thức của framework \cite{vidu_website}.
-
-\section{Kế hoạch thực hiện}
-\label{sec:ke_hoach}
-
-\subsection{Bảng kế hoạch theo giai đoạn (Timeline)}
-\label{subsec:timeline}
-
-\begin{huongdan}
-Chia rõ ít nhất năm giai đoạn với thời gian cụ thể; mỗi giai đoạn có tên, thời gian, hoạt động, kết quả đầu ra đo lường được và mốc quan trọng (Milestone). Khung thời gian tổng thể phải thực tế.
-\end{huongdan}
-
-Nội dung của phần này. Kế hoạch thực hiện theo giai đoạn được trình bày tại Bảng~\ref{tab:timeline}.
-
-\begin{table}[htpb]
+\begin{figure}[H]
 \centering
-\caption{Kế hoạch thực hiện theo giai đoạn}
-\label{tab:timeline}
-\renewcommand{\arraystretch}{1.3}
-{\fontsize{12}{14}\selectfont
-\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|>{\centering\arraybackslash}p{2.2cm}|X|>{\raggedright\arraybackslash}p{3.4cm}|}
+\includegraphics[width=0.85\textwidth]{figures/model_b_concat.png}
+\caption{Kiến trúc Model B -- Concatenation Fusion}
+\label{fig:model_b}
+\end{figure}
+
+\subsection{Weighted fusion (Model C)}
+\label{subsec:model_c}
+
+Model C cải tiến Model B bằng cách thay thế concatenation bằng weighted sum với trọng số học được. Quy trình xử lý:
+
+\begin{itemize}
+    \item \textbf{Chiếu đặc trưng từng stage:} Tương tự Model B, mỗi stage (2, 3, 4) được áp dụng GAP, chuẩn hóa qua LayerNorm và chiếu về không gian chung $128$ chiều. Điều này đảm bảo ba stages có cùng số chiều để có thể cộng trực tiếp.
+    
+    \item \textbf{Học trọng số tự động:} Mô hình học ba trọng số $[w_2, w_3, w_4]$ tương ứng với ba stages. Ba trọng số này được đưa qua hàm softmax để đảm bảo tổng bằng $1$ và mỗi giá trị nằm trong khoảng $[0, 1]$. Trọng số cao nghĩa là stage đó quan trọng hơn cho bài toán phân loại.
+    
+    \item \textbf{Tổng có trọng số:} Vector cuối cùng được tính bằng công thức $\sum_{i=2,3,4} w_i \cdot h_i$, trong đó $h_i$ là vector $128$ chiều từ stage $i$. Cơ chế này cho phép mô hình tự động quyết định nên "nghe" stage nào nhiều hơn thay vì coi tất cả đều quan trọng như nhau.
+    
+    \item \textbf{Phân loại:} Vector $128$ chiều sau tổng có trọng số qua Dropout ($0.2$) rồi chiếu về $5$ lớp bệnh.
+\end{itemize}
+
+\textbf{Lý do:} Cho phép mô hình tự học tầm quan trọng của từng stage thay vì cộng đều hoặc concatenate cứng. Softmax đảm bảo tổng trọng số bằng 1 và mỗi trọng số nằm trong khoảng $[0, 1]$, tạo ra phân bổ xác suất giữa các stages.
+
+\textbf{So với Model B:} Giảm dimension từ $384$ xuống $128$ trước classifier, có thể giảm overfitting. Việc học trọng số cũng giúp mô hình tự động điều chỉnh sự đóng góp của từng stage dựa trên dữ liệu, thay vì giả định tất cả các stages đều quan trọng như nhau.
+
+Số lượng tham số của Model C xấp xỉ $28.0$ triệu, tương đương Model B nhưng có khả năng tổng quát hóa tốt hơn nhờ giảm số chiều và cơ chế học trọng số tự động.
+
+Hình~\ref{fig:model_c} minh họa kiến trúc Model C với cơ chế weighted fusion.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/model_c_weighted.png}
+\caption{Kiến trúc Model C -- Weighted Fusion với trọng số học được}
+\label{fig:model_c}
+\end{figure}
+
+\subsection{Spatial-guided cross-attention fusion (Model D)}
+\label{subsec:model_d}
+
+Model D (SGA-Fusion) khắc phục nhược điểm chính của Model B và C: Global Average Pooling được áp dụng sớm làm mất thông tin không gian chi tiết từ stages nông. Thay vì pooling ngay, Model D giữ nguyên feature map 2D của stage 3 và sử dụng stage 4 (đã được GAP) làm query để truy vấn thông tin chi tiết không gian.
+
+\textbf{Quy trình xử lý:}
+
+\begin{itemize}
+    \item \textbf{Tạo Keys và Values từ Stage 3:} Bản đồ đặc trưng $14 \times 14$ từ Stage 3 (có $384$ kênh) được giữ nguyên dạng 2D, không gộp như Model B/C. Mỗi điểm không gian được chiếu về $128$ chiều qua tích chập $1 \times 1$ và chuẩn hóa, tạo ra Keys $K$ và Values $V$ có kích thước $[B, 196, 128]$ (với $196 = 14 \times 14$ vị trí). Keys/Values chứa thông tin chi tiết không gian từ tầng nông.
+    
+    \item \textbf{Tạo Query từ Stage 4:} Stage 4 ($7 \times 7$, $768$ kênh) được gộp bằng GAP thành vector $768$ chiều, sau đó chuẩn hóa và chiếu về $128$ chiều để tạo Query $Q$ có kích thước $[B, 1, 128]$. Query đại diện cho ngữ cảnh toàn cục từ tầng sâu.
+    
+    \item \textbf{Cơ chế hỏi-đáp chéo (Cross-Attention):} Query "hỏi" $196$ vị trí của Keys bằng phép nhân ma trận $Q \cdot K^T$, tạo ra $196$ điểm số attention (chia cho $\sqrt{128}$ để ổn định). Sau softmax, điểm số này cho biết Query cần "chú ý" vào vị trí nào trên bản đồ $14 \times 14$. Cuối cùng, nhân điểm số với Values để tạo vector $\text{Attended}_{\text{Shallow}}$ có kích thước $[B, 128]$, chứa thông tin từ các vị trí quan trọng của Stage 3.
+    
+    \item \textbf{Gộp có cổng điều khiển (Gated Residual):} Thay vì cộng trực tiếp, mô hình học một tham số gate $g$ để quyết định tỷ lệ giữa Query (ngữ cảnh) và Attended (không gian). Công thức: $\text{Fused} = Q + \sigma(g) \cdot \text{Attended}_{\text{Shallow}}$, trong đó $\sigma(g)$ là hàm sigmoid biến $g$ thành giá trị trong $[0, 1]$. Nếu $\sigma(g) \approx 0$ thì ưu tiên Query, nếu $\sigma(g) \approx 1$ thì kết hợp đầy đủ.
+    
+    \item \textbf{Phân loại:} Vector $128$ chiều sau gộp được chuẩn hóa, qua Dropout ($0.2$) rồi chiếu về $5$ lớp bệnh.
+\end{itemize}
+
+\textbf{Lý do:} Truy vấn thông tin chi tiết không gian từ stage nông (stage 3) bằng ngữ cảnh semantic từ stage sâu (stage 4). Cơ chế attention học được trọng số cho các vị trí quan trọng trên bản đồ đặc trưng $14 \times 14$, trong khi cổng điều khiển (gate) kiểm soát mức độ hợp nhất giữa thông tin nông và sâu. Cơ chế này đặc biệt hữu ích cho việc phát hiện tổn thương nhỏ cần cả thông tin chi tiết không gian và ngữ cảnh toàn cục.
+
+\textbf{Chi phí tính toán:} Model D tăng khoảng $0.7\%$ số tham số so với Model A (tổng xấp xỉ $28.0$ triệu tham số, con số chính xác báo cáo ở Chương 4). Độ phức tạp tính toán tăng thêm chủ yếu đến từ phép nhân ma trận attention và các lớp chiếu (projection).
+
+Hình~\ref{fig:model_d} minh họa chi tiết kiến trúc Model D với cơ chế cross-attention và kết nối residual có cổng điều khiển.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/model_d_sga.png}
+\caption{Kiến trúc Model D -- Spatial-Guided Cross-Attention (SGA-Fusion)}
+\label{fig:model_d}
+\end{figure}
+
+\subsection{Uncertainty fusion với hai nhánh backbone song song (Model E)}
+\label{subsec:model_e}
+
+Model E áp dụng kiến trúc hai nhánh backbone song song với cơ chế hợp nhất dựa trên độ bất định (uncertainty-aware fusion), kết hợp đặc trưng từ hai backbone khác nhau: ConvNeXt-Tiny (nhánh semantic) và ResNet-18 (nhánh texture). Cả hai backbone đều được huấn luyện from scratch cùng với toàn bộ hệ thống.
+
+\textbf{Kiến trúc tổng thể:}
+
+\begin{itemize}
+    \item \textbf{Hai nhánh backbone song song:} Mô hình sử dụng hai backbone khác nhau để bắt đặc trưng bổ sung cho nhau.
+    \begin{itemize}
+        \item \textbf{ConvNeXt-Tiny:} Trích xuất đặc trưng semantic cấp cao, tốt cho nhận diện bối cảnh toàn cục của bệnh lý (màu sắc tổng thể, hình dạng màng nhĩ). Đầu ra là bản đồ $7 \times 7 \times 768$.
+        \item \textbf{ResNet-18:} Trích xuất đặc trưng texture và cấu trúc cục bộ, tốt cho nhận diện kết cấu bề mặt chi tiết (vết sẹo, lỗ thủng nhỏ). Đầu ra là bản đồ $7 \times 7 \times 512$.
+    \end{itemize}
+    
+    \item \textbf{Lớp chiếu cho mỗi nhánh (Branch Projector):} Mỗi backbone tạo ra vector với số chiều khác nhau. Để có thể gộp, cần chiếu về không gian chung. Quy trình: GAP (gộp không gian) $\rightarrow$ LayerNorm (chuẩn hóa) $\rightarrow$ Linear (chiếu lần 1) $\rightarrow$ LayerNorm $\rightarrow$ Linear ($256$D, chiếu lần 2). Hai nhánh đều ra vector $256$ chiều.
+    
+    \item \textbf{Cổng điều khiển dựa trên độ bất định:} Thay vì gộp hai nhánh với trọng số cố định, mô hình tự học trọng số cho từng ảnh dựa trên mức độ "chắc chắn" của mỗi nhánh.
+    \begin{itemize}
+        \item \textbf{Đầu vào của gate ($519$ chiều):} Bao gồm hai embedding $256$ chiều từ hai nhánh ($2 \times 256 = 512$), cộng thêm $6$ đặc trưng độ bất định và $1$ giá trị phân kỳ JS.
+        
+        \item \textbf{Đặc trưng độ bất định ($6$ chiều):} Mỗi nhánh tính $3$ giá trị: entropy (độ rối loạn của phân phối xác suất, cao nghĩa là không chắc chắn), max\_prob (xác suất lớn nhất, thấp nghĩa là phân vân), top2\_margin (khoảng cách giữa xác suất cao nhất và cao thứ hai, nhỏ nghĩa là phân vân giữa hai lớp). Tổng $3 \times 2 = 6$ giá trị.
+        
+        \item \textbf{Phân kỳ Jensen-Shannon ($1$ chiều):} Đo mức độ "bất đồng quan điểm" giữa hai nhánh. Nếu hai nhánh dự đoán xác suất giống nhau thì JS thấp (đồng thuận), nếu khác nhau nhiều thì JS cao (bất đồng). Giá trị này giúp gate quyết định nên "nghe" nhánh nào khi hai nhánh tranh cãi.
+        
+        \item \textbf{Mạng MLP làm gate:} Vector $519$ chiều đi qua mạng neural nhỏ: $519 \rightarrow 128$ (lớp ẩn) $\rightarrow 2$ (ra hai trọng số thô). Sau softmax, hai trọng số $[w_{\text{sem}}, w_{\text{tex}}]$ có tổng bằng $1$, quyết định tỷ lệ giữa nhánh semantic và texture.
+    \end{itemize}
+    
+    \item \textbf{Gộp hai nhánh (Fusion):} Vector cuối cùng được tính bằng tổng có trọng số: $w_{\text{sem}} \cdot f_{\text{sem}} + w_{\text{tex}} \cdot f_{\text{tex}}$, trong đó $f_{\text{sem}}$ và $f_{\text{tex}}$ là hai embedding $256$ chiều. Vector này qua chuẩn hóa và lớp tuyến tính để phân loại $5$ lớp.
+\end{itemize}
+
+\textbf{Lý do thiết kế:}
+
+\begin{itemize}
+    \item Hai backbone khác nhau (ConvNeXt-Tiny conv-based vs ResNet-18 residual) bắt đặc trưng bổ sung cho nhau. ConvNeXt tốt cho đặc trưng semantic toàn cục, ResNet tốt cho texture và cấu trúc cục bộ.
+    
+    \item Cổng điều khiển dựa trên độ bất định được thích nghi từ UAGF 2026, được đơn giản hóa: sử dụng 2 backbone huấn luyện from scratch thay vì 3 pretrained, không dùng SE blocks, z-score normalization hay XGBoost.
+    
+    \item Phân kỳ Jensen-Shannon là phần mở rộng của nghiên cứu (không có trong UAGF gốc), cung cấp tín hiệu về mức độ khác biệt giữa hai nhánh. Khi hai nhánh dự đoán khác nhau nhiều (phân kỳ JS cao), cổng điều khiển có thể học cách cân bằng hoặc ưu tiên nhánh đáng tin cậy hơn.
+    
+    \item Cổng điều khiển cho phép hợp nhất riêng cho từng ảnh thay vì trọng số cố định, thích nghi với độ khó khác nhau của từng ảnh.
+\end{itemize}
+
+\textbf{Hai chế độ sử dụng phân kỳ JS:}
+
+\begin{itemize}
+    \item \texttt{js\_as\_feature} (mặc định): Phân kỳ JS của từng mẫu được nối vào đầu vào của cổng điều khiển ($519$D), cho phép cổng học cách sử dụng tín hiệu độ khác biệt giữa hai nhánh.
+    \item \texttt{js\_as\_modulator} (phiên bản cũ): Phân kỳ JS điều chỉnh logit trước softmax với hệ số $\lambda=0.25$.
+\end{itemize}
+
+\textbf{Giới hạn:} Do giới hạn phần cứng, checkpoint hiện tại chỉ huấn luyện được 9 epochs. Nghiên cứu sử dụng checkpoint tốt nhất có sẵn để đánh giá, với các phân tích calibration và so sánh hiệu năng được trình bày chi tiết ở Chương 4.
+
+Số lượng tham số của Model E lớn hơn đáng kể do có hai backbones, được ghi chính xác trong Chương 4.
+
+Hình~\ref{fig:model_e} minh họa kiến trúc Model E với hai nhánh backbone song song và cổng điều khiển dựa trên độ bất định.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/model_e_uncertainty.png}
+\caption{Kiến trúc Model E -- Hợp nhất dựa trên độ bất định với hai nhánh backbone song song (ConvNeXt-Tiny + ResNet-18)}
+\label{fig:model_e}
+\end{figure}
+
+\subsection{So sánh đặc điểm 5 models}
+\label{subsec:so_sanh_models}
+
+Bảng~\ref{tab:so_sanh_models} tổng hợp đặc điểm chính của 5 mô hình được so sánh trong nghiên cứu.
+
+\begin{table}[htbp]
+\centering
+\caption{So sánh đặc điểm 5 models}
+\label{tab:so_sanh_models}
+\begin{tabular}{|l|l|l|l|}
 \hline
-\textbf{Giai đoạn} & \textbf{Thời gian} & \textbf{Hoạt động chi tiết} & \textbf{Kết quả đầu ra} \\
-\hline
-GĐ 1: Chuẩn bị và khảo sát & [Điền] & [Học viên điền] & [Điền] \\
-\hline
-GĐ 2: Thu thập và xử lý dữ liệu & [Điền] & [Học viên điền] & [Điền] \\
-\hline
-GĐ 3: Xây dựng giải pháp & [Điền] & [Học viên điền] & [Điền] \\
-\hline
-GĐ 4: Triển khai và kiểm thử & [Điền] & [Học viên điền] & [Điền] \\
-\hline
-GĐ 5: Viết báo cáo và thuyết trình & [Điền] & [Học viên điền] & [Điền] \\
-\hline
-\end{tabularx}
-}
+\textbf{Model} & \textbf{Backbone} & \textbf{Cơ chế fusion} & \textbf{Đặc điểm} \\ \hline
+A & ConvNeXt-Tiny & Không fusion (baseline) & Chỉ dùng stage 4 \\ \hline
+B & ConvNeXt-Tiny & Nối vector từ 3 stages & Giữ thông tin đa tầng \\ \hline
+C & ConvNeXt-Tiny & Tổng có trọng số học được & Tự học tầm quan trọng stages \\ \hline
+D & ConvNeXt-Tiny & Cross-attention stage 3$\rightarrow$4 & Giữ thông tin không gian chi tiết \\ \hline
+E & ConvNeXt+ResNet & Gate dựa độ bất định & Hai backbone bổ sung nhau \\ \hline
+\end{tabular}
 \end{table}
 
-\subsection{Quản lý rủi ro (Risk Management)}
-\label{subsec:rui_ro}
+\section{Phương pháp đánh giá}
+\label{sec:phuong_phap_danh_gia}
 
-\begin{huongdan}
-Xác định ít nhất năm rủi ro tiềm ẩn; đánh giá xác suất (thấp/trung bình/cao) và mức độ ảnh hưởng; mỗi rủi ro có phương án ứng phó cụ thể, không viết chung chung kiểu "sẽ xử lý sau".
-\end{huongdan}
+\subsection{Nguồn dữ liệu}
+\label{subsec:nguon_du_lieu}
 
-Nội dung của phần này. Các rủi ro tiềm ẩn và phương án ứng phó được tổng hợp tại Bảng~\ref{tab:rui_ro}.
+Em sử dụng hai bộ dữ liệu chính trong nghiên cứu này:
 
-\begin{table}[htpb]
+\subsubsection{Dữ liệu huấn luyện và kiểm tra nội bộ: Kaggle}
+
+\textbf{Nguồn:} Kaggle Otoscopic Image Dataset với 3.000 ảnh nội soi tai, bao gồm 5 lớp bệnh lý tai giữa.
+
+\textbf{Vấn đề 1 --- Trùng lặp hoàn toàn:} Một số ảnh trong dataset bị sao chép y nguyên nhiều lần. Nếu để nguyên sẽ làm mô hình học lặp các ảnh giống hệt nhau.
+
+\textbf{Giải pháp:} Em kiểm tra bằng mã băm MD5 (so sánh từng byte) và loại bỏ các file trùng lặp hoàn toàn, còn lại 2.922 ảnh độc lập.
+
+\textbf{Vấn đề 2 --- Gần trùng lặp:} Cùng một bệnh nhân thường được chụp nhiều frame liên tiếp, các ảnh rất giống nhau. Nếu chia ngẫu nhiên, các frame cùng người có thể rơi vào cả tập huấn luyện và tập kiểm tra, dẫn đến mô hình ``học thuộc'' thay vì học các đặc trưng bệnh lý thực sự.
+
+\textbf{Giải pháp:} Em dùng kỹ thuật Mean Absolute Difference (MAD) để phát hiện các ảnh gần giống nhau và gom thành nhóm. MAD đo độ khác biệt trung bình giữa hai ảnh sau khi thu nhỏ về 64×64 grayscale. Với ngưỡng MAD dưới 1.0, hai ảnh được coi là gần trùng. Tất cả ảnh trong cùng một nhóm sẽ được đưa vào cùng một tập (train, val, hoặc test), không tách rời.
+
+\textbf{Kết quả:} 2.922 ảnh được gom thành 486 nhóm độc lập. Các nhóm này được phân chia theo tỷ lệ 70\%/15\%/15\% để có được:
+\begin{itemize}
+    \item Train: 2.100 ảnh
+    \item Validation: 450 ảnh
+    \item Test: 450 ảnh
+\end{itemize}
+
+\textbf{Cân bằng dữ liệu khi huấn luyện:} Sau khi phân chia, số lượng ảnh mỗi lớp trong tập train không đồng đều. Em sử dụng kỹ thuật oversampling (lấy mẫu lặp) để đưa mỗi lớp về 420 ảnh, tổng cộng 2.100 ảnh. Lý do chọn oversampling là để giữ nguyên toàn bộ thông tin trong dữ liệu, không loại bỏ mẫu nào.
+
+\textbf{Kiểm tra chống rò rỉ:} Em xác minh không có cặp ảnh nào gần trùng (MAD dưới ngưỡng) xuất hiện đồng thời ở hai tập khác nhau (ví dụ cùng lúc ở train và test).
+
+\subsubsection{Kiểm tra khả năng tổng quát hóa: Figshare}
+
+\textbf{Nguồn:} Figshare Otoscopic Images với 880 ảnh, chỉ có 4 lớp (thiếu lớp \textit{Acute Otitis Media} so với Kaggle).
+
+\textbf{Mục đích:} Kiểm tra xem các mô hình có hoạt động tốt trên dữ liệu từ nguồn khác không (thiết bị chụp khác, điều kiện ánh sáng khác, có thể là dân số khác).
+
+\textbf{Sử dụng:} Em chỉ dùng 160 ảnh test do tác giả cung cấp làm tập kiểm tra ngoài. Dataset này được làm sạch trùng lặp MD5 và áp dụng MAD clustering với 6 mức ngưỡng khác nhau (threshold từ 1 đến 6) để kiểm tra độ ổn định của mô hình với các mức độ làm sạch khác nhau.
+
+\subsection{Tiền xử lý và tăng cường dữ liệu}
+\label{subsec:tien_xu_ly}
+
+\textbf{Khi huấn luyện (train):} Để mô hình học tốt hơn và không bị ``học vẹt'', em áp dụng các phép biến đổi ngẫu nhiên trên mỗi ảnh:
+
+\begin{itemize}
+    \item \textbf{Cắt và phóng to ngẫu nhiên:} RandomResizedCrop($224 \times 224$) --- ảnh được cắt từ các vị trí khác nhau thay vì luôn cắt chính giữa, giúp mô hình quen với màng nhĩ ở nhiều vị trí trong khung hình.
+    \item \textbf{Lật ngang:} RandomHorizontalFlip --- tạo thêm biến thể bằng cách lật trái-phải.
+    \item \textbf{Xoay nhẹ:} RandomRotation($\pm 12^\circ$) --- mô phỏng các góc chụp hơi nghiêng.
+    \item \textbf{Thay đổi màu sắc:} ColorJitter (brightness$=0.2$, contrast$=0.2$, saturation$=0.2$) --- điều chỉnh độ sáng, độ tương phản và độ bão hòa để mô hình quen với nhiều điều kiện chiếu sáng khác nhau.
+    \item \textbf{Chuẩn hóa:} Normalize theo giá trị trung bình và độ lệch chuẩn của ImageNet.
+\end{itemize}
+
+\textbf{Điểm quan trọng:} Em không dùng lật dọc (VerticalFlip).
+
+\textbf{Lý do:} Giải phẫu màng nhĩ có cấu trúc rõ ràng theo chiều trên-dưới. Xương búa (malleus), rốn màng nhĩ (umbo), và vệt sáng (light reflex) đều ở vị trí cố định. Nếu lật dọc, ảnh sẽ trở nên ``sai giải phẫu'' --- giống như lật ngược ảnh X-quang hay CT, sẽ không còn ý nghĩa y học.
+
+\textbf{Khi kiểm tra (val/test):} Chỉ áp dụng các bước xử lý cơ bản: Resize($256$) $\rightarrow$ CenterCrop($224$) $\rightarrow$ Normalize. Không có biến đổi ngẫu nhiên.
+
+\subsection{Quy trình huấn luyện}
+\label{subsec:protocol}
+
+Em huấn luyện tất cả các mô hình A--E từ đầu (from scratch) với các tham số giống nhau, được tổng hợp trong Bảng~\ref{tab:hyperparameters}.
+
+\begin{table}[htbp]
 \centering
-\caption{Nhận diện rủi ro và phương án ứng phó}
-\label{tab:rui_ro}
-\renewcommand{\arraystretch}{1.3}
-{\fontsize{12}{14}\selectfont
-\begin{tabularx}{\textwidth}{|X|>{\centering\arraybackslash}p{2.7cm}|>{\centering\arraybackslash}p{2.7cm}|X|}
+\caption{Các tham số huấn luyện}
+\label{tab:hyperparameters}
+\begin{tabular}{|l|l|l|}
 \hline
-\textbf{Rủi ro} & \textbf{Xác suất} & \textbf{Ảnh hưởng} & \textbf{Phương án ứng phó cụ thể} \\
-\hline
-[Học viên điền] & [Thấp/TB/Cao] & [Thấp/TB/Cao] & [Học viên điền] \\
-\hline
-[Học viên điền] & [Thấp/TB/Cao] & [Thấp/TB/Cao] & [Học viên điền] \\
-\hline
-[Học viên điền] & [Thấp/TB/Cao] & [Thấp/TB/Cao] & [Học viên điền] \\
-\hline
-[Học viên điền] & [Thấp/TB/Cao] & [Thấp/TB/Cao] & [Học viên điền] \\
-\hline
-[Học viên điền] & [Thấp/TB/Cao] & [Thấp/TB/Cao] & [Học viên điền] \\
-\hline
-\end{tabularx}
-}
+\textbf{Tham số} & \textbf{Giá trị} & \textbf{Lý do} \\ \hline
+Learning rate & $1 \times 10^{-4}$ & Phù hợp khi train from scratch \\ \hline
+Weight decay & $5 \times 10^{-4}$ & Giảm overfitting \\ \hline
+Batch size & 8 & Cân bằng bộ nhớ GPU 6GB \\ \hline
+Warmup epochs & 5 & Ổn định giai đoạn đầu \\ \hline
+Max epochs & 30 & Đủ để mô hình hội tụ \\ \hline
+Patience & 10 & Dừng sớm nếu không cải thiện \\ \hline
+Image size & $224 \times 224$ & Kích thước đầu vào ConvNeXt-Tiny \\ \hline
+Seed & 42 & Đảm bảo tái tạo kết quả \\ \hline
+\end{tabular}
 \end{table}
 
-\section{Kết quả dự kiến và ý nghĩa nghiên cứu}
-\label{sec:ket_qua_du_kien}
+\textbf{Chi tiết quá trình huấn luyện:}
 
-\subsection{Kết quả kỹ thuật dự kiến}
-\label{subsec:kq_ky_thuat}
+Em huấn luyện từ đầu (không dùng pretrained weights) vì các bộ trọng số sẵn có thường được huấn luyện trên ảnh tự nhiên (ImageNet), khác xa với ảnh nội soi y khoa. Em sử dụng thuật toán tối ưu AdamW với learning rate ban đầu là $1 \times 10^{-4}$ và weight decay $5 \times 10^{-4}$ để giảm overfitting.
 
-\begin{huongdan}
-Liệt kê các chỉ số kỹ thuật mục tiêu, cụ thể và đo lường được, so sánh với baseline hiện tại; giải thích cơ sở khoa học cho mỗi mục tiêu bằng cách liên kết với bài báo ở Chương 2; mô tả các sản phẩm đầu ra cụ thể (mô hình, API, dashboard, tài liệu kỹ thuật).
-\end{huongdan}
+Để learning rate giảm dần theo thời gian, em dùng CosineAnnealingLR ($T_{\text{max}}=30$) kết hợp với giai đoạn khởi động (warmup) 5 epochs đầu để tránh gradient quá lớn giai đoạn đầu.
 
-Nội dung của phần này. Các chỉ số kỹ thuật mục tiêu được trình bày tại Bảng~\ref{tab:kq_du_kien}, trong đó chỉ số MAPE được tính theo Công thức~\eqref{eq:mape_vd} đã trình bày tại mục~\ref{subsec:phan_tich_cong_nghe}; các ngưỡng mục tiêu được đối chiếu với báo cáo kỹ thuật tham khảo \cite{vidu_baocao} để đảm bảo tính khả thi.
+Mô hình được huấn luyện tối đa 30 epochs. Nếu macro-F1 trên tập validation không cải thiện sau 10 epochs, quá trình huấn luyện sẽ dừng sớm (early stopping) để tránh overfit. Checkpoint tốt nhất (theo macro-F1 validation) sẽ được lưu lại.
 
-\begin{table}[htpb]
+Batch size được đặt là 8 cho tất cả models để vừa khớp với bộ nhớ GPU 6GB mà vẫn đảm bảo gradient ổn định. Em dùng seed cố định (42) để có thể tái tạo lại kết quả.
+
+\subsection{Các chỉ số đánh giá}
+\label{subsec:metrics}
+
+\subsubsection{Đánh giá trên tập Kaggle test (432 ảnh)}
+
+Em sử dụng các chỉ số sau để đánh giá mô hình:
+
+\begin{itemize}
+    \item \textbf{Accuracy (Độ chính xác):} Tỷ lệ phần trăm dự đoán đúng trên tổng số ảnh:
+    \begin{equation}
+    \text{Accuracy} = \frac{\sum_{c=1}^{C} \text{TP}_c}{N}
+    \label{eq:accuracy}
+    \end{equation}
+    với TP$_c$ là số mẫu dự đoán đúng của lớp $c$, $N$ là tổng số mẫu.
+    
+    \item \textbf{Macro-F1:} Chỉ số chính trong nghiên cứu này. Đây là giá trị trung bình của F1-score của 5 lớp:
+    \begin{equation}
+    \text{Macro-F1} = \frac{1}{C} \sum_{c=1}^{C} \text{F1}_c = \frac{1}{C} \sum_{c=1}^{C} \frac{2 \cdot \text{Precision}_c \cdot \text{Recall}_c}{\text{Precision}_c + \text{Recall}_c}
+    \label{eq:macro_f1}
+    \end{equation}
+    với $C=5$ lớp. Lý do chọn Macro-F1 là vì nó tính đều cho cả 5 lớp, không bị thiên lệch về lớp có nhiều mẫu.
+    
+    \item \textbf{Macro-precision và Macro-recall:} Giá trị trung bình của precision và recall trên 5 lớp.
+    
+    \item \textbf{Per-class precision/recall/F1:} Phân tích chi tiết từng lớp để xem mô hình học tốt lớp nào, yếu lớp nào.
+    
+    \item \textbf{Confusion matrix:} Ma trận nhầm lẫn $5 \times 5$ để xem mô hình hay nhầm lẫn giữa cặp lớp nào.
+\end{itemize}
+
+\textbf{Chỉ số bổ sung:}
+
+\begin{itemize}
+    \item \textbf{Latency:} Thời gian suy luận trung bình (đo trên CPU với batch=1, lặp 100 lần để lấy trung bình).
+    \item \textbf{Params:} Tổng số tham số huấn luyện được của mô hình.
+\end{itemize}
+
+\subsubsection{Đánh giá trên tập Figshare (160 ảnh, 4 lớp)}
+
+Em chạy các models A--D với 6 ngưỡng MAD khác nhau (từ 1 đến 6) để kiểm tra xem kết quả có ổn định không khi thay đổi mức độ làm sạch dữ liệu. Model E cũng được kiểm tra với tất cả 6 ngưỡng.
+
+\textbf{Chỉ số đánh giá:} accuracy và macro-F1 trên 4 lớp chung (vì Figshare không có lớp \textit{Acute Otitis Media}).
+
+\subsubsection{Đánh giá độ hiệu chuẩn (Chỉ Model E)}
+
+Model E sử dụng cơ chế độ bất định, nên em đánh giá thêm độ tin cậy của xác suất dự đoán:
+
+\begin{itemize}
+    \item \textbf{Expected Calibration Error (ECE):} Đo mức độ phù hợp giữa độ tin cậy mô hình tự đánh giá và độ chính xác thực tế:
+    \begin{equation}
+    \text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+    \label{eq:ece}
+    \end{equation}
+    với $M$ là số bins (thường 10--15), $B_m$ là bin thứ $m$, acc$(B_m)$ là độ chính xác trong bin đó, conf$(B_m)$ là độ tin cậy trung bình.
+    
+    \item \textbf{Hiệu chỉnh nhiệt độ (Temperature scaling):} Kỹ thuật điều chỉnh nhiệt độ của lớp phân loại trên tập validation để cải thiện độ hiệu chuẩn.
+    
+    \item \textbf{So sánh hai chế độ:} Phân tích khác biệt giữa chế độ sử dụng Jensen-Shannon divergence và không sử dụng (chi tiết ở Chương 4).
+\end{itemize}
+
+\subsubsection{Quy trình kiểm soát rò rỉ dữ liệu}
+
+Để đảm bảo kết quả đánh giá đáng tin cậy, em thực hiện:
+
+\begin{itemize}
+    \item Gom nhóm các ảnh gần trùng bằng MAD clustering qua 6 phép biến đổi (xoay, lật).
+    \item Phân chia theo nhóm (group-aware split): tất cả ảnh trong cùng nhóm phải nằm trong cùng một tập (train, val, hoặc test).
+    \item Kiểm tra sau khi chia: xác nhận không có cặp ảnh nào gần trùng (MAD dưới ngưỡng) xuất hiện ở hai tập khác nhau.
+\end{itemize}
+
+Bảng~\ref{tab:metrics_summary} tổng hợp các chỉ số sử dụng trong nghiên cứu.
+
+\begin{table}[htbp]
 \centering
-\caption{Kết quả kỹ thuật dự kiến}
-\label{tab:kq_du_kien}
-\renewcommand{\arraystretch}{1.3}
-{\fontsize{12}{14}\selectfont
-\begin{tabularx}{\textwidth}{|X|>{\centering\arraybackslash}p{3cm}|>{\centering\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{4cm}|}
+\caption{Tổng hợp các chỉ số đánh giá}
+\label{tab:metrics_summary}
+\small
+\begin{tabular}{|l|l|l|l|}
 \hline
-\textbf{Chỉ số} & \textbf{Hiện trạng (baseline)} & \textbf{Mục tiêu (target)} & \textbf{Cơ sở khoa học} \\
-\hline
-[Học viên điền] & [Điền] & [Điền] & [Trích dẫn từ Chương 2] \\
-\hline
-[Học viên điền] & [Điền] & [Điền] & [Trích dẫn từ Chương 2] \\
-\hline
-[Học viên điền] & [Điền] & [Điền] & [Trích dẫn từ Chương 2] \\
-\hline
-\end{tabularx}
-}
+\textbf{Chỉ số} & \textbf{Công thức} & \textbf{Mục đích} & \textbf{Áp dụng} \\ \hline
+Macro-F1 & Eq.~\ref{eq:macro_f1} & Chỉ số chính & Tất cả models \\ \hline
+Accuracy & Eq.~\ref{eq:accuracy} & Độ chính xác tổng thể & Tất cả models \\ \hline
+Precision/Recall & Per-class & Phân tích từng lớp & Tất cả models \\ \hline
+Confusion Matrix & Ma trận $5 \times 5$ & Phân tích nhầm lẫn & Tất cả models \\ \hline
+ECE & Eq.~\ref{eq:ece} & Độ hiệu chuẩn & Chỉ Model E \\ \hline
+Latency & Thời gian (ms) & Tốc độ suy luận & Tất cả models \\ \hline
+Params & Số tham số (M) & Độ phức tạp & Tất cả models \\ \hline
+\end{tabular}
 \end{table}
-
-\subsection{Tác động kinh doanh (Business Impact)}
-\label{subsec:business_impact}
-
-\begin{huongdan}
-Lượng hóa tác động bằng tiền (VNĐ) hoặc phần trăm cải thiện quy đổi được ra tiền; tính tỷ suất hoàn vốn (ROI) dự kiến; mô tả thêm tác động định tính như cải thiện trải nghiệm khách hàng hay giải phóng thời gian nhân viên.
-\end{huongdan}
-
-Nội dung của phần này. Chỉ số \tvt{ROI}{Return on Investment -- tỷ suất hoàn vốn} được sử dụng để lượng hóa hiệu quả đầu tư của giải pháp đề xuất.
-
-\subsection{Đóng góp khoa học và hướng mở rộng}
-\label{subsec:dong_gop_mo_rong}
-
-\begin{huongdan}
-Nêu đóng góp khoa học mới, liên kết trực tiếp với Research Gap; đóng góp thực tiễn cho doanh nghiệp/ngành; hai đến ba hướng nghiên cứu tương lai cụ thể; và tiềm năng công bố (tạp chí/hội nghị phù hợp).
-\end{huongdan}
-
-Nội dung của phần này.
-
-\section{Tổng kết chương 3}
-\label{sec:tong_ket_c3}
-
-\begin{huongdan}
-Điểm lại ngắn gọn: tiêu đề, mục tiêu và câu hỏi nghiên cứu đã xây dựng (Mục~\ref{sec:tieu_de_muc_tieu}, Mục~\ref{sec:rq_finer}); phương pháp và kế hoạch thực hiện (Mục~\ref{sec:phuong_phap_nc}, Mục~\ref{sec:ke_hoach}); kết quả và đóng góp dự kiến (Mục~\ref{sec:ket_qua_du_kien}). Kết thúc bằng câu chuyển ý sang phần Kết luận, ví dụ: toàn bộ đề cương vừa trình bày sẽ được nhìn lại và tự đánh giá ở phần tiếp theo.
-\end{huongdan}
-
-Nội dung của phần này.
-
-\end{spacing}
