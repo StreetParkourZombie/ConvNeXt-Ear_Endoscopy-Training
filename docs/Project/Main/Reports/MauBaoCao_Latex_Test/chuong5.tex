@@ -1,0 +1,192 @@
+% !TEX root = main.tex
+% Chương 5: Kết luận
+
+\chapter{Kết luận}
+\label{ch:chuong5}
+
+\section{Kết quả đạt được}
+\label{sec:ket_qua_dat_duoc}
+
+Nghiên cứu này thử nghiệm 4 cách ghép thông tin từ nhiều tầng mạng (concat, weighted, SGA, uncertainty) để cải thiện phân loại ảnh nội soi tai so với mô hình ConvNeXt-Tiny ban đầu (Model A). Mô hình D (Spatial-Guided Attention) cho kết quả tốt nhất với độ chính xác 94.22\% trên tập test Kaggle và 90.63\% trên tập kiểm tra ngoài Figshare, cao hơn mô hình ban đầu khoảng 2.5 điểm phần trăm. Cơ chế của Model D giữ được thông tin chi tiết từ tầng nông (tầng 3), giúp mô hình nhận diện được vùng tổn thương nhỏ mà các phương pháp ghép sớm (concat, weighted) có thể bỏ sót khi gộp toàn bộ ảnh.
+
+Mô hình D hoạt động tốt với dữ liệu mới, được xác nhận qua thử nghiệm trên tập Figshare (160 ảnh, 4 loại bệnh), nơi mô hình cho kết quả ổn định với nhiều mức lọc dữ liệu khác nhau. Chi phí thêm về số lượng tham số và thời gian tính toán rất nhỏ (chỉ tăng 0.7\% tham số, tăng khoảng 2.5ms thời gian dự đoán), cho thấy đánh đổi hợp lý giữa cải thiện hiệu quả và chi phí tính toán. Quy trình huấn luyện từ đầu nghiêm ngặt với kiểm tra độc lập trên dữ liệu ngoài đảm bảo tính khách quan và có thể lặp lại kết quả.
+
+\subsection{Đóng góp chính}
+\label{subsec:dong_gop}
+
+\textbf{Thiết kế và so sánh có hệ thống 5 cách ghép thông tin.} Nghiên cứu xây dựng 5 mô hình từ mô hình đơn giản nhất (Model A) đến các cách ghép thông tin nhiều tầng phức tạp hơn (Models B-E), trong đó mỗi mô hình khắc phục một hạn chế của mô hình trước. So sánh được thực hiện công bằng: cùng mạng nền, cùng cách huấn luyện, cùng dữ liệu, chỉ khác nhau ở cách ghép thông tin.
+
+\textbf{Cơ chế SGA-Fusion (Spatial-Guided Attention).} Cách tiếp cận mới giữ nguyên bản đồ chi tiết 2D của tầng 3 và dùng tầng 4 (đã gộp lại) để hỏi xem vùng nào trên bản đồ chi tiết là quan trọng. Phương pháp này hiệu quả hơn concat và weighted sum vì không làm mất thông tin chi tiết sớm, trong khi vẫn nhẹ (chỉ tăng 0.7\% tham số so với mô hình ban đầu).
+
+\textbf{Quy trình huấn luyện từ đầu nghiêm ngặt.} Thay vì tinh chỉnh từ trọng số đã có sẵn, nghiên cứu huấn luyện từ đầu với khởi tạo ngẫu nhiên để đánh giá đúng khả năng học đặc điểm riêng của ảnh nội soi tai. Dữ liệu được làm sạch theo phương pháp MAD để loại bỏ ảnh trùng lặp. Kiểm tra độc lập trên tập Figshare đánh giá khả năng mô hình hoạt động tốt với dữ liệu từ nguồn khác (thiết bị khác, góc chụp khác, điều kiện ánh sáng khác).
+
+\textbf{Nghiên cứu khả năng triển khai thực tế.} Phân tích thời gian dự đoán trên CPU (quan trọng cho ứng dụng di động), đánh giá sự đánh đổi giữa độ phức tạp và hiệu quả để giúp chọn mô hình phù hợp với tài nguyên sẵn có, và phân tích các trường hợp mô hình dự đoán sai để hiểu giới hạn và cách cải thiện.
+
+Bảng~\ref{tab:summary_results} tóm tắt kết quả chính.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt kết quả chính so sánh Model A (Baseline) và Model D (SGA, tốt nhất)}
+\label{tab:summary_results}
+\begin{tabular}{lccc}
+\hline
+\textbf{Tiêu chí} & \textbf{Model A} & \textbf{Model D} & \textbf{Cải thiện} \\
+\hline
+Kaggle Test Accuracy (\%) & 91.67 & 94.22 & +2.55 \\
+Kaggle Test Macro-F1 & 0.9121 & 0.9430 & +0.0309 \\
+Figshare External Acc (\%) & 86.88 & 90.63 & +3.75 \\
+Figshare Macro-F1 & 0.8697 & 0.9070 & +0.0373 \\
+Params (triệu) & 27.82 & 28.04 & +0.7\% \\
+Latency CPU (ms) & 7.79 & 10.33 & +2.54 \\
+\hline
+\end{tabular}
+\end{table}
+
+Nghiên cứu đóng góp một quy trình hoàn chỉnh từ thiết kế kiến trúc, huấn luyện từ đầu, đến đánh giá nghiêm ngặt trên cả dữ liệu trong và ngoài. Điểm nổi bật là cơ chế SGA-Fusion (Model D) kết hợp hiệu quả thông tin từ nhiều tầng mà vẫn giữ được thông tin chi tiết, cải thiện kết quả phân loại trên cả hai tập dữ liệu. Quy trình nghiên cứu rõ ràng, có thể lặp lại, và phân tích toàn diện từ hiệu quả đến độ phức tạp, tạo nền tảng vững chắc cho nghiên cứu tiếp theo về phân loại ảnh nội soi tai.
+
+\section{Ưu và nhược điểm}
+\label{sec:uu_nhuoc_diem}
+
+\subsection{Ưu điểm}
+\label{subsec:uu_diem}
+
+\textbf{Cải thiện hiệu năng đáng kể.} Model D (SGA) vượt baseline A khoảng 2.5\% trên Kaggle test và 3.75\% trên Figshare external validation. Cải thiện này có ý nghĩa thực tế cho ứng dụng lâm sàng vì giảm số lượng chẩn đoán sai, đặc biệt với các lớp khó như \textit{Myringosclerosis}.
+
+\textbf{Khả năng hoạt động tốt với dữ liệu mới.} Kiểm tra ngoài trên Figshare (nguồn khác, thiết bị khác) xác nhận mô hình không bị overfit dữ liệu huấn luyện. Model D ổn định qua nhiều mức ngưỡng MAD (1-6), cho thấy độ bền vững với noise và ảnh trùng lặp gần giống.
+
+\textbf{Chi phí tính toán thấp.} Các cơ chế kết hợp chỉ thêm 0.7\% tham số (Models B-D) so với baseline. Thời gian dự đoán tăng nhẹ (+2.5ms cho Model D), chấp nhận được cho triển khai thực tế. Có thể chạy trên laptop GPU 6GB (RTX 4050) mà không cần cơ sở hạ tầng đắt tiền.
+
+\textbf{Cơ chế giải thích được.} Spatial-guided attention trực quan: stage 4 truy vấn vào stage 3 để lấy chi tiết không gian từ các vị trí quan trọng. Có thể hiển thị attention weights để hiểu mô hình tập trung vào đâu (interpretability), giúp bác sĩ tin tưởng hơn.
+
+\textbf{Quy trình nghiên cứu nghiêm ngặt.} Huấn luyện từ đầu đánh giá đúng khả năng học từ dữ liệu chuyên về nội soi tai, không phụ thuộc vào kiến thức từ ảnh thường. Chia tách train/val/test rõ ràng, seed cố định giúp kết quả có thể lặp lại. Kiểm tra độc lập trên Figshare đánh giá mô hình hoạt động tốt với dữ liệu chưa thấy bao giờ.
+
+\textbf{So sánh công bằng giữa các mô hình.} Cùng mạng nền (ConvNeXt-Tiny), cùng các thiết lập huấn luyện, cùng dữ liệu, chỉ khác nhau ở cách ghép thông tin. Cách tiếp cận này tách biệt được ảnh hưởng của cách ghép, giúp kết luận rõ ràng về hiệu quả của từng phương pháp.
+
+\textbf{Phù hợp với tài nguyên hạn chế.} Huấn luyện thành công trên laptop gaming (6GB VRAM) mà không cần máy chủ GPU hay trọng số đã huấn luyện sẵn từ datasets lớn. Phù hợp cho nghiên cứu sinh và phòng lab nhỏ có ngân sách hạn chế.
+
+\subsection{Nhược điểm}
+\label{subsec:nhuoc_diem}
+
+\textbf{Dữ liệu nhỏ.} Chỉ có 2.100 ảnh train, 450 val, 450 test trên Kaggle. Figshare kiểm tra ngoài chỉ 160 ảnh. Quy mô nhỏ này có nguy cơ mô hình chưa học đủ đặc điểm, hoặc học quá khớp một số lớp thiếu dữ liệu.
+
+\textbf{Chỉ chạy một lần với một seed.} Tất cả mô hình chỉ chạy 1 seed (seed=42), không có thanh sai số hay khoảng tin cậy. Không đánh giá được độ dao động của kết quả, khó khẳng định sự cải thiện có ý nghĩa thống kê hay không.
+
+\textbf{Model E chưa hoàn thiện.} Model E chỉ huấn luyện 9 vòng lặp do lỗi CUDA, chưa hội tụ hoàn toàn. Không thể kết luận chắc chắn về hiệu quả của cách ghép hai nhánh song song vì mô hình chưa được huấn luyện đủ.
+
+\textbf{Không so sánh với mô hình đã có trọng số sẵn.} Tất cả mô hình huấn luyện từ đầu, không rõ liệu dùng trọng số đã học từ ImageNet có giúp cải thiện thêm hay không. Giới hạn này khiến không biết mức hiệu quả tối đa nếu dùng kiến thức chuyển giao.
+
+\textbf{Kiểm tra ngoài hạn chế.} Figshare chỉ có 4 lớp (thiếu \textit{Cerumen Impaction}), không đầy đủ 5 lớp như Kaggle. Chỉ test một tập dữ liệu ngoài, chưa đủ để khẳng định mô hình hoạt động tốt với nhiều nguồn khác nhau. Chưa có thử nghiệm lâm sàng với bác sĩ chuyên khoa tai mũi họng.
+
+\textbf{Thời gian dự đoán chỉ đo trên CPU.} Thời gian dự đoán đo trên CPU, chưa đo trên GPU hay thiết bị di động (Android/iOS). Chưa tối ưu hóa cho triển khai thực tế (giảm độ chính xác số, cắt tỉa mô hình, chuyển định dạng ONNX), nên con số thời gian chưa phản ánh hiệu quả thực tế.
+
+\textbf{Giải thích mô hình chưa đầy đủ.} Chưa có các bản đồ nhiệt (grad-CAM, saliency maps) để hiển thị quyết định của mô hình một cách trực quan. Trọng số chú ý của Model D chỉ là bước đầu, chưa đủ để bác sĩ hiểu và tin tưởng hoàn toàn. Chưa có nghiên cứu với bác sĩ lâm sàng để đánh giá tính dễ dùng.
+
+Nghiên cứu đạt được những kết quả tích cực: Model D cải thiện hiệu quả đáng kể so với mô hình ban đầu, hoạt động tốt trên dữ liệu kiểm tra ngoài, và có chi phí tính toán nhỏ. Quy trình huấn luyện từ đầu nghiêm ngặt cho thấy ghép thông tin nhiều tầng hiệu quả ngay cả khi không dùng trọng số đã học sẵn, phù hợp với ảnh y tế chuyên biệt. Phương pháp có thể lặp lại, so sánh công bằng giữa các mô hình, và khả thi triển khai thực tế nhờ yêu cầu tài nguyên thấp.
+
+Tuy nhiên, nghiên cứu có những giới hạn cần lưu ý. Dữ liệu nhỏ (2.100 ảnh train) và chỉ chạy một seed khiến khó đánh giá ý nghĩa thống kê và độ dao động của kết quả. Model E chưa huấn luyện đủ để đánh giá đúng tiềm năng. Kiểm tra ngoài chỉ trên một tập dữ liệu (Figshare, 160 ảnh) chưa đủ rộng, và chưa có thử nghiệm lâm sàng với bác sĩ chuyên khoa. Khả năng giải thích còn hạn chế, cần thêm hình ảnh trực quan và nghiên cứu với người dùng để ứng dụng thực tế. Những hạn chế này không làm mất giá trị kết quả hiện tại, nhưng cần được giải quyết trong nghiên cứu tiếp theo.
+
+\subsection{So sánh với các nghiên cứu liên quan}
+\label{subsec:so_sanh_lien_quan}
+
+Kết quả nghiên cứu có thể so sánh với các công trình trước về phân loại ảnh nội soi tai và các cách ghép thông tin. Bảng~\ref{tab:comparison_related} tóm tắt so sánh với một số nghiên cứu liên quan.
+
+\begin{table}[H]
+\centering
+\caption{So sánh với các nghiên cứu liên quan}
+\label{tab:comparison_related}
+\begin{tabular}{lllcp{3cm}}
+\hline
+\textbf{Nghiên cứu} & \textbf{Backbone} & \textbf{Fusion} & \textbf{Pretrained} & \textbf{Ghi chú} \\
+\hline
+UAGF (2024) & ConvNeXt-T & Uncertainty gate & ImageNet & Finetune, chưa rõ external val \\
+DBCANet (2023) & Custom CNN & Dual-branch & From scratch & Dataset khác, không public \\
+\textbf{Ours (Model A)} & ConvNeXt-T & None & From scratch & 91.67\% Kaggle, 86.88\% Figshare \\
+\textbf{Ours (Model D)} & ConvNeXt-T & SGA-Fusion & From scratch & 94.22\% Kaggle, 90.63\% Figshare \\
+\hline
+\end{tabular}
+\end{table}
+
+UAGF (2024) sử dụng cơ chế cổng dựa trên độ không chắc chắn trên ConvNeXt-Tiny với trọng số đã học từ ImageNet, đạt độ chính xác cao (xấp xỉ 95\% theo paper) nhưng chưa có kiểm tra ngoài rõ ràng. So sánh không hoàn toàn công bằng vì UAGF dùng trọng số đã học sẵn trong khi nghiên cứu này huấn luyện từ đầu. Nếu dùng kiến thức chuyển giao, hiệu quả có thể cải thiện thêm.
+
+DBCANet (2023) đề xuất cơ chế hai nhánh với cross-attention tương tự Model D, nhưng trên dữ liệu khác và không công khai. Không thể so sánh trực tiếp về độ chính xác, nhưng cơ chế của cả hai cho thấy xu hướng nghiên cứu chung về ghép nhiều nhánh với cơ chế chú ý.
+
+Nghiên cứu này đóng góp quy trình huấn luyện từ đầu nghiêm ngặt, kiểm tra ngoài trên Figshare, và so sánh có hệ thống 5 cách ghép thông tin, giúp hiểu rõ ưu nhược điểm từng cách tiếp cận. Model D đạt 90.63\% trên Figshare, xác nhận hoạt động tốt với dữ liệu từ nguồn khác.
+
+\section{Hướng mở rộng tương lai}
+\label{sec:huong_mo_rong}
+
+\subsection{Hướng ngắn hạn (1-3 tháng)}
+\label{subsec:ngan_han}
+
+\textbf{Chạy lại với nhiều seeds.} Chạy Models A-E với 5 seeds khác nhau (42, 123, 456, 789, 2024) để đánh giá độ dao động, tính ý nghĩa thống kê, và thêm thanh sai số vào kết quả. Công sức thấp (chỉ cần chạy lại với thiết lập mới) nhưng giá trị cao (tăng độ tin cậy kết quả). Có thể dùng kiểm định t để kiểm tra xem sự cải thiện của Model D so với Model A có ý nghĩa thống kê hay không.
+
+\textbf{Huấn luyện đủ Model E.} Huấn luyện Model E đủ 100 vòng lặp như các mô hình khác để đánh giá đúng tiềm năng của cách ghép hai nhánh song song. Công sức thấp (đã có code, chỉ cần chạy lại), giá trị trung bình (xác nhận xem Model E có vượt Model D không).
+
+\textbf{So sánh với trọng số đã học sẵn.} Huấn luyện Models A-D với trọng số ImageNet đã học sẵn (tinh chỉnh) để so sánh huấn luyện từ đầu vs chuyển giao kiến thức. Công sức thấp (thay thiết lập từ \texttt{from\_scratch=True} thành \texttt{False}), giá trị cao (trả lời câu hỏi: trọng số sẵn có cần thiết không? Hiểu mức tối đa hiệu quả).
+
+\textbf{Hiển thị giải thích mô hình.} Tạo bản đồ nhiệt (Grad-CAM, saliency maps) cho Models A và D để hiểu mô hình tập trung vào đâu trên ảnh. Công sức trung bình (cần lập trình Grad-CAM, test với nhiều mẫu), giá trị cao (chuẩn bị cho thử nghiệm lâm sàng, tăng sự tin tưởng từ bác sĩ).
+
+\subsection{Hướng trung hạn (3-6 tháng)}
+\label{subsec:trung_han}
+
+\textbf{Thu thập thêm dữ liệu.} Tăng tập train lên 5.000-10.000 ảnh từ bệnh viện hoặc bộ dữ liệu công khai khác để giảm học quá khớp và cải thiện khả năng hoạt động với dữ liệu mới. Công sức cao (cần liên hệ bệnh viện, phê duyệt đạo đức, gán nhãn), giá trị rất cao (giải quyết hạn chế lớn nhất là dữ liệu nhỏ). Với dữ liệu lớn hơn, có thể huấn luyện mô hình phức tạp hơn hoặc kết hợp nhiều mô hình.
+
+\textbf{Kiểm tra ngoài rộng hơn.} Test trên 2-3 bộ dữ liệu kiểm tra ngoài khác (nếu có công khai) hoặc thu thập riêng để xác nhận mô hình hoạt động tốt trên nhiều nguồn, thiết bị, điều kiện khác nhau. Công sức trung bình đến cao (tìm dữ liệu, chuẩn hóa, test), giá trị cao (tăng độ tin cậy cho triển khai lâm sàng).
+
+\textbf{Tối ưu cho triển khai.} Áp dụng giảm độ chính xác số (INT8), cắt tỉa mô hình, chuyển sang định dạng ONNX, và đo hiệu năng trên di động (Android/iOS) để chuẩn bị triển khai thực tế. Công sức trung bình (cần học công cụ tối ưu, SDK di động), giá trị cao (giảm thời gian và bộ nhớ, khả thi triển khai thực tế trên thiết bị di động).
+
+\textbf{Kết hợp nhiều mô hình.} Kết hợp dự đoán từ Models A, D, E (bỏ phiếu mềm hoặc xếp chồng) để có thể cải thiện thêm hiệu quả và giảm độ dao động. Công sức thấp (chỉ cần gộp các dự đoán), giá trị trung bình (cải thiện nhỏ, nhưng đánh đổi thời gian dự đoán tăng).
+
+\subsection{Hướng dài hạn (6-12 tháng)}
+\label{subsec:dai_han}
+
+\textbf{Thử nghiệm lâm sàng.} Hợp tác với bác sĩ chuyên khoa tai mũi họng để đánh giá mô hình trong môi trường lâm sàng thực tế. Công sức rất cao (cần phê duyệt đạo đức, hợp tác bệnh viện, thiết kế nghiên cứu người dùng), giá trị rất cao (cần thiết trước khi được phê duyệt FDA hoặc sử dụng lâm sàng). Thu thập phản hồi từ người dùng cuối để tinh chỉnh mô hình và giao diện.
+
+\textbf{Học nhiều tác vụ cùng lúc.} Mở rộng sang phát hiện + phân đoạn (vị trí và vùng tổn thương) chứ không chỉ phân loại. Công sức rất cao (cần gán nhãn khung chứa/vùng, thiết kế lại kiến trúc), giá trị rất cao (cung cấp thông tin chi tiết hơn cho bác sĩ, tăng giá trị ứng dụng lâm sàng).
+
+\textbf{Học chủ động.} Xây dựng quy trình học chủ động để mô hình tự đề xuất ảnh cần gán nhãn thêm, giảm công sức gán nhãn và tăng hiệu quả thu thập dữ liệu. Công sức cao (cần lập trình lấy mẫu theo độ không chắc chắn, tích hợp với quy trình gán nhãn), giá trị trung bình đến cao (hữu ích nếu mở rộng quy mô dữ liệu).
+
+\textbf{Tổng quát hóa nhiều lĩnh vực.} Test mô hình trên các loại ảnh nội soi khác (mũi, họng, dạ dày) để kiểm tra khả năng chuyển giao kiến thức của mạng nền và cách ghép thông tin sang lĩnh vực khác. Công sức trung bình (cần tìm dữ liệu nhiều lĩnh vực), giá trị trung bình (hứng thú nghiên cứu, không ưu tiên cho ứng dụng nội soi tai).
+
+\textbf{Phân loại video thời gian thực.} Mở rộng sang video nội soi tai (phân loại thời gian thực từ luồng video) vì nhiều bệnh viện dùng video thay vì ảnh tĩnh. Công sức cao (cần mô hình thời gian, dữ liệu video, tối ưu thời gian xử lý), giá trị cao (mở rộng trường hợp sử dụng, tăng tính thực tế của ứng dụng).
+
+Bảng~\ref{tab:roadmap} tóm tắt roadmap với priority.
+
+\begin{table}[H]
+\centering
+\caption{Roadmap hướng mở rộng với priority}
+\label{tab:roadmap}
+\scriptsize
+\begin{tabular}{llcccp{4cm}}
+\hline
+\textbf{Hướng} & \textbf{Timeline} & \textbf{Effort} & \textbf{Impact} & \textbf{Priority} & \textbf{Giải quyết vấn đề} \\
+\hline
+Multi-seed eval & 1-3 tháng & Thấp & Cao & P0 & Statistical significance \\
+Train đủ Model E & 1-3 tháng & Thấp & TB & P1 & Đánh giá đúng Model E \\
+Pretrained ablation & 1-3 tháng & Thấp & Cao & P0 & Upper bound performance \\
+Interpretability viz & 1-3 tháng & TB & Cao & P1 & Clinical trust \\
+Thu thập data & 3-6 tháng & Cao & Rất cao & P0 & Dataset size \\
+External val rộng & 3-6 tháng & TB-Cao & Cao & P1 & Generalization \\
+Model compression & 3-6 tháng & TB & Cao & P1 & Deployment readiness \\
+Ensemble models & 3-6 tháng & Thấp & TB & P2 & Marginal improvement \\
+Clinical validation & 6-12 tháng & Rất cao & Rất cao & P0 & Real-world use \\
+Multi-task learning & 6-12 tháng & Rất cao & Rất cao & P1 & Clinical value \\
+Active learning & 6-12 tháng & Cao & TB-Cao & P2 & Labeling efficiency \\
+Cross-domain & 6-12 tháng & TB & TB & P3 & Academic interest \\
+Real-time video & 6-12 tháng & Cao & Cao & P2 & Use case expansion \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Priority:} P0 (Must-have) bao gồm multi-seed evaluation, pretrained ablation, thu thập data, và clinical validation -- những hướng giải quyết hạn chế nghiêm trọng nhất hoặc cần thiết cho deployment. P1 (Should-have) bao gồm train đủ Model E, interpretability, external validation rộng, compression, và multi-task learning -- những hướng quan trọng nhưng không blocking. P2 (Nice-to-have) bao gồm ensemble, active learning, real-time video -- cải thiện thêm nhưng không cấp thiết. P3 (Optional) bao gồm cross-domain -- hướng nghiên cứu academic, không ưu tiên cho ứng dụng otoscopy.
+
+Hướng mở rộng ngắn hạn ưu tiên giải quyết các hạn chế kỹ thuật: chạy nhiều seeds để đánh giá ý nghĩa thống kê, huấn luyện đủ Model E để so sánh công bằng với Model D, và nghiên cứu loại bỏ từng phần với trọng số đã học để hiểu mức tối đa hiệu quả. Hiển thị giải thích mô hình (bản đồ nhiệt) là bước quan trọng để chuẩn bị thử nghiệm lâm sàng, giúp bác sĩ hiểu và tin tưởng quyết định của mô hình. Những hướng này khả thi trong 1-3 tháng với công sức thấp đến trung bình, nhưng giá trị cao.
+
+Hướng trung hạn tập trung vào tăng quy mô và chuẩn bị triển khai: thu thập thêm dữ liệu (5.000-10.000 ảnh) để cải thiện khả năng hoạt động với dữ liệu mới, kiểm tra ngoài rộng hơn trên nhiều bộ dữ liệu, và tối ưu mô hình cho triển khai di động. Hướng dài hạn hướng tới ứng dụng thực tế: thử nghiệm lâm sàng với bệnh viện (cần thiết trước khi triển khai rộng), học nhiều tác vụ (phát hiện + phân đoạn để tăng giá trị lâm sàng), và phân loại video thời gian thực. Lộ trình này cân bằng giữa nghiên cứu khoa học (độ chặt chẽ thống kê, khả năng hoạt động tốt với dữ liệu mới) và ứng dụng thực tiễn (thử nghiệm lâm sàng, triển khai), giúp nghiên cứu từng bước tiến tới mục tiêu cuối cùng là hỗ trợ bác sĩ chẩn đoán bệnh tai qua ảnh nội soi.
+
+\section*{Kết luận chung}
+
+Nghiên cứu này đã chứng minh rằng ghép thông tin từ nhiều tầng của ConvNeXt-Tiny cải thiện hiệu quả phân loại ảnh nội soi tai khi huấn luyện từ đầu trên dữ liệu nhỏ. Trong 4 cách ghép được thử nghiệm, Model D (Spatial-Guided Attention) đạt kết quả tốt nhất nhờ giữ được thông tin chi tiết từ tầng nông thay vì mất chi tiết khi gộp toàn bộ sớm. Model D hoạt động tốt với dữ liệu mới, được xác nhận qua kiểm tra ngoài trên Figshare (90.63\% độ chính xác), và chi phí tính toán rất nhỏ (+0.7\% tham số), cho thấy đánh đổi hợp lý. Quy trình huấn luyện từ đầu nghiêm ngặt, có kiểm tra độc lập, và phân tích toàn diện từ hiệu quả đến độ phức tạp, tạo nền tảng vững chắc cho nghiên cứu tiếp theo.
+
+Mặc dù còn những giới hạn (dữ liệu nhỏ, chỉ chạy một seed, Model E chưa huấn luyện đủ), nghiên cứu đã đóng góp kiến thức về hiệu quả của ghép thông tin nhiều tầng trong ảnh y tế chuyên biệt. Hướng mở rộng ngắn hạn tập trung vào tăng độ tin cậy kết quả (nhiều seeds, so sánh trọng số đã học, giải thích mô hình), trung hạn vào mở rộng quy mô và triển khai (thu thập dữ liệu, nén mô hình, kiểm tra ngoài rộng), và dài hạn vào ứng dụng lâm sàng (thử nghiệm lâm sàng, học nhiều tác vụ). Với lộ trình rõ ràng, nghiên cứu này không chỉ đóng góp kiến thức khoa học về cách ghép thông tin mà còn tiến tới mục tiêu cuối cùng: hỗ trợ bác sĩ chẩn đoán bệnh tai nhanh chóng và chính xác hơn, cải thiện chất lượng chăm sóc sức khỏe.
+

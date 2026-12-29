@@ -18,4 +18,7 @@
 \contentsline {table}{\numberline {4.11}{\ignorespaces Kết quả calibration cho Model E}}{32}{table.caption.36}%
 \contentsline {table}{\numberline {4.12}{\ignorespaces Complexity vs Performance trade-off}}{32}{table.caption.37}%
 \contentsline {table}{\numberline {4.13}{\ignorespaces Top confusion pairs (số lượng ảnh bị nhầm)}}{33}{table.caption.38}%
-\contentsline {table}{\numberline {KL1}{\ignorespaces Tự đánh giá tính khả thi của đề cương}}{35}{table.caption.41}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Tóm tắt kết quả chính so sánh Model A (Baseline) và Model D (SGA, tốt nhất)}}{36}{table.caption.39}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces So sánh với các nghiên cứu liên quan}}{38}{table.caption.40}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces Roadmap hướng mở rộng với priority}}{40}{table.caption.41}%
