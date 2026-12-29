@@ -1,35 +1,79 @@
 % !TEX root = main.tex
-% --- PHỤ LỤC (nếu có) ---
-% Theo Bài 05 (Bảng 2, mục 8): Phụ lục chứa code nguồn, bảng khảo sát,
-% dữ liệu bổ sung. Xoá phụ lục không dùng đến.
+% --- PHỤ LỤC ---
 
-\chapter*{PHỤ LỤC}
+\chapter*{PHỤ LỤC CODE DEMO}
 \phantomsection
-\addcontentsline{toc}{chapter}{PHỤ LỤC}
+\addcontentsline{toc}{chapter}{PHỤ LỤC CODE DEMO}
 
-\section*{Phụ lục A: Minh chứng nguồn tài liệu}
-\phantomsection
-\addcontentsline{toc}{section}{Phụ lục A: Minh chứng nguồn tài liệu}
+\subsection*{Giới thiệu}
 
-Ảnh chụp của 5 tài liệu liên quan nhất với nghiên cứu. Mỗi tài liệu chụp 3 phần: trang đầu tiên, trang chứa thuật toán chính và trang kết luận.
+Toàn bộ mã nguồn của đề tài bao gồm code huấn luyện, đánh giá và các kiến trúc mô hình được tổ chức theo cấu trúc module rõ ràng, dễ tái sử dụng.
 
-\newpage
-\section*{Phụ lục B: Mã nguồn chương trình (nếu có)}
-\phantomsection
-\addcontentsline{toc}{section}{Phụ lục B: Mã nguồn chương trình}
+\subsection*{Cấu trúc thư mục chính}
 
-Nội dung của phần này (nếu có).
+\begin{itemize}
+    \item \texttt{src/models/}: Chứa code định nghĩa các kiến trúc mô hình
+    \begin{itemize}
+        \item \texttt{baseline.py} --- Model A (ConvNeXt-Tiny baseline)
+        \item \texttt{concat\_fusion.py} --- Model B (Concat Fusion)
+        \item \texttt{weighted\_fusion.py} --- Model C (Weighted Fusion)
+        \item \texttt{attention\_fusion.py} --- Model D (SGA-Fusion cải tiến)
+        \item \texttt{convnext\_v2\_baseline.py} --- Model E (ConvNeXt-V2 baseline)
+        \item \texttt{convnext\_v2\_msf.py} --- Model F (ConvNeXt-V2 Multi-Scale Fusion)
+        \item \texttt{uncertainty\_fusion.py} --- Model G (Uncertainty Fusion với dual-backbone)
+    \end{itemize}
+    
+    \item \texttt{src/common/}: Chứa các module dùng chung
+    \begin{itemize}
+        \item \texttt{dataset.py} --- Xử lý dataset và data loading
+        \item \texttt{transforms.py} --- Data augmentation an toàn cho ảnh nội soi
+        \item \texttt{metrics.py} --- Tính toán các chỉ số đánh giá
+    \end{itemize}
+    
+    \item \texttt{src/train.py} --- Pipeline huấn luyện chung cho tất cả mô hình
+    \item \texttt{src/evaluate.py} --- Pipeline đánh giá độc lập trên tập test
+    
+    \item \texttt{notebooks/jupiter/}: Jupyter notebooks thử nghiệm và phân tích
+    \begin{itemize}
+        \item \texttt{00\_setup\_and\_audit.ipynb} --- Cấu hình môi trường
+        \item \texttt{01\_preprocessing\_and\_split.ipynb} --- Tiền xử lý và chia dữ liệu
+        \item \texttt{03\_train.ipynb} --- Huấn luyện các mô hình
+        \item \texttt{04\_evaluate.ipynb} --- Đánh giá và xuất báo cáo
+        \item \texttt{05\_compare\_runs.ipynb} --- So sánh kết quả giữa các mô hình
+    \end{itemize}
+    
+    \item \texttt{data/processed\_kaggle/images/}: Dataset đã xử lý (chia 70/15/15)
+    \item \texttt{runs/}: Lưu trữ checkpoint và kết quả huấn luyện
+    \item \texttt{logs/}: Nhật ký thực nghiệm, metrics và hình vẽ
+\end{itemize}
 
-\newpage
-\section*{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát (nếu có)}
-\phantomsection
-\addcontentsline{toc}{section}{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát}
+\subsection*{Hướng dẫn sử dụng}
 
-Nội dung của phần này (nếu có).
+Để huấn luyện một mô hình từ dòng lệnh:
 
-\newpage
-\section*{Phụ lục D: Dữ liệu và kết quả bổ sung (nếu có)}
-\phantomsection
-\addcontentsline{toc}{section}{Phụ lục D: Dữ liệu và kết quả bổ sung}
+\begin{verbatim}
+# Huấn luyện Model D (SGA-Fusion)
+python -m src.train --model d --seed 42
 
-Nội dung của phần này (nếu có).
+# Đánh giá Model D trên tập test
+python -m src.evaluate --model d --seed 42
+\end{verbatim}
+
+Chi tiết cài đặt môi trường, cấu hình tham số và hướng dẫn chạy thực nghiệm đầy đủ có trong file \texttt{README.md} tại repository.
+
+\subsection*{Repository GitHub}
+
+Toàn bộ mã nguồn được công khai tại:
+
+\vspace{0.3cm}
+\noindent\textbf{GitHub:} \url{https://github.com/StreetParkourZombie/ConvNeXt-Ear_Endoscopy-Training}
+
+\vspace{0.3cm}
+\noindent Repository bao gồm:
+\begin{itemize}
+    \item Code đầy đủ cho 7 mô hình (A--G)
+    \item Dataset đã xử lý và scripts tiền xử lý
+    \item Pretrained checkpoints của các mô hình tốt nhất
+    \item Notebooks thử nghiệm với kết quả chi tiết
+    \item Tài liệu kỹ thuật và sơ đồ kiến trúc
+\end{itemize}
