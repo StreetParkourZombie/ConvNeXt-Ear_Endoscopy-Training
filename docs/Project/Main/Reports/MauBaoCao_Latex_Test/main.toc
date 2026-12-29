@@ -92,8 +92,4 @@
 \contentsline {subsection}{\numberline {5.3.2}Hướng trung hạn (3-6 tháng)}{39}{subsection.5.3.2}%
 \contentsline {subsection}{\numberline {5.3.3}Hướng dài hạn (6-12 tháng)}{39}{subsection.5.3.3}%
 \contentsline {chapter}{TÀI LIỆU THAM KHẢO}{42}{section*.42}%
-\contentsline {chapter}{PHỤ LỤC}{43}{section*.45}%
-\contentsline {section}{Phụ lục A: Minh chứng nguồn tài liệu}{43}{section*.46}%
-\contentsline {section}{Phụ lục B: Mã nguồn chương trình}{44}{section*.47}%
-\contentsline {section}{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát}{45}{section*.48}%
-\contentsline {section}{Phụ lục D: Dữ liệu và kết quả bổ sung}{46}{section*.49}%
+\contentsline {chapter}{PHỤ LỤC CODE DEMO}{43}{section*.45}%
