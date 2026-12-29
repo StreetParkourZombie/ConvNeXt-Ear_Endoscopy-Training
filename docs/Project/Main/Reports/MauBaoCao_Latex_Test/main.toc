@@ -49,26 +49,45 @@
 \contentsline {subsection}{\numberline {3.2.4}Weighted fusion (Model C)}{16}{subsection.3.2.4}%
 \contentsline {subsection}{\numberline {3.2.5}Spatial-guided cross-attention fusion (Model D)}{17}{subsection.3.2.5}%
 \contentsline {subsection}{\numberline {3.2.6}Uncertainty fusion với hai nhánh backbone song song (Model E)}{18}{subsection.3.2.6}%
-\contentsline {subsection}{\numberline {3.2.7}So sánh đặc điểm 5 models}{21}{subsection.3.2.7}%
+\contentsline {subsection}{\numberline {3.2.7}So sánh đặc điểm 5 models}{20}{subsection.3.2.7}%
 \contentsline {section}{\numberline {3.3}Phương pháp đánh giá}{21}{section.3.3}%
 \contentsline {subsection}{\numberline {3.3.1}Nguồn dữ liệu}{21}{subsection.3.3.1}%
 \contentsline {subsubsection}{\numberline {3.3.1.1}Dữ liệu huấn luyện và kiểm tra nội bộ: Kaggle}{21}{subsubsection.3.3.1.1}%
 \contentsline {subsubsection}{\numberline {3.3.1.2}Kiểm tra khả năng tổng quát hóa: Figshare}{22}{subsubsection.3.3.1.2}%
 \contentsline {subsection}{\numberline {3.3.2}Tiền xử lý và tăng cường dữ liệu}{22}{subsection.3.3.2}%
-\contentsline {subsection}{\numberline {3.3.3}Quy trình huấn luyện}{23}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.3}Quy trình huấn luyện}{22}{subsection.3.3.3}%
 \contentsline {subsection}{\numberline {3.3.4}Các chỉ số đánh giá}{23}{subsection.3.3.4}%
 \contentsline {subsubsection}{\numberline {3.3.4.1}Đánh giá trên tập Kaggle test (432 ảnh)}{23}{subsubsection.3.3.4.1}%
 \contentsline {subsubsection}{\numberline {3.3.4.2}Đánh giá trên tập Figshare (160 ảnh, 4 lớp)}{24}{subsubsection.3.3.4.2}%
 \contentsline {subsubsection}{\numberline {3.3.4.3}Đánh giá độ hiệu chuẩn (Chỉ Model E)}{24}{subsubsection.3.3.4.3}%
 \contentsline {subsubsection}{\numberline {3.3.4.4}Quy trình kiểm soát rò rỉ dữ liệu}{25}{subsubsection.3.3.4.4}%
-\contentsline {chapter}{KẾT LUẬN}{26}{section*.26}%
-\contentsline {section}{\numberline {1}Tóm tắt kết quả đạt được}{26}{section.KL.1}%
-\contentsline {section}{\numberline {2}Tự đánh giá tính khả thi}{26}{section.KL.2}%
-\contentsline {section}{\numberline {3}Những hạn chế của đề cương hiện tại}{26}{section.KL.3}%
-\contentsline {section}{\numberline {4}Bài học kinh nghiệm và hướng nghiên cứu tương lai}{26}{section.KL.4}%
-\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{28}{section*.29}%
-\contentsline {chapter}{PHỤ LỤC}{29}{section*.32}%
-\contentsline {section}{Phụ lục A: Minh chứng nguồn tài liệu}{29}{section*.33}%
-\contentsline {section}{Phụ lục B: Mã nguồn chương trình}{30}{section*.34}%
-\contentsline {section}{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát}{31}{section*.35}%
-\contentsline {section}{Phụ lục D: Dữ liệu và kết quả bổ sung}{32}{section*.36}%
+\contentsline {chapter}{\numberline {4}Kết quả thực nghiệm}{26}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Môi trường thực nghiệm}{26}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}Cấu hình phần cứng}{26}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}Môi trường phần mềm}{26}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}Tập dữ liệu}{26}{subsection.4.1.3}%
+\contentsline {section}{\numberline {4.2}Kết quả thực nghiệm}{27}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}So sánh tổng quan trên Kaggle test set}{27}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Phân tích chi tiết từng mô hình}{27}{subsection.4.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.2.1}Model A (Baseline)}{27}{subsubsection.4.2.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2.2}Model B (Concatenation Fusion)}{28}{subsubsection.4.2.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.2.3}Model C (Weighted Fusion)}{28}{subsubsection.4.2.2.3}%
+\contentsline {subsubsection}{\numberline {4.2.2.4}Model D (Spatial-Guided Attention)}{29}{subsubsection.4.2.2.4}%
+\contentsline {subsubsection}{\numberline {4.2.2.5}Model E (Uncertainty Fusion)}{29}{subsubsection.4.2.2.5}%
+\contentsline {subsection}{\numberline {4.2.3}So sánh F1-score từng lớp}{30}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Kiểm tra ngoài trên Figshare}{30}{subsection.4.2.4}%
+\contentsline {subsubsection}{\numberline {4.2.4.1}Độ ổn định với các ngưỡng MAD}{31}{subsubsection.4.2.4.1}%
+\contentsline {subsection}{\numberline {4.2.5}Phân tích calibration}{31}{subsection.4.2.5}%
+\contentsline {subsection}{\numberline {4.2.6}Phân tích complexity vs performance}{32}{subsection.4.2.6}%
+\contentsline {subsection}{\numberline {4.2.7}Phân tích lỗi}{33}{subsection.4.2.7}%
+\contentsline {chapter}{KẾT LUẬN}{35}{section*.39}%
+\contentsline {section}{\numberline {1}Tóm tắt kết quả đạt được}{35}{section.KL.1}%
+\contentsline {section}{\numberline {2}Tự đánh giá tính khả thi}{35}{section.KL.2}%
+\contentsline {section}{\numberline {3}Những hạn chế của đề cương hiện tại}{35}{section.KL.3}%
+\contentsline {section}{\numberline {4}Bài học kinh nghiệm và hướng nghiên cứu tương lai}{35}{section.KL.4}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{37}{section*.42}%
+\contentsline {chapter}{PHỤ LỤC}{38}{section*.45}%
+\contentsline {section}{Phụ lục A: Minh chứng nguồn tài liệu}{38}{section*.46}%
+\contentsline {section}{Phụ lục B: Mã nguồn chương trình}{39}{section*.47}%
+\contentsline {section}{Phụ lục C: Phiếu khảo sát và dữ liệu khảo sát}{40}{section*.48}%
+\contentsline {section}{Phụ lục D: Dữ liệu và kết quả bổ sung}{41}{section*.49}%
