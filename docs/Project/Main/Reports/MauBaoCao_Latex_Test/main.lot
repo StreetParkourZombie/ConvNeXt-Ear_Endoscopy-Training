@@ -4,4 +4,18 @@
 \contentsline {table}{\numberline {3.1}{\ignorespaces So sánh đặc điểm 5 models}}{21}{table.caption.23}%
 \contentsline {table}{\numberline {3.2}{\ignorespaces Các tham số huấn luyện}}{23}{table.caption.24}%
 \contentsline {table}{\numberline {3.3}{\ignorespaces Tổng hợp các chỉ số đánh giá}}{25}{table.caption.25}%
-\contentsline {table}{\numberline {KL1}{\ignorespaces Tự đánh giá tính khả thi của đề cương}}{26}{table.caption.28}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Tóm tắt datasets sử dụng trong thực nghiệm}}{27}{table.caption.26}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Kết quả tổng quan 5 models trên Kaggle test set}}{27}{table.caption.27}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Ma trận nhầm lẫn Model A (hàng: nhãn thực, cột: dự đoán)}}{28}{table.caption.28}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Ma trận nhầm lẫn Model B}}{28}{table.caption.29}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Ma trận nhầm lẫn Model C}}{28}{table.caption.30}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Ma trận nhầm lẫn Model D}}{29}{table.caption.31}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces Ma trận nhầm lẫn Model E}}{29}{table.caption.32}%
+\contentsline {table}{\numberline {4.8}{\ignorespaces F1-score từng lớp của 5 models trên Kaggle test}}{30}{table.caption.33}%
+\contentsline {table}{\numberline {4.9}{\ignorespaces Kết quả kiểm tra ngoài trên Figshare (MAD=1, 160 ảnh, 5 lớp)}}{30}{table.caption.34}%
+\contentsline {table}{\numberline {4.10}{\ignorespaces Figshare accuracy (\%) theo MAD thresholds (Models A--E)}}{31}{table.caption.35}%
+\contentsline {table}{\numberline {4.11}{\ignorespaces Kết quả calibration cho Model E}}{32}{table.caption.36}%
+\contentsline {table}{\numberline {4.12}{\ignorespaces Complexity vs Performance trade-off}}{32}{table.caption.37}%
+\contentsline {table}{\numberline {4.13}{\ignorespaces Top confusion pairs (số lượng ảnh bị nhầm)}}{33}{table.caption.38}%
+\contentsline {table}{\numberline {KL1}{\ignorespaces Tự đánh giá tính khả thi của đề cương}}{35}{table.caption.41}%

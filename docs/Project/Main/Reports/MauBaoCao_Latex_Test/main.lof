@@ -9,3 +9,4 @@
 \contentsline {figure}{\numberline {3.3}{\ignorespaces Kiến trúc Model C -- Weighted Fusion với trọng số học được}}{17}{figure.caption.20}%
 \contentsline {figure}{\numberline {3.4}{\ignorespaces Kiến trúc Model D -- Spatial-Guided Cross-Attention (SGA-Fusion)}}{18}{figure.caption.21}%
 \contentsline {figure}{\numberline {3.5}{\ignorespaces Kiến trúc Model E -- Hợp nhất dựa trên độ bất định với hai nhánh backbone song song (ConvNeXt-Tiny + ResNet-18)}}{20}{figure.caption.22}%
+\addvspace {10\p@ }

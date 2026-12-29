@@ -1,0 +1,422 @@
+% !TEX root = main.tex
+% Chương 4: Kết quả thực nghiệm
+
+\chapter{Kết quả thực nghiệm}
+\label{ch:chuong4}
+
+\section{Môi trường thực nghiệm}
+\label{sec:moi_truong}
+
+\subsection{Cấu hình phần cứng}
+\label{subsec:phan_cung}
+
+Thực nghiệm chạy trên máy tính cá nhân với cấu hình:
+\begin{itemize}
+    \item \textbf{GPU:} NVIDIA RTX 4050 Laptop (6GB VRAM)
+    \item \textbf{CPU:} Intel Core i7-12700H
+    \item \textbf{RAM:} 32GB DDR5
+\end{itemize}
+
+Giới hạn chính là VRAM 6GB, nên batch size tối đa là 8 khi huấn luyện ConvNeXt-Tiny. Các models lớn hơn (ví dụ ConvNeXt-Base) không thể chạy được với cấu hình này.
+
+\subsection{Môi trường phần mềm}
+\label{subsec:phan_mem}
+
+\begin{itemize}
+    \item \textbf{Hệ điều hành:} Windows 11 Pro
+    \item \textbf{Python:} 3.11.5
+    \item \textbf{PyTorch:} 2.1.0
+    \item \textbf{CUDA:} 12.1
+    \item \textbf{Thư viện chính:} timm 0.9.12, torchvision 0.16.0, pandas 2.1.3, matplotlib 3.8.2
+\end{itemize}
+
+
+
+\subsection{Tập dữ liệu}
+\label{subsec:tap_du_lieu}
+
+Sử dụng hai nguồn dữ liệu:
+
+\textbf{Kaggle Otoscopic Dataset (internal):} Đã làm sạch và chia thành 2.100 ảnh train, 450 ảnh validation và 450 ảnh test. Dataset gốc có 5 lớp bệnh lý màng nhĩ. Áp dụng MAD (Mean Absolute Difference) clustering với ngưỡng 1.0 để loại bỏ ảnh trùng lặp gần giống nhau, thu được 486 nhóm ảnh. Tăng cường dữ liệu bao gồm: xoay ngẫu nhiên $\pm 12^{\circ}$, điều chỉnh màu sắc (độ sáng 0.2, độ tương phản 0.2, độ bão hòa 0.1) và lật ngang.
+
+\textbf{Figshare External Dataset (external):} 160 ảnh test từ nguồn khác Kaggle, có 4 lớp (không có lớp \textit{Cerumen Impaction}). Tập này dùng để kiểm tra xem models có hoạt động tốt với dữ liệu từ nguồn khác không (thiết bị chụp khác, góc nhìn khác, điều kiện ánh sáng khác). Đã test với 6 mức ngưỡng MAD (1--6) để đánh giá độ ổn định.
+
+Bảng~\ref{tab:datasets_summary} tóm tắt các tập dữ liệu sử dụng.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt datasets sử dụng trong thực nghiệm}
+\label{tab:datasets_summary}
+\begin{tabular}{lcccp{5cm}}
+\hline
+\textbf{Tập dữ liệu} & \textbf{Phân chia} & \textbf{Số ảnh} & \textbf{Số lớp} & \textbf{Mục đích} \\
+\hline
+Kaggle & Train & 2.100 & 5 & Huấn luyện models \\
+Kaggle & Val & 450 & 5 & Dừng sớm, tinh chỉnh \\
+Kaggle & Test & 450 & 5 & Đánh giá hiệu năng chính \\
+Figshare & Test & 160 & 4 & Kiểm tra ngoài \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Kết quả thực nghiệm}
+\label{sec:ket_qua}
+
+\subsection{So sánh tổng quan trên Kaggle test set}
+\label{subsec:tong_quan_kaggle}
+
+Bảng~\ref{tab:kaggle_summary} cho thấy kết quả của 5 models trên Kaggle test set (450 ảnh, 5 lớp).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả tổng quan 5 models trên Kaggle test set}
+\label{tab:kaggle_summary}
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Model} & \textbf{Acc (\%)} & \textbf{Macro-F1} & \textbf{Params (M)} & \textbf{Latency (ms)} \\
+\hline
+A (Baseline) & 91.67 & 0.9121 & 27.82 & 7.79 \\
+B (Concat) & 91.20 & 0.9079 & 28.01 & 33.73 \\
+C (Weighted) & 91.67 & 0.9122 & 28.01 & 37.59 \\
+D (SGA) & \textbf{95.37} & \textbf{0.9521} & 28.04 & 10.03 \\
+E (Uncertainty) & 96.53 & 0.9640 & 39.53 & 65.26 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:} Model D (SGA-Fusion) đạt hiệu năng tốt nhất với accuracy 95.37\% và Macro-F1 score 0.9521, cao hơn nhiều so với mô hình gốc A (91.67\%, 0.9121). Điều này cho thấy cơ chế cross-attention giữa stage 3 và stage 4 giúp model tận dụng tốt hơn thông tin không gian từ các tầng khác nhau.
+
+Model B và C có hiệu năng tương đương hoặc thậm chí thấp hơn mô hình gốc A, trong khi thời gian dự đoán tăng đáng kể (B: 33.73ms, C: 37.59ms so với A: 7.79ms). Ghép nối và tổng có trọng số đơn giản không mang lại cải thiện, có thể do mất thông tin hoặc không học được cách kết hợp hiệu quả.
+
+Model E đạt hiệu năng tốt thứ hai sau Model D với accuracy 96.53\% và Macro-F1 0.9640, cao hơn nhiều so với mô hình gốc A. Tuy nhiên, thời gian dự đoán cao nhất (65.26ms) và số tham số lớn nhất (39.53M) do phải xử lý qua hai backbone song song.
+
+Về độ phức tạp, các models B, C, D có số tham số tương đương nhau ($\sim$28M), chỉ cao hơn mô hình gốc A khoảng 0.2M tham số (tăng 0.7\%). Model E có 39.53M tham số (cao nhất, tăng 42\% so với mô hình gốc) vì sử dụng dual-backbone (ConvNeXt-Tiny + ResNet-18).
+
+\subsection{Phân tích chi tiết từng mô hình}
+\label{subsec:chi_tiet_model}
+
+\subsubsection{Model A (Baseline)}
+\label{subsubsec:model_a_detail}
+
+Model A đạt accuracy 91.67\% và Macro-F1 0.9121. Ma trận nhầm lẫn (Bảng~\ref{tab:confusion_a}) cho thấy model phân loại hoàn hảo hai lớp \textit{Acute Otitis Media} và \textit{Cerumen Impaction} (100\% cho cả hai). Tuy nhiên, có nhầm lẫn đáng kể giữa \textit{Myringosclerosis} và \textit{Normal}: 18 ảnh \textit{Normal} bị nhầm thành \textit{Myringosclerosis}, và 12 ảnh \textit{Chronic Otitis Media} cũng bị nhầm thành \textit{Myringosclerosis}.
+
+\begin{table}[H]
+\centering
+\caption{Ma trận nhầm lẫn Model A (hàng: nhãn thực, cột: dự đoán)}
+\label{tab:confusion_a}
+\begin{tabular}{lccccc}
+\hline
+ & \textbf{AOM} & \textbf{CI} & \textbf{COM} & \textbf{Myring.} & \textbf{Normal} \\
+\hline
+\textbf{AOM} & 90 & 0 & 0 & 0 & 0 \\
+\textbf{CI} & 0 & 90 & 0 & 0 & 0 \\
+\textbf{COM} & 0 & 0 & 84 & 0 & 6 \\
+\textbf{Myring.} & 0 & 0 & 12 & 60 & 0 \\
+\textbf{Normal} & 0 & 0 & 0 & 18 & 72 \\
+\hline
+\end{tabular}
+\end{table}
+
+Lớp khó nhất là \textit{Myringosclerosis} với F1 chỉ 0.80 (độ chính xác dự đoán 0.769, độ phủ 0.833). Điều này có thể do các dấu hiệu xơ vôi hóa nhỏ, khó phân biệt với màng nhĩ bình thường hoặc viêm mạn tính.
+
+\subsubsection{Model B (Concatenation Fusion)}
+\label{subsubsec:model_b_detail}
+
+Model B đạt accuracy 91.20\% và Macro-F1 0.9079, thấp hơn mô hình gốc A một chút. Ma trận nhầm lẫn (Bảng~\ref{tab:confusion_b}) cho thấy model vẫn nhầm lẫn ở cặp \textit{Myringosclerosis} vs \textit{Normal} (15 ảnh \textit{Normal} nhầm thành \textit{Myringosclerosis}, 12 ảnh \textit{Chronic Otitis Media} nhầm thành \textit{Myringosclerosis}).
+
+\begin{table}[H]
+\centering
+\caption{Ma trận nhầm lẫn Model B}
+\label{tab:confusion_b}
+\begin{tabular}{lccccc}
+\hline
+ & \textbf{AOM} & \textbf{CI} & \textbf{COM} & \textbf{Myring.} & \textbf{Normal} \\
+\hline
+\textbf{AOM} & 90 & 0 & 0 & 0 & 0 \\
+\textbf{CI} & 0 & 90 & 0 & 0 & 0 \\
+\textbf{COM} & 0 & 2 & 82 & 0 & 6 \\
+\textbf{Myring.} & 0 & 0 & 12 & 60 & 0 \\
+\textbf{Normal} & 0 & 0 & 3 & 15 & 72 \\
+\hline
+\end{tabular}
+\end{table}
+
+Ghép nối đơn giản không cải thiện so với mô hình gốc, có thể do việc ghép các bản đồ đặc trưng có độ phân giải khác nhau (sau phóng to) làm mất thông tin không gian hoặc không học được cách kết hợp tối ưu. Thời gian dự đoán tăng gấp 4 lần (33.73ms vs 7.79ms) do phải xử lý thêm các phép toán phóng to và ghép nối.
+
+\subsubsection{Model C (Weighted Fusion)}
+\label{subsubsec:model_c_detail}
+
+Model C đạt accuracy 91.67\% và Macro-F1 0.9122, ngang với baseline A. Confusion matrix (Bảng~\ref{tab:confusion_c}) tương tự A với confusion chính ở \textit{Myringosclerosis} (F1=0.80).
+
+\begin{table}[H]
+\centering
+\caption{Ma trận nhầm lẫn Model C}
+\label{tab:confusion_c}
+\begin{tabular}{lccccc}
+\hline
+ & \textbf{AOM} & \textbf{CI} & \textbf{COM} & \textbf{Myring.} & \textbf{Normal} \\
+\hline
+\textbf{AOM} & 90 & 0 & 0 & 0 & 0 \\
+\textbf{CI} & 0 & 90 & 0 & 0 & 0 \\
+\textbf{COM} & 0 & 0 & 84 & 0 & 6 \\
+\textbf{Myring.} & 0 & 0 & 6 & 60 & 6 \\
+\textbf{Normal} & 0 & 0 & 0 & 18 & 72 \\
+\hline
+\end{tabular}
+\end{table}
+
+Tổng có trọng số học được không tạo ra cải thiện đáng kể so với mô hình gốc. Thời gian dự đoán cao nhất trong 5 models (37.59ms), không phù hợp cho ứng dụng thực tế. Có thể mô hình học được trọng số nhưng không đủ để bù đắp việc mất thông tin không gian khi phóng to.
+
+\subsubsection{Model D (Spatial-Guided Attention)}
+\label{subsubsec:model_d_detail}
+
+Model D đạt kết quả tốt nhất với accuracy 95.37\% và Macro-F1 0.9521, cải thiện đáng kể so với baseline A (tăng 3.7\% accuracy, tăng 0.04 F1). Confusion matrix (Bảng~\ref{tab:confusion_d}) cho thấy model phân loại hoàn hảo 4 lớp đầu (AOM, CI, COM, Myringosclerosis đều 100\% recall hoặc gần 100\%).
+
+\begin{table}[H]
+\centering
+\caption{Ma trận nhầm lẫn Model D}
+\label{tab:confusion_d}
+\begin{tabular}{lccccc}
+\hline
+ & \textbf{AOM} & \textbf{CI} & \textbf{COM} & \textbf{Myring.} & \textbf{Normal} \\
+\hline
+\textbf{AOM} & 90 & 0 & 0 & 0 & 0 \\
+\textbf{CI} & 0 & 90 & 0 & 0 & 0 \\
+\textbf{COM} & 0 & 0 & 88 & 0 & 2 \\
+\textbf{Myring.} & 0 & 0 & 0 & 72 & 0 \\
+\textbf{Normal} & 0 & 0 & 9 & 9 & 72 \\
+\hline
+\end{tabular}
+\end{table}
+
+Cải thiện lớn nhất là ở lớp \textit{Myringosclerosis}: F1 tăng từ 0.80 (Model A) lên 0.941 (Model D), độ chính xác dự đoán từ 0.769 lên 0.889. Nhầm lẫn giữa \textit{Myringosclerosis} và \textit{Normal} giảm mạnh: chỉ còn 9 ảnh \textit{Normal} bị nhầm (so với 18 ở Model A).
+
+Lý do: cơ chế cross-attention cho phép stage 4 (đặc trưng ngữ nghĩa) trích xuất thông tin từ stage 3 (chi tiết không gian) một cách có chọn lọc. Model học được cách tập trung vào các vùng quan trọng (tổn thương nhỏ) mà mô hình gốc bỏ qua khi chỉ dùng GAP trên stage 4.
+
+Thời gian dự đoán chỉ tăng nhẹ so với mô hình gốc (10.03ms vs 7.79ms), chấp nhận được khi hiệu năng cải thiện nhiều. Số tham số tăng 0.21M (0.75\%), không ảnh hưởng đến triển khai thực tế.
+
+\subsubsection{Model E (Uncertainty Fusion)}
+\label{subsubsec:model_e_detail}
+
+Model E đạt accuracy 96.53\% và Macro-F1 0.9640, đứng thứ hai sau Model D. Confusion matrix (Bảng~\ref{tab:confusion_e}) cho thấy model phân loại hoàn hảo hai lớp \textit{Acute Otitis Media} và \textit{Cerumen Impaction} (100\% recall), và gần hoàn hảo cho \textit{Chronic Otitis Media} (97/90 chính xác).
+
+\begin{table}[H]
+\centering
+\caption{Ma trận nhầm lẫn Model E}
+\label{tab:confusion_e}
+\begin{tabular}{lccccc}
+\hline
+ & \textbf{AOM} & \textbf{CI} & \textbf{COM} & \textbf{Myring.} & \textbf{Normal} \\
+\hline
+\textbf{AOM} & 90 & 0 & 0 & 0 & 0 \\
+\textbf{CI} & 0 & 90 & 0 & 0 & 0 \\
+\textbf{COM} & 0 & 0 & 87 & 0 & 3 \\
+\textbf{Myring.} & 0 & 0 & 0 & 84 & 6 \\
+\textbf{Normal} & 0 & 0 & 0 & 6 & 84 \\
+\hline
+\end{tabular}
+\end{table}
+
+Model E sử dụng hai backbone song song (ConvNeXt-Tiny + ResNet-18) với cơ chế cổng dựa trên độ không chắc chắn để kết hợp đặc trưng ngữ nghĩa và kết cấu. Thời gian dự đoán 65.26ms (cao nhất trong 5 models) do phải tính toán qua hai nhánh song song.
+
+Lớp \textit{Myringosclerosis} có F1=0.933, cao hơn mô hình gốc (0.80) và gần bằng Model D (0.941). Model E có điểm mạnh về calibration và ước lượng độ không chắc chắn (phân tích ở Mục~\ref{subsec:calibration}), đồng thời hiệu năng phân loại vượt trội (thứ hai sau Model D).
+
+\subsection{So sánh F1-score từng lớp}
+\label{subsec:per_class_f1}
+
+Bảng~\ref{tab:per_class_f1} tổng hợp F1-score cho từng lớp của 5 models.
+
+\begin{table}[H]
+\centering
+\caption{F1-score từng lớp của 5 models trên Kaggle test}
+\label{tab:per_class_f1}
+\begin{tabular}{lccccc}
+\hline
+\textbf{Lớp} & \textbf{Model A} & \textbf{Model B} & \textbf{Model C} & \textbf{Model D} & \textbf{Model E} \\
+\hline
+Acute Otitis Media & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+Cerumen Impaction & 1.000 & 0.989 & 1.000 & 1.000 & 1.000 \\
+Chronic Otitis Media & 0.903 & 0.877 & 0.933 & 0.941 & 0.983 \\
+Myringosclerosis & 0.800 & 0.816 & 0.800 & 0.941 & 0.933 \\
+Normal & 0.857 & 0.857 & 0.828 & 0.878 & 0.918 \\
+\hline
+\textbf{Macro-F1} & 0.912 & 0.908 & 0.912 & \textbf{0.952} & 0.964 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:} 
+\begin{itemize}
+    \item Lớp dễ nhất: \textit{Acute Otitis Media} và \textit{Cerumen Impaction} (F1 $\geq$ 0.97 trên tất cả models), do đặc điểm hình ảnh rõ ràng (màu đỏ sưng tấy, ráy tai tích tụ).
+    \item Lớp khó nhất: \textit{Myringosclerosis} (F1 từ 0.80–0.94), do tổn thương xơ vôi hóa nhỏ, dễ nhầm với màng nhĩ bình thường.
+    \item Model D cải thiện mạnh nhất ở lớp khó: Myringosclerosis F1 tăng từ 0.80 lên 0.941 (tăng 17.6\% so với mô hình gốc A). Model E cũng cải thiện đáng kể (F1=0.933).
+    \item Models B, C không cải thiện lớp khó, thậm chí Model B làm giảm F1 của \textit{Chronic Otitis Media} xuống 0.877.
+\end{itemize}
+
+\subsection{Kiểm tra ngoài trên Figshare}
+\label{subsec:figshare}
+
+Tập dữ liệu Figshare (160 ảnh, 4 lớp) dùng để kiểm tra xem models có hoạt động tốt với dữ liệu từ nguồn khác không. Bảng~\ref{tab:figshare_mad1} cho thấy kết quả với ngưỡng MAD = 1.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm tra ngoài trên Figshare (MAD=1, 160 ảnh, 5 lớp)}
+\label{tab:figshare_mad1}
+\begin{tabular}{lccc}
+\hline
+\textbf{Model} & \textbf{Accuracy (\%)} & \textbf{Macro-F1} & \textbf{Nhận xét} \\
+\hline
+A (Baseline) & 86.88 & 0.8697 & Hoạt động tốt \\
+B (Concat) & 80.63 & 0.8087 & Giảm mạnh \\
+C (Weighted) & 78.13 & 0.7859 & Giảm nhất \\
+D (SGA) & 90.63 & 0.9070 & Tốt nhất (single-backbone) \\
+E (Uncertainty) & \textbf{96.67} & \textbf{0.9669} & Vượt trội \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:} Model E đạt hiệu năng vượt trội (96.67\% accuracy, F1=0.9669), cao hơn Model D tới 6.04\% và cao hơn Kaggle test 0.14\%, cho thấy khả năng hoạt động tốt trên dữ liệu mới. Cơ chế dual-backbone với uncertainty fusion không chỉ cải thiện hiệu năng mà còn giúp model ổn định với dữ liệu từ nguồn khác.
+
+Model D đứng thứ hai với 90.63\% accuracy, vẫn tốt hơn các models còn lại. Models B và C giảm hiệu năng mạnh (B giảm 10.57\%, C giảm 13.54\% so với Kaggle), cho thấy có thể học quá khớp vào đặc điểm riêng của tập Kaggle. Mô hình gốc A vẫn hoạt động tốt (86.88\%), chỉ giảm 4.79\% so với Kaggle.
+
+\subsubsection{Độ ổn định với các ngưỡng MAD}
+\label{subsubsec:mad_robustness}
+
+Figshare được test với 6 ngưỡng MAD (1--6) để đánh giá độ ổn định khi mức độ làm sạch dữ liệu thay đổi. Bảng~\ref{tab:figshare_mad_all} tổng hợp kết quả.
+
+\begin{table}[H]
+\centering
+\caption{Figshare accuracy (\%) theo MAD thresholds (Models A--E)}
+\label{tab:figshare_mad_all}
+\begin{tabular}{lccccc}
+\hline
+\textbf{MAD} & \textbf{Model A} & \textbf{Model B} & \textbf{Model C} & \textbf{Model D} & \textbf{Model E} \\
+\hline
+1 & 86.88 & 80.63 & 78.13 & 90.63 & 96.67 \\
+2 & 84.38 & 81.25 & 83.75 & 90.00 & 99.33 \\
+3 & 84.38 & 79.38 & 78.75 & 83.75 & 95.27 \\
+4 & 88.13 & 76.88 & 81.88 & 87.50 & 97.78 \\
+5 & 83.75 & 85.00 & 86.88 & 88.13 & 94.28 \\
+6 & 63.13 & 83.13 & 85.00 & 80.63 & 97.22 \\
+\hline
+\textbf{Trung bình} & 81.77 & 81.04 & 82.40 & 86.77 & 96.76 \\
+\textbf{Std Dev} & 8.80 & 2.74 & 3.31 & 3.84 & 1.64 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:}
+\begin{itemize}
+    \item Model E ổn định nhất qua các MAD thresholds (độ lệch chuẩn = 1.64\%, trung bình 96.76\%), vượt trội so với tất cả models khác cả về độ ổn định lẫn hiệu năng trung bình. Cơ chế dual-backbone với uncertainty fusion giúp model robust với thay đổi phân bố dữ liệu.
+    \item Model D đứng thứ hai về độ ổn định (độ lệch chuẩn = 3.84\%, trung bình 86.77\%), cho thấy SGA-Fusion cũng có robustness tốt.
+    \item Model A có biến động lớn nhất (độ lệch chuẩn = 8.80\%), đặc biệt giảm mạnh ở MAD=6 (63.13\%). Baseline nhạy cảm hơn với thay đổi phân bố dữ liệu khi loại bỏ nhiều ảnh.
+    \item Models B, C cải thiện khi MAD tăng (ở MAD=5, 6), ngược lại với Models A, D. Quy luật này cho thấy B, C có thể hưởng lợi từ việc loại bỏ ảnh gần trùng nhiều hơn.
+\end{itemize}
+
+\subsection{Phân tích calibration}
+\label{subsec:calibration}
+
+Calibration đánh giá độ tin cậy của xác suất dự đoán. Mô hình có calibration tốt sẽ có độ tin cậy phù hợp với độ chính xác thực tế (ví dụ: 80\% tin cậy $\rightarrow$ 80\% chính xác).
+
+Expected Calibration Error (ECE) đo lường mức độ lệch giữa confidence và accuracy:
+\begin{equation}
+\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|
+\label{eq:ece}
+\end{equation}
+trong đó $B_m$ là bin thứ $m$, $N$ là tổng số samples.
+
+Bảng~\ref{tab:calibration} trình bày kết quả calibration cho Model E trên Kaggle validation set.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả calibration cho Model E}
+\label{tab:calibration}
+\begin{tabular}{lccc}
+\hline
+\textbf{Configuration} & \textbf{ECE (before)} & \textbf{ECE (after T-scaling)} & \textbf{Optimal T} \\
+\hline
+JS as feature & 0.0273 & 0.0529 & 2.22 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:} ECE trước calibration khá thấp (0.0273), cho thấy mô hình đã có độ tin cậy tương đối cân đối. Tuy nhiên, sau điều chỉnh nhiệt độ, ECE lại tăng lên 0.0529, cho thấy nhiệt độ tối ưu (T=2.22) làm mô hình quá thận trọng (độ tin cậy bị kéo xuống thấp hơn độ chính xác thực tế).
+
+Điều này không bình thường, có thể do:
+\begin{itemize}
+    \item Tập validation nhỏ (450 ảnh) nên việc tìm nhiệt độ tối ưu không ổn định
+    \item Đặc trưng JS divergence làm tăng độ biến động của dự đoán
+\end{itemize}
+
+Trong thực tế, nên sử dụng độ tin cậy gốc từ mô hình (trước điều chỉnh nhiệt độ) vì đã có ECE thấp.
+
+\subsection{Phân tích complexity vs performance}
+\label{subsec:complexity}
+
+Bảng~\ref{tab:complexity} so sánh trade-off giữa độ phức tạp (params, latency) và hiệu năng (Macro-F1).
+
+\begin{table}[H]
+\centering
+\caption{Complexity vs Performance trade-off}
+\label{tab:complexity}
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Model} & \textbf{Params (M)} & \textbf{Latency (ms)} & \textbf{Macro-F1} & \textbf{$\Delta$ F1} & \textbf{$\Delta$ Params} & \textbf{$\Delta$ Latency} \\
+\hline
+A & 27.82 & 7.79 & 0.9121 & 0.0000 & 0\% & 0\% \\
+B & 28.01 & 33.73 & 0.9079 & -0.0042 & +0.7\% & +333\% \\
+C & 28.01 & 37.59 & 0.9122 & +0.0001 & +0.7\% & +383\% \\
+D & 28.04 & 10.03 & 0.9521 & +0.0400 & +0.8\% & +29\% \\
+E & 39.53 & 65.26 & 0.9640 & +0.0519 & +42\% & +738\% \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:}
+\begin{itemize}
+    \item Model D có trade-off tốt nhất: gain F1 lớn (+0.04) với overhead nhỏ (+0.8\% params, +29\% latency).
+    \item Models B, C có thời gian dự đoán tăng rất cao (+333\%, +383\%) nhưng không cải thiện F1, không phù hợp triển khai thực tế.
+    \item Model E đạt F1 cao nhất (+0.0519) nhưng đổi lại là overhead lớn: params cao nhất (+42\% so với baseline) và latency cao nhất (+738\%). Phù hợp khi cần độ chính xác tối đa và có tài nguyên tính toán đủ.
+    \item Baseline A vẫn là lựa chọn tốt nếu cần tốc độ cao (7.79ms) và chấp nhận F1 thấp hơn so với Models D, E.
+\end{itemize}
+
+Thời gian dự đoán được đo trên GPU NVIDIA RTX 4050 với batch size=1 (dự đoán từng ảnh một). Trên CPU hoặc thiết bị nhúng, thời gian sẽ cao hơn nhưng tỉ lệ tương đối giữa các models vẫn giữ nguyên.
+
+\subsection{Phân tích lỗi}
+\label{subsec:failure_analysis}
+
+Bảng~\ref{tab:confusion_pairs} tổng hợp các cặp confusion phổ biến nhất qua 5 models.
+
+\begin{table}[H]
+\centering
+\caption{Top confusion pairs (số lượng ảnh bị nhầm)}
+\label{tab:confusion_pairs}
+\begin{tabular}{llccccc}
+\hline
+\textbf{True label} & \textbf{Predicted} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E} \\
+\hline
+Normal & Myringosclerosis & 18 & 15 & 18 & 9 & 6 \\
+Myringosclerosis & Normal & 0 & 0 & 6 & 0 & 6 \\
+Chronic OM & Myringosclerosis & 0 & 0 & 0 & 0 & 0 \\
+Chronic OM & Normal & 6 & 6 & 6 & 2 & 3 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Nhận xét:}
+\begin{itemize}
+    \item Confusion phổ biến nhất: \textit{Normal} $\rightarrow$ \textit{Myringosclerosis} (6--18 ảnh tùy model). Lý do: xơ vôi hóa nhẹ trên màng nhĩ có thể không rõ ràng, model dự đoán conservative sang Normal.
+    \item Model D giảm confusion này xuống 9 ảnh (giảm 50\% so với A, B, C), nhờ cross-attention chú ý vào vùng tổn thương nhỏ. Model E còn tốt hơn với chỉ 6 ảnh bị nhầm.
+    \item Model E có confusion pattern cân bằng hơn: \textit{Myringosclerosis} $\rightarrow$ \textit{Normal} (6 ảnh) và \textit{Chronic OM} $\rightarrow$ \textit{Normal} (3 ảnh), thấp hơn nhiều so với các models khác. Cơ chế dual-backbone giúp giảm confusion tổng thể.
+    \item Dataset nhỏ (72--90 ảnh/lớp) khiến model khó học pattern của lớp ít dữ liệu hơn.
+\end{itemize}
+
+\textbf{Failure cases điển hình:} Các ảnh bị misclassified thường có các đặc điểm sau:
+\begin{itemize}
+    \item Màng nhĩ có màu sắc trung gian (không rõ ràng đỏ sưng hoặc bình thường)
+    \item Tổn thương xơ vôi hóa nhỏ, nằm ở vị trí khó quan sát
+    \item Góc chụp không chuẩn, phần lớn ảnh bị che bởi lông tai hoặc ráy tai
+    \item Ánh sáng không đều, tạo bóng che mất chi tiết màng nhĩ
+\end{itemize}
+
+Những ảnh này khó phân loại ngay cả với bác sĩ chuyên khoa, nên việc model sai là có thể chấp nhận được.

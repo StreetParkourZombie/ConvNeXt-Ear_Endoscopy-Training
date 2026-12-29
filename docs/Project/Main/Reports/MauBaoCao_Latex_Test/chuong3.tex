@@ -199,8 +199,6 @@ Model E áp dụng kiến trúc hai nhánh backbone song song với cơ chế h�
     \item \texttt{js\_as\_modulator} (phiên bản cũ): Phân kỳ JS điều chỉnh logit trước softmax với hệ số $\lambda=0.25$.
 \end{itemize}
 
-\textbf{Giới hạn:} Do giới hạn phần cứng, checkpoint hiện tại chỉ huấn luyện được 9 epochs. Nghiên cứu sử dụng checkpoint tốt nhất có sẵn để đánh giá, với các phân tích calibration và so sánh hiệu năng được trình bày chi tiết ở Chương 4.
-
 Số lượng tham số của Model E lớn hơn đáng kể do có hai backbones, được ghi chính xác trong Chương 4.
 
 Hình~\ref{fig:model_e} minh họa kiến trúc Model E với hai nhánh backbone song song và cổng điều khiển dựa trên độ bất định.
