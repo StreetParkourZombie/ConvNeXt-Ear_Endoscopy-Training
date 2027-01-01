@@ -23,12 +23,12 @@ Thách thức chính trong phân loại ảnh nội soi tai bao gồm:
     \item \textbf{Mất cân bằng giữa các lớp:} một số lớp bệnh có số lượng mẫu ít hơn đáng kể so với các lớp khác.
 \end{itemize}
 
-Dữ liệu được sử dụng trong đề tài bao gồm 5 lớp bệnh: viêm tai giữa cấp (Acute Otitis Media - AOM), ráy tai (Cerumen), viêm tai giữa mạn tính (Chronic Otitis Media - COM), vôi hóa màng nhĩ (Myringosclerosis) và màng nhĩ bình thường (Normal). Mô tả chi tiết về nguồn dữ liệu và quy trình chọn mẫu sẽ được trình bày ở Chương~3.
+Dữ liệu được sử dụng trong đề tài bao gồm 5 lớp bệnh: viêm tai giữa cấp (\tvt{AOM}{Acute Otitis Media}), ráy tai (Cerumen), viêm tai giữa mạn tính (\tvt{COM}{Chronic Otitis Media}), vôi hóa màng nhĩ (Myringosclerosis) và màng nhĩ bình thường (Normal). Mô tả chi tiết về nguồn dữ liệu và quy trình chọn mẫu sẽ được trình bày ở Chương~3.
 
 \subsection{Mạng nơ-ron tích chập (CNN)}
 \label{subsec:cnn}
 
-Mạng nơ-ron tích chập (Convolutional Neural Network - CNN) là một họ kiến trúc học sâu chuyên dụng cho xử lý dữ liệu dạng lưới như ảnh. Thành phần cốt lõi của CNN là phép tích chập (convolution), sử dụng các bộ lọc (kernel) có kích thước nhỏ trượt trên ảnh đầu vào để trích xuất các đặc trưng cục bộ.
+Mạng nơ-ron tích chập (\tvt{CNN}{Convolutional Neural Network}) là một họ kiến trúc học sâu chuyên dụng cho xử lý dữ liệu dạng lưới như ảnh. Thành phần cốt lõi của CNN là phép tích chập (convolution), sử dụng các bộ lọc (kernel) có kích thước nhỏ trượt trên ảnh đầu vào để trích xuất các đặc trưng cục bộ.
 
 \subsubsection{Các thành phần chính}
 
@@ -37,7 +37,7 @@ Mạng nơ-ron tích chập (Convolutional Neural Network - CNN) là một họ 
 O(i,j) = \sum_{m}\sum_{n} I(i+m, j+n) \cdot K(m,n)
 \]
 
-\textbf{Hàm kích hoạt (Activation):} thêm tính phi tuyến vào mô hình. Các hàm thường dùng bao gồm ReLU ($f(x) = \max(0, x)$) và GELU (Gaussian Error Linear Unit).
+\textbf{Hàm kích hoạt (Activation):} thêm tính phi tuyến vào mô hình. Các hàm thường dùng bao gồm \tvt{ReLU}{Rectified Linear Unit} ($f(x) = \max(0, x)$) và \tvt{GELU}{Gaussian Error Linear Unit}.
 
 \textbf{Pooling:} giảm kích thước không gian của feature map, thường dùng Max Pooling (lấy giá trị lớn nhất trong vùng) hoặc Average Pooling (lấy trung bình).
 
@@ -93,7 +93,7 @@ Stage 3 có số lượng block nhiều nhất (9 blocks) vì đây là giai đo
 
 \textbf{4. Downsampling:} giữa các stage, sử dụng LayerNorm và Convolution $2 \times 2$ với stride = 2 để giảm độ phân giải xuống một nửa và tăng số kênh lên gấp đôi.
 
-\textbf{5. Classification Head:} áp dụng Global Average Pooling (GAP) để chuyển feature map $7 \times 7 \times 768$ thành vector 768 chiều, sau đó qua LayerNorm và một lớp Linear để phân loại.
+\textbf{5. Classification Head:} áp dụng \tvt{GAP}{Global Average Pooling} để chuyển feature map $7 \times 7 \times 768$ thành vector 768 chiều, sau đó qua LayerNorm và một lớp Linear để phân loại.
 
 \subsubsection{Ưu điểm của ConvNeXt}
 

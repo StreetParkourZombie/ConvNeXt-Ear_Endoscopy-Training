@@ -248,7 +248,7 @@ Em sử dụng hai bộ dữ liệu chính trong nghiên cứu này:
 
 \textbf{Vấn đề 2 --- Gần trùng lặp:} Cùng một bệnh nhân thường được chụp nhiều frame liên tiếp, các ảnh rất giống nhau. Nếu chia ngẫu nhiên, các frame cùng người có thể rơi vào cả tập huấn luyện và tập kiểm tra, dẫn đến mô hình ``học thuộc'' thay vì học các đặc trưng bệnh lý thực sự.
 
-\textbf{Giải pháp:} Em dùng kỹ thuật Mean Absolute Difference (MAD) để phát hiện các ảnh gần giống nhau và gom thành nhóm. MAD đo độ khác biệt trung bình giữa hai ảnh sau khi thu nhỏ về 64×64 grayscale. Với ngưỡng MAD dưới 1.0, hai ảnh được coi là gần trùng. Tất cả ảnh trong cùng một nhóm sẽ được đưa vào cùng một tập (train, val, hoặc test), không tách rời.
+\textbf{Giải pháp:} Em dùng kỹ thuật \tvt{MAD}{Mean Absolute Difference} để phát hiện các ảnh gần giống nhau và gom thành nhóm. MAD đo độ khác biệt trung bình giữa hai ảnh sau khi thu nhỏ về 64×64 grayscale. Với ngưỡng MAD dưới 1.0, hai ảnh được coi là gần trùng. Tất cả ảnh trong cùng một nhóm sẽ được đưa vào cùng một tập (train, val, hoặc test), không tách rời.
 
 \textbf{Kết quả:} 2.922 ảnh được gom thành 486 nhóm độc lập. Các nhóm này được phân chia theo tỷ lệ 70\%/15\%/15\% để có được:
 \begin{itemize}
