@@ -25,15 +25,15 @@
 \contentsline {subsection}{\numberline {2.1.5}Các cơ chế hợp nhất đặc trưng}{7}{subsection.2.1.5}%
 \contentsline {subsubsection}{\numberline {2.1.5.1}Fusion sau Global Average Pooling}{7}{subsubsection.2.1.5.1}%
 \contentsline {subsubsection}{\numberline {2.1.5.2}Cross-Attention giữa các tầng}{7}{subsubsection.2.1.5.2}%
-\contentsline {subsubsection}{\numberline {2.1.5.3}Gated Fusion}{8}{subsubsection.2.1.5.3}%
+\contentsline {subsubsection}{\numberline {2.1.5.3}Gated Fusion}{7}{subsubsection.2.1.5.3}%
 \contentsline {subsection}{\numberline {2.1.6}Các độ đo đánh giá}{8}{subsection.2.1.6}%
 \contentsline {subsubsection}{\numberline {2.1.6.1}Độ chính xác (Accuracy)}{8}{subsubsection.2.1.6.1}%
 \contentsline {subsubsection}{\numberline {2.1.6.2}Precision, Recall và F1-score}{8}{subsubsection.2.1.6.2}%
 \contentsline {subsubsection}{\numberline {2.1.6.3}Macro-F1}{8}{subsubsection.2.1.6.3}%
-\contentsline {section}{\numberline {2.2}Các nghiên cứu liên quan}{9}{section.2.2}%
-\contentsline {subsection}{\numberline {2.2.1}Hợp nhất đặc trưng đa tầng trong ConvNeXt}{9}{subsection.2.2.1}%
+\contentsline {section}{\numberline {2.2}Các nghiên cứu liên quan}{8}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Hợp nhất đặc trưng đa tầng trong ConvNeXt}{8}{subsection.2.2.1}%
 \contentsline {subsection}{\numberline {2.2.2}Cross-Attention cho fusion đa tỉ lệ}{9}{subsection.2.2.2}%
-\contentsline {subsection}{\numberline {2.2.3}Fusion dựa trên Uncertainty}{10}{subsection.2.2.3}%
+\contentsline {subsection}{\numberline {2.2.3}Fusion dựa trên Uncertainty}{9}{subsection.2.2.3}%
 \contentsline {section}{\numberline {2.3}Các vấn đề tồn tại và khoảng trống nghiên cứu}{10}{section.2.3}%
 \contentsline {subsection}{\numberline {2.3.1}Hạn chế của các nghiên cứu hiện có}{10}{subsection.2.3.1}%
 \contentsline {subsection}{\numberline {2.3.2}Khoảng trống nghiên cứu}{11}{subsection.2.3.2}%
